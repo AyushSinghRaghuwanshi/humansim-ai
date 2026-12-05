@@ -1,0 +1,3 @@
+seed 7: imitation {'samples': 200000, 'agreement': 1.0, 'switch_share': 0.0595}
+seed 7: trained 1000000 steps in 841.3 s
+seed 21: imitation {'samples': 200000, 'agreement': 1.0, 'switch_share': 0.0619}

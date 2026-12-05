@@ -107,6 +107,16 @@ export class ResidentInspector {
     lines.push('', 'Relationships', ...relationships.map(([id, edge]) =>
       `${name(id)} · trust ${percent(edge.trust)} · friendship ${percent(edge.friendship)} · conflict ${percent(edge.conflict)}`));
     if (!relationships.length) lines.push('No encounters recorded yet.');
+    if (r.plan?.length) {
+      const now = this.director.world.minute % 1440 / 60;
+      const adherence = r.plannedMinutes ? ` · followed ${percent(r.planMinutes / r.plannedMinutes)}` : '';
+      lines.push('', `Today's plan · ${r.planBy ?? 'procedural planner'}${adherence} · meetups ${r.meetups ?? 0}/${r.meetupsPlanned ?? 0}`);
+      for (const s of r.plan) {
+        const marker = s.start <= now && now < s.end ? '▶ ' : '   ';
+        const who = s.with != null ? ` with ${name(s.with)}` : '';
+        lines.push(`${marker}${hour(s.start)}–${hour(s.end)} ${title(s.activity)}${who}${s.note ? ` · ${s.note}` : ''}`);
+      }
+    }
     lines.push('', `Meals ${r.meals ?? 0} · wasted trips to shut cafés ${r.wastedTrips ?? 0} · closures passed on ${r.informs ?? 0}`);
     lines.push('', 'Recent memories');
     const memories = r.memories.slice(0, 6);

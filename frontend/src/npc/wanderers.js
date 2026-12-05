@@ -11,14 +11,9 @@ import {
 // run, stand and stare, or fight back, depending on how brave they are and how much trouble
 // you're already in. All of this is hand-written rules; the dialogue panel says so.
 
-const FIRST = ['Marisol', 'Theo', 'Priya', 'Dale', 'Lucía', 'Kenji', 'Amara', 'Bram', 'Rosa', 'Felix', 'Hana',
-  'Omar', 'Celeste', 'Jamal', 'Ingrid', 'Rafael', 'Nadia', 'Wes', 'Tomás', 'Grace', 'Ayo', 'Mei', 'Dmitri',
-  'Lena', 'Carlos', 'Fatima', 'Owen', 'Sunita', 'Marco', 'Keisha', 'Viktor', 'Elena', 'Jun', 'Rhea', 'Abel'];
-const LAST = ['Vega', 'Okafor', 'Raman', 'Whitcombe', 'Ferreira', 'Mori', 'Diallo', 'de Vries', 'Delgado',
-  'Novak', 'Sato', 'Haddad', 'Moreau', 'Brooks', 'Holm', 'Cruz', 'Petrova', 'Callahan', 'Lindqvist', 'Mensah',
-  'Ortiz', 'Kowalski', 'Nakamura', 'Reyes', 'Byrne', 'Adeyemi', 'Rossi', 'Chen', 'Duarte'];
-// Stepping through both lists at different strides gives a few hundred distinct names.
-export const nameFor = (id) => `${FIRST[(id * 7) % FIRST.length]} ${LAST[(id * 11 + 3) % LAST.length]}`;
+// Names live with the planner, which writes them into LLM prompts.
+export { nameFor } from './plans.js';
+import { nameFor } from './plans.js';
 
 const RADIUS = 0.3;
 const INDOOR_KINDS = new Set(['home', 'work', 'shop', 'food', 'community']);

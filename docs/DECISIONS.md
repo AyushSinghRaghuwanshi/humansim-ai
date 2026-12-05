@@ -191,3 +191,37 @@ No single actor yet both lives a full day (work and company) and uses memory to 
 cafés. For play and demos, the default is the actor with the fuller, more varied life. The
 memory actor (round 3, revision 8, seed 7) is kept as `residents-ppo-memory.json` because run
 directories are not committed.
+
+**D-026 · 2026-12-05 · Signal safety lives outside the policy.** Every junction controller
+(fixed timer, max-pressure or learned) only decides when to end a green. Minimum green
+(6 s), maximum green (60 s), amber (3 s) and all-red (1.5 s) are enforced around it in
+`signals.js` and in the Python environment alike. A bad network can lengthen queues but can
+never show conflicting greens. Cars commit on amber by stopping distance; pedestrians cross
+with the parallel traffic and don't start in the last 6 s of a maximum green.
+
+**D-027 · 2026-12-05 · Train the signal controller in a calibrated queueing model, test it
+in the game.** The game's traffic is a hand-written simulation in JavaScript, too slow to
+step millions of times from Python. The training environment (`environments/junction.py`)
+is a single-junction queueing model. It is calibrated to the game: the headless benchmark
+measured a 4 s service headway, and the observation is the same six features. The trained
+network is then evaluated unchanged inside the real game traffic
+(`evaluation/benchmark_signals.mjs`), so any sim-to-game gap is measured, not assumed away.
+The environment steps one second at a time: an earlier version skipped seconds without a
+decision and broke per-step discounting (see HYPOTHESES_V2, round 5 notes).
+
+**D-028 · 2026-12-05 · The LLM plans; the policy decides.** A local model (Qwen 2.5 1.5B,
+Apache-2.0, via Ollama) writes each resident's day as JSON. A validator keeps only:
+- the seven known activities;
+- people the resident actually knows;
+- ordered, in-range times;
+- plans that book at least half the day's work.
+
+Anything else falls back to the seeded procedural planner. The PPO policy sees the current
+plan slot as 9 extra inputs and can always override it for hunger, fatigue, danger or a shut
+café. The LLM never acts directly, never changes world state, and the game is fully playable
+without it. This keeps the slow, unreliable component off the 4-second decision loop.
+
+**D-029 · 2026-12-05 · MAPPO written from scratch.** stable-baselines3 has no centralised
+critic. `training/mappo.py` is a compact PPO in PyTorch, used for both MAPPO and IPPO, so the
+comparison differs only in the critic's inputs. The actor format is unchanged, so either
+result runs in the browser.

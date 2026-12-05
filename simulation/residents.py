@@ -9,6 +9,7 @@ from math import atan2, cos, exp, floor, hypot, pi, sin
 from typing import Callable
 
 from simulation.city.navgraph import NavGraph
+from simulation.plans import ACTIVITY_ACTION, PLAN_ACTIVITIES, current, procedural_plan, reconcile
 from simulation.city.schema import CityLayout, NavNode
 from simulation.resident_perception import Neighbourhood, Point
 
@@ -41,10 +42,12 @@ FEATURES = (
     # Schema 2. The first 51 features are schema 1 unchanged, so older actors still run on a prefix.
     "remembered closure: usual meal", "heard closure: usual meal", "open alternative distance",
     "nearby resident heading to a known closure",
+    # Schema 3 appends the day plan: what it says now, and the planned companion and meeting place.
+    *(f"plan: {activity}" for activity in PLAN_ACTIVITIES), "plan: companion nearby", "plan: meeting place distance",
 )
 DECISION_SECONDS = 4
-SCHEMA_VERSION = 2
-REWARD_REVISION = 8
+SCHEMA_VERSION = 3
+REWARD_REVISION = 9
 # Revision 8: with the old weights, a day's work or company was worth less than the hunger and
 # rest time it cost, so the rules scored higher by never working (+5.3) or never socialising (+4.3),
 # and PPO learned to do neither. These scales make both worth doing for an average resident.
@@ -52,6 +55,8 @@ WORK_VALUE = 10.0
 SOCIAL_VALUE = 8.0
 MEAL_PRICE = 0.05  # revision 5: eating is no longer free
 LOST_TIME = 0.1  # revision 5: a wasted trip costs time
+PLAN_VALUE = 0.004  # revision 9, plans only: per minute spent doing what the plan says
+MEETUP = 0.5  # revision 9, plans only: meeting the person the plan named
 NOVELTY = 0.25  # revision 6, personal rewards only: a place not visited today, scaled by openness
 
 
@@ -168,6 +173,12 @@ class Resident:
     informs: int = 0
     useful_informs: int = 0
     novel_places: int = 0
+    plan: list[dict] | None = None
+    plan_minutes: float = 0.0  # minutes doing what the plan said
+    planned_minutes: float = 0.0  # minutes the plan had something to say
+    meetups: int = 0
+    meetups_planned: int = 0
+    met_slots: set = field(default_factory=set)
     route: deque[int] = field(default_factory=deque)
     memories: list[Memory] = field(default_factory=list)
     relationships: dict[int, Relationship] = field(default_factory=dict)
@@ -201,7 +212,10 @@ class Observation:
 
 class ResidentSimulation:
     def __init__(self, layout: CityLayout, nav: NavGraph, count: int, seed: int, start_minute=360.0,
-                 closures: bool = True, personal_rewards: bool = False):
+                 closures: bool = True, personal_rewards: bool = False, plans: str | None = None):
+        """plans: None (no plans), "procedural", or "external" (set with set_plans, e.g. from an LLM)."""
+        self.plan_source = plans
+        self.plan_day: int | None = None
         self.closures = closures
         self.personal_rewards = personal_rewards
         self.closed: dict[int, float] = {}
@@ -218,6 +232,47 @@ class ResidentSimulation:
             self.groups[place.kind].append(self.nodes[place.node])
         self.area = Neighbourhood[Resident](layout)
         self.residents = [self.make_resident(seed, i) for i in range(count)]
+        self.plan_rand = seeded_random(seed * 31 + 7)
+        if plans == "procedural":
+            self.make_plans()
+
+    # ---- Day plans (schema 3) --------------------------------------------------------------
+    def planning_day(self) -> int:
+        return floor((self.minute - 360) / 1440)
+
+    def partner_for(self, r: Resident) -> int | None:
+        """Who a resident would invite: their closest friend, else a neighbour."""
+        if r.relationships:
+            return max(r.relationships.items(), key=lambda kv: (kv[1].friendship, -kv[0]))[0]
+        others = [o for o in self.residents if o is not r]
+        others.sort(key=lambda o: (distance(self.nodes[r.home], self.nodes[o.home]), o.id))
+        return others[int(self.plan_rand() * min(3, len(others)))].id if others else None
+
+    def make_plans(self):
+        plans = {r.id: procedural_plan(r, self.plan_rand, self.partner_for(r), r.preferred_park) for r in self.residents}
+        self.set_plans(plans)
+
+    def set_plans(self, plans: dict[int, list[dict]]):
+        reconcile(plans)
+        for r in self.residents:
+            r.plan = plans.get(r.id)
+            r.met_slots = set()
+            r.meetups_planned += sum(1 for s in r.plan or () if s["activity"] == "socialise" and s["with"] is not None)
+        self.plan_day = self.planning_day()
+
+    def plan_slot(self, r: Resident) -> dict | None:
+        return current(r.plan, self.hour) if self.plan_source else None
+
+    def plan_action(self, r: Resident, slot: dict | None) -> Action | None:
+        return Action(ACTIVITY_ACTION[slot["activity"]]) if slot else None
+
+    def follows_plan(self, r: Resident, active: Action, slot: dict) -> bool:
+        wanted = self.plan_action(r, slot)
+        if wanted == Action.EAT:
+            return active in EATING
+        if wanted == Action.WORK:
+            return active == Action.WORK and r.shift <= self.hour < r.shift + 8
+        return active == wanted
 
     @property
     def hour(self) -> float:
@@ -410,12 +465,21 @@ class ResidentSimulation:
                 self.knows_closed(r, s.food.id if s.food else None, ("closed",)),
                 self.knows_closed(r, s.food.id if s.food else None, ("closure report",)),
                 dist(s.alternative), float(s.informee is not None),
+                *self.plan_features(r, s, dist),
             ]
             rows.append(Observation(features, s))
         return rows
 
-    def rule(self, r: Resident, row: Observation, memory: bool = True) -> Action:
-        """Hand-written controller. With memory=False it ignores what it knows about closures."""
+    def plan_features(self, r: Resident, s: Perception, dist) -> list[float]:
+        slot = self.plan_slot(r)
+        onehot = [float(slot is not None and slot["activity"] == a) for a in PLAN_ACTIVITIES]
+        companion = float(bool(slot and slot["with"] is not None and any(o.id == slot["with"] for o in s.nearby)))
+        place = dist(self.nodes[slot["place"]]) if slot and slot["place"] is not None else 1.0
+        return [*onehot, companion, place]
+
+    def rule(self, r: Resident, row: Observation, memory: bool = True, plan: bool = True) -> Action:
+        """Hand-written controller. With memory=False it ignores what it knows about closures;
+        with plan=False it ignores the day plan."""
         danger = row.senses.event.intensity if row.senses.event else 0
         if danger > 0.4 and r.fear + 0.38 * (1 - r.traits[5]) + 0.3 * row.features[24] > 0.48:
             return Action.AVOID
@@ -432,6 +496,15 @@ class ResidentSimulation:
             return Action.HELP
         if memory and row.senses.informee and r.traits[6] > 0.45:
             return Action.INFORM
+        slot = self.plan_slot(r) if plan else None
+        if slot is not None:
+            wanted = self.plan_action(r, slot)
+            in_shift = r.shift <= self.hour < r.shift + 8 and r.work_done < 0.93
+            sensible = {Action.WORK: in_shift, Action.EAT: r.hunger > 0.15, Action.REST: r.fatigue > 0.15 or r.energy < 0.85}
+            if sensible.get(wanted, True):
+                if wanted == Action.EAT and memory and max(row.features[53], row.features[54]) >= KNOWN and row.senses.alternative:
+                    return Action.EAT_ELSEWHERE
+                return wanted
         if r.shift <= self.hour < r.shift + 8 and r.work_done < 0.93:
             return Action.WORK
         if r.loneliness > 0.45 - r.traits[2] * 0.15:
@@ -463,6 +536,10 @@ class ResidentSimulation:
             case Action.GO_HOME:
                 return r.home
             case Action.SOCIALISE:
+                slot = self.plan_slot(r)
+                if slot and slot["activity"] == "socialise" and slot["place"] is not None:
+                    partner = next((o for o in s.nearby if o.id == slot["with"]), None)
+                    return approach(partner) if partner and distance(r, partner) < 8 else slot["place"]
                 return approach(s.friend) if s.friend else (s.park.id if s.park else None)
             case Action.EXPLORE:
                 return s.park.id if s.park else None
@@ -579,6 +656,13 @@ class ResidentSimulation:
         health_rate = -0.002 if r.hunger > 0.88 or r.fatigue > 0.94 else (0.0032 if resting else 0.00055)
         r.health = clip(r.health + minutes * health_rate)
         r.loneliness = clip(r.loneliness + minutes * (0.0007 + r.traits[2] * 0.00055))
+        slot = self.plan_slot(r)
+        if slot is not None and not r.unavailable:
+            r.planned_minutes += minutes
+            # Heading to the planned activity counts: the walk is part of doing it.
+            if self.follows_plan(r, r.action, slot):
+                r.plan_minutes += minutes
+                r.reward += PLAN_VALUE * minutes
         if active == Action.WORK and r.shift <= self.hour < r.shift + 8:
             progress = min(1 - r.work_done, minutes / 130)
             r.work_done += progress
@@ -634,6 +718,12 @@ class ResidentSimulation:
                 other = next((other for other in nearby if other.action == Action.SOCIALISE and other.id > r.id), None)
                 if other is None:
                     continue
+                for a, b in ((r, other), (other, r)):
+                    slot = self.plan_slot(a)
+                    if slot and slot["with"] == b.id and slot["start"] not in a.met_slots:
+                        a.met_slots.add(slot["start"])
+                        a.meetups += 1
+                        a.reward += MEETUP
                 for participant in (r, other):
                     gain = min(participant.loneliness, minutes * 0.026)
                     participant.loneliness -= gain
@@ -649,6 +739,8 @@ class ResidentSimulation:
                 self.share_closure(other, r)
 
     def step(self, actions: list[Action], rows: list[Observation]) -> list[Observation]:
+        if self.plan_source == "procedural" and self.planning_day() != self.plan_day:
+            self.make_plans()
         for resident, action, row in zip(self.residents, actions, rows, strict=True):
             self.assign(resident, action, row.senses)
         seconds = DECISION_SECONDS
@@ -669,5 +761,6 @@ class ResidentSimulation:
 
     def metrics(self) -> list[dict[str, float]]:
         fields = ("health", "hunger", "energy", "fatigue", "loneliness", "goals", "assists", "social", "metres", "reward",
-                  "meals", "wasted_trips", "informs", "useful_informs", "novel_places")
-        return [{**{field: getattr(r, field) for field in fields}, "workDone": r.work_done} for r in self.residents]
+                  "meals", "wasted_trips", "informs", "useful_informs", "novel_places", "meetups", "meetups_planned")
+        return [{**{field: getattr(r, field) for field in fields}, "workDone": r.work_done,
+                 "plan_adherence": r.plan_minutes / r.planned_minutes if r.planned_minutes else 0.0} for r in self.residents]

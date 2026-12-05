@@ -3,6 +3,7 @@ import { seededRandom } from '../world/random.js';
 import { ACT, ACTIONS, DECISION_SECONDS, Society } from './society.js';
 import { ResidentSave } from './residentSave.js';
 import { ResidentPolicy, sampleAction } from './residentPolicy.js';
+import { LlmPlanner } from './plans.js';
 
 function browserStorage() {
   try {
@@ -29,6 +30,11 @@ export class ResidentDirector {
     this.policy = null;
     this.random = seededRandom(2026);
     this.lastInferenceMs = 0;
+    // With the local model switched on, residents near the camera get their day planned by the
+    // LLM, one at a time; everyone else keeps the procedural plan.
+    this.planner = new LlmPlanner();
+    this.planFocus = null;
+    this.llmPlanned = new Set();
     this.people.forEach((person, i) => {
       const r = this.world.residents[i];
       person.resident = r;
@@ -125,10 +131,37 @@ export class ResidentDirector {
       }
     }
     if (this.decisionLeft <= 0) this.decide(mode);
+    if (this.settings.localModel && !this.planner.busy) this.planNext();
     if (this.saveLeft <= 0) {
       this.saveLeft = 15;
       this.save();
     }
+  }
+
+  // Ask the LLM to plan the nearest resident it hasn't planned today.
+  planNext() {
+    const world = this.world;
+    if (world.planDay !== this.plannedDay) {
+      this.plannedDay = world.planDay;
+      this.llmPlanned.clear();
+    }
+    const focus = this.planFocus;
+    const candidates = world.residents.filter((r) => !this.llmPlanned.has(r.id) && !r.unavailable);
+    if (!focus || !candidates.length) return;
+    const r = candidates.reduce((best, c) => (Math.hypot(c.x - focus.x, c.z - focus.z) < Math.hypot(best.x - focus.x, best.z - focus.z) ? c : best));
+    this.llmPlanned.add(r.id);
+    const known = Object.entries(r.relationships).sort((a, b) => b[1].friendship - a[1].friendship).slice(0, 3).map(([id]) => Number(id));
+    if (!known.length) known.push(world.partnerFor(r));
+    const places = { food: world.places.get(r.preferredFood)?.name ?? 'the café', park: world.places.get(r.preferredPark)?.name ?? 'the park' };
+    this.planner.plan(r, known.filter((id) => id != null), places, r.preferredPark).then((plan) => {
+      if (!plan || world.planDay !== this.plannedDay) return;
+      const plans = new Map([[r.id, plan]]);
+      // Invitees come along so reconcile can write the meetup into their day too.
+      for (const s of plan) if (s.with != null && !plans.has(s.with)) plans.set(s.with, world.residents[s.with].plan ?? []);
+      plans.by = new Map([[r.id, `LLM (${this.planner.model})`]]);
+      for (const id of plans.keys()) if (id !== r.id) plans.by.set(id, world.residents[id].planBy);
+      world.setPlans(plans);
+    });
   }
 
   decide(mode) {

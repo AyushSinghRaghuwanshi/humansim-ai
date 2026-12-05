@@ -111,3 +111,43 @@ fresh seeds 9601–9612 on both layouts.
   and company above zero.
 
 The memory benefit is checked again on the shipped actor.
+
+## Round 5: day plans and an LLM planner (written before evaluation)
+
+Training finished before these were written, but no evaluation episode had been run. Schema 3
+appends 9 plan features. Reward revision 9 adds a small bonus for doing what the plan says
+(0.004 per minute) and for meeting the planned companion (0.5). Each run behaviour-clones
+131,072 decisions of the plan-aware rules, then trains 262,144 PPO samples with personality
+rewards. Seeds are 7, 21 and 43.
+
+Evaluation uses held-out seeds 9501–9508 on the training layout. Every controller plays three
+plan conditions: no plan, procedural plans, and plans written by Qwen 2.5 1.5B through Ollama.
+LLM plans are cached in experiments/llm_plans.json; one that fails validation is replaced by the
+procedural plan, as in the game.
+
+- **H10 (the policy uses the plan).** With procedural plans, the v5 policy follows its plan
+  more than the same policy with the plan features masked at test time.
+- **H11 (it transfers to LLM plans).** H10 also holds under LLM plans, which the policy never
+  saw in training.
+- **H12 (no cost to wellbeing).** With procedural plans, v5's mean hunger is no more than 0.05
+  above the v4 personality actor, which has no plans.
+
+The following are reported without a hypothesis:
+- planned meetups achieved;
+- for the LLM: valid JSON rate, usable-plan rate, invented people per plan, latency.
+
+## Round 6: MAPPO vs IPPO (written before training)
+
+These are trained with a from-scratch PPO in training/mappo.py, with procedural plans,
+personality rewards and team weight 0.5. Both start from the round 5 imitation actor, and they
+differ only in the critic. MAPPO's critic sees the town's mean observation and the planned
+partner's observation; IPPO's sees only the resident's own observation. Each gets 262,144
+decisions and seeds 7, 21 and 43. Evaluation uses held-out seeds 9701–9712 on the training
+layout and on the unseen layout.
+
+- **H13 (coordination).** MAPPO achieves more planned meetups than IPPO.
+- **H14 (no free lunch check).** MAPPO's mean hunger is no worse than IPPO's by more than 0.05.
+
+The following are reported without a hypothesis:
+- informs, useful informs and team return;
+- the SB3 round 5 actor, as a reference.

@@ -219,6 +219,13 @@ body.captured { cursor: none; }
   box-shadow: 5px 5px 0 #000, 0 0 24px var(--pink); text-shadow: 2px 2px 0 #000; transition: transform 0.1s;
 }
 #start button:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 #000, 0 0 30px var(--pink); }
+#start button.secondary { display: block; margin: 14px auto 0; padding: 6px 22px 3px; font-size: 20px; background: var(--aqua); box-shadow: 4px 4px 0 #000; }
+.demo-caption {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); max-width: min(880px, 90vw); padding: 10px 16px;
+  background: rgba(10, 6, 24, 0.82); border: 2px solid #000; box-shadow: 4px 4px 0 #000; font-size: 15px; line-height: 1.4;
+  color: #fff; text-align: center; z-index: 20;
+}
+body.demo #start { display: none; }
 #start button:disabled { opacity: 0.5; cursor: progress; transform: none; }
 #start .keys { margin: 20px 0 0; font-size: 14px; text-shadow: 1px 1px 0 #000; }
 #start .keys b { font-family: var(--display); font-weight: 400; font-size: 17px; letter-spacing: 1px; color: var(--aqua); }
