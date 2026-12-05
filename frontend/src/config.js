@@ -18,10 +18,10 @@ export function loadSettings() {
   }
   const params = new URLSearchParams(location.search);
   const qualityName = params.get('quality') ?? stored.quality ?? 'medium';
-  const npcCount = Number(params.get('npcs') ?? stored.npcCount ?? 3);
+  const npcCount = Number(params.get('npcs') ?? stored.npcCount ?? 12);
   return {
     quality: QUALITY_PRESETS[qualityName] ?? QUALITY_PRESETS.medium,
-    npcCount: Math.max(0, Math.min(60, Number.isFinite(npcCount) ? npcCount : 3)),
+    npcCount: Math.max(0, Math.min(60, Number.isFinite(npcCount) ? npcCount : 12)),
   };
 }
 

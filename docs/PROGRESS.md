@@ -2,6 +2,25 @@
 
 Read this first when resuming in a new conversation, then `DECISIONS.md`.
 
+## Update, 2026-12-05 (evening): fighting and the neon HUD
+
+* Melee combat: punch with click or F (auto-aims at the nearest person in front), health
+  for everyone, knockouts (12 s, then they get up), the player can be knocked out and
+  respawns at the café. A 0–5 star heat level rises with violence and cools after 20 s.
+* Townsfolk react by bravery and your heat: victims fight back or run; bystanders within
+  22 m run, stand and watch, or join in. They remember being hit and say so when you talk
+  to them. All hand-written rules (labelled "scripted for now"); D-012 explains why it
+  feeds the research.
+* New HUD in an original 80s-Miami style: synthwave title screen, outlined clock, health
+  bar, stars, round minimap that turns with the camera (people shown by state), district
+  names, subtitle dialogue, knocked-out screen, red hurt flash. OFL fonts via npm.
+* Synthesised punch sounds (Web Audio, no files).
+* Client unit tests for the combat rules (`npm test`, 5 passing); added to CI.
+* Measured in the 751×622 pane, Intel iGPU, medium, 30 people: 140–143 FPS calm and
+  138–142 during a fight (144 Hz cap), ~430 draw calls.
+* Known gaps: the pack has no run or fall clip (running is a fast walk; falling is a code
+  topple), no police yet, the camera pulls in tight under shop awnings.
+
 ## Update, 2026-12-05 (later the same day)
 
 * Town is now ~50 buildings lining every street (was 18 on lawns). Buildings are merged per

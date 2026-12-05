@@ -7,9 +7,9 @@ reinforcement-learning policy conditioned on personality, needs, emotions, memor
 relationships, with a rule-based baseline, ablations and explainability tooling to test
 whether that is actually better.
 
-> **Status: Phase 2 vertical slice.** The city, the player and the day-night cycle are
-> playable. NPCs are currently **scripted placeholders** (they walk the navigation graph to
-> random destinations). Nothing here is trained yet. See [`docs/PROGRESS.md`](docs/PROGRESS.md).
+> **Status: Phase 2 vertical slice.** The city, the player, the day-night cycle and melee
+> fighting are playable. NPCs are currently **hand-written rules** (they walk the navigation
+> graph, and run, watch or fight back when there's trouble). Nothing here is trained yet. See [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ## Quick start (Windows, PowerShell)
 
@@ -34,6 +34,7 @@ Open <http://localhost:5173>.
 |---|---|
 | W A S D / arrows | move · **Shift** run |
 | Mouse | look (click to capture; drag works too) · wheel zoom |
+| Left click (mouse captured) / F | punch |
 | E | talk to a nearby person |
 | T | time speed ×1 / ×10 / ×60 · **N** skip 3 hours |
 | 1 2 3 | quality low / medium / high |
@@ -46,6 +47,7 @@ Benchmark overrides: `http://localhost:5173/?quality=high&npcs=30`.
 
 ```powershell
 python -m pytest                       # tests
+cd frontend; npm test                  # client rule tests (Node's built-in runner)
 python -m scripts.export_city --seed 7 # regenerate the shared city layout
 python -m scripts.check_stack          # verify the ML stack + quick throughput probe
 ```
