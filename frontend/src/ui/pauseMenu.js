@@ -6,7 +6,7 @@ export class PauseMenu {
     this.message = document.getElementById('capture-message');
     this.resumeButton = document.getElementById('resume-game');
     this.form = this.dialog.querySelector('form');
-    const live = ['sensitivityX', 'sensitivityY', 'cameraDistance', 'audioVolume', 'invertY', 'showFps', 'residentController', 'decisionSeconds'];
+    const live = ['sensitivityX', 'sensitivityY', 'cameraDistance', 'audioVolume', 'invertY', 'showFps', 'residentController', 'signalPolicy', 'decisionSeconds'];
     for (const key of [...live, 'quality', 'npcCount']) {
       const input = this.form.elements[key];
       if (input.type === 'checkbox') input.checked = settings[key];
@@ -32,7 +32,7 @@ export class PauseMenu {
       const input = event.target;
       if (!live.includes(input.name)) return;
       if (input.type === 'checkbox') settings[input.name] = input.checked;
-      else if (input.name === 'residentController') settings[input.name] = input.value;
+      else if (input.name === 'residentController' || input.name === 'signalPolicy') settings[input.name] = input.value;
       else settings[input.name] = input.valueAsNumber;
       saveSettings(settings);
       applyLive();

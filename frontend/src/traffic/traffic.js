@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { CarVisuals } from './carVisuals.js';
 import { seededRandom } from '../world/textures.js';
+import { TrafficSignals, axisOf } from './signals.js';
 
 // Cars driving round the street grid on the right-hand side of the road. They turn at
-// junctions, U-turn at the edge of town, queue behind each other, take turns crossing a
-// junction and stop for anyone in front of them. Bodywork and wheels use instanced meshes.
+// junctions, U-turn at the edge of town, queue behind each other, stop at red lights, take
+// turns crossing a junction and stop for anyone in front of them. Bodywork and wheels use instanced meshes.
 
 const LANE = 2.5; // metres from the road's centre line
 const STOP_BACK = 9; // where cars wait before a junction (clear of the zebra crossing)
@@ -60,6 +61,8 @@ class Car {
     this.wheelSpin = 0;
     this.frontSteer = 0;
     this.braking = false;
+    this.committed = false; // decided to go through an amber
+    this.waited = 0; // seconds stopped this trip, for the signal benchmark
     this.respawn();
   }
 
@@ -154,16 +157,30 @@ class Car {
     return room;
   }
 
-  update(dt, cars, walkers) {
+  // How far to the stop line, when the next node is a junction.
+  get toLine() {
+    return this.segment.kind === 'straight' && this.to.junction ? (1 - this.t) * this.segment.length : Infinity;
+  }
+
+  update(dt, cars, walkers, signals = null) {
     const s = this.segment;
     let limit = s.kind === 'turn' ? TURN_SPEED : this.maxSpeed;
     let room = this.clearAhead(cars, walkers);
 
-    // Junctions are taken one car at a time.
-    const atStopLine = s.kind === 'straight' && this.to.junction;
-    if (atStopLine) {
-      const toLine = (1 - this.t) * s.length;
+    // Red lights first, then junctions are taken one car at a time. A car that has already
+    // committed through an amber keeps going.
+    const toLine = this.toLine;
+    if (toLine < Infinity) {
       const node = this.to;
+      const axis = axisOf(this.dir);
+      if (this.speed < 1) this.committed = false; // stopped anyway: wait for the next green
+      if (signals && !this.committed && toLine < 60) {
+        if (signals.mayEnter(node.id, axis, toLine, this.speed)) {
+          if (signals.light(node.id, axis) === 'amber') this.committed = true;
+        } else {
+          room = Math.min(room, toLine);
+        }
+      }
       if (node.busy && node.busy !== this) room = Math.min(room, toLine);
       else if (toLine < 12) limit = Math.min(limit, TURN_SPEED + toLine * 0.4);
     }
@@ -174,12 +191,14 @@ class Car {
     this.speed = THREE.MathUtils.lerp(this.speed, target, 1 - Math.exp(-rate * dt));
     if (this.speed < 0.05) this.speed = 0;
     this.blockedFor = this.speed === 0 && room < 4 ? this.blockedFor + dt : 0;
+    if (this.speed < 0.5) this.waited += dt;
 
     this.t += (this.speed * dt) / Math.max(s.length, 0.01);
     if (this.t >= 1) {
       if (s.kind === 'straight') {
         if (this.to.junction) {
-          if (this.to.busy && this.to.busy !== this) { this.t = 1; } else { this.to.busy = this; this.startTurn(); }
+          const red = signals && !this.committed && !signals.mayEnter(this.to.id, axisOf(this.dir), 0, this.speed);
+          if (red || (this.to.busy && this.to.busy !== this)) { this.t = 1; } else { this.to.busy = this; this.committed = false; this.startTurn(); }
         } else {
           this.startTurn();
         }
@@ -203,13 +222,16 @@ class Car {
 }
 
 export class Traffic {
-  constructor(scene, layout, count, castShadow, createDriver, seed = 99) {
+  // scene = null runs headless (tests and the signal benchmark): no meshes.
+  constructor(scene, layout, count, castShadow, createDriver, seed = 99, { signalPolicy = 'fixed', Visuals = CarVisuals } = {}) {
     const rand = seededRandom(seed);
     this.nodes = buildRoadGraph(layout);
     this.cars = Array.from({ length: count }, (_, i) => new Car(i, this.nodes, rand));
     this.honked = new Set();
+    this.signals = new TrafficSignals(this.nodes.filter((n) => n.junction), layout.roads, { policy: signalPolicy, rand });
+    this.crossings = 0; // cars that entered a junction, for throughput
 
-    this.visuals = new CarVisuals(scene, count, castShadow, rand);
+    this.visuals = scene ? new Visuals(scene, count, castShadow, rand) : null;
     this.createDriver = createDriver;
   }
 
@@ -246,15 +268,19 @@ export class Traffic {
         if (car.parkedFor > 25 && car.position.distanceTo(player) > 45) car.respawn();
         continue;
       }
-      car.update(dt, this.cars, walkers);
+      const before = car.segment;
+      car.update(dt, this.cars, walkers, this.signals);
+      if (before.kind === 'straight' && car.segment.kind === 'turn' && car.segment.node.junction) this.crossings++;
     }
+    this.signals.update(dt, this.queues());
     for (const car of this.cars) {
+      if (!this.visuals) break;
       if (car.driver === 'player' || car.parked) continue;
       const visible = car.position.distanceToSquared(observer) < 36 ** 2;
       if (visible && !car.occupant) this.ensureOccupant(car);
       this.seatOccupant(car, visible, dt);
     }
-    this.visuals.update(this.cars, dt, nightFactor);
+    this.visuals?.update(this.cars, dt, nightFactor);
 
     const honking = [];
     for (const car of this.cars) {
@@ -262,6 +288,19 @@ export class Traffic {
       if (car.blockedFor === 0) this.honked.delete(car);
     }
     return honking;
+  }
+
+  // Stopped or crawling cars within 60 m of each junction's stop line, per axis.
+  queues() {
+    const out = new Map();
+    for (const car of this.cars) {
+      if (car.driver === 'player' || car.parked || car.speed > 2) continue;
+      if (car.toLine > 60) continue;
+      const q = out.get(car.to.id) ?? { ns: 0, ew: 0 };
+      q[axisOf(car.dir)]++;
+      out.set(car.to.id, q);
+    }
+    return out;
   }
 
   // Cars as pairs of circles, for collisions (optionally leaving one car out).

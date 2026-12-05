@@ -172,7 +172,7 @@ export function buildPrompt({ name, occupation, doing, style, facts, mood }) {
 
 // One shared, optional local model with a single-request queue, a timeout and a cache.
 export class LocalVoice {
-  constructor({ url = 'http://localhost:11434', model = 'qwen2.5:0.5b', timeoutMs = 6000, fetcher = globalThis.fetch } = {}) {
+  constructor({ url = 'http://localhost:11434', model = 'qwen2.5:1.5b', timeoutMs = 6000, fetcher = globalThis.fetch } = {}) {
     Object.assign(this, { url, model, timeoutMs, fetcher });
     this.busy = false;
     this.cache = new Map();

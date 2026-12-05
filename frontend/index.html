@@ -91,6 +91,13 @@
               <option value="legacy">Original scripted</option>
             </select>
           </label>
+          <label>Traffic lights
+            <select name="signalPolicy">
+              <option value="learned">Learned controller (PPO)</option>
+              <option value="actuated">Max-pressure heuristic</option>
+              <option value="fixed">Fixed timer</option>
+            </select>
+          </label>
           <label>Decision interval <output for="decisionSeconds"></output><input id="decisionSeconds" name="decisionSeconds" type="range" min="1" max="12" step="1"></label>
         </fieldset>
         <fieldset>
