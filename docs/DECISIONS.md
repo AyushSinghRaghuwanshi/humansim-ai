@@ -185,3 +185,9 @@ shipped actor uses revision 8 shared rewards and keeps the measured memory benef
 Personality still varies behaviour through movement profiles, body language, schedules,
 speech style and the rule controller. Learned personality-specific behaviour waits on an
 imitation-learning warm start.
+
+**D-025 · 2026-12-05 · Warm-started personality actor by default; keep the memory actor.**
+No single actor yet both lives a full day (work and company) and uses memory to avoid shut
+cafés. For play and demos, the default is the actor with the fuller, more varied life. The
+memory actor (round 3, revision 8, seed 7) is kept as `residents-ppo-memory.json` because run
+directories are not committed.

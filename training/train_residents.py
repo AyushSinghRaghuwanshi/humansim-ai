@@ -33,6 +33,48 @@ def mask_for(variant: str) -> tuple[int, ...]:
     return GROUPS["memory"] if variant == "no-memory" else ()
 
 
+def imitate_rules(model, town, mask, samples, seed, epochs=6, batch=512, lr=1e-3):
+    """Behaviour cloning: fit the actor to the rule controller before PPO.
+
+    Random exploration almost never strings together "go to work, stay for hours" or "two people
+    choose to chat side by side", so PPO never sees those rewards. Starting from a policy that
+    already does them lets PPO judge them on their merits. Returns the final cross-entropy and
+    how often the actor's most likely action matches the rule.
+    """
+    rows, labels = [], []
+    rng = np.random.default_rng(seed)
+    observations, _ = town.reset(seed=seed)
+    while len(labels) < samples:
+        if not town.agents:
+            observations, _ = town.reset(seed=int(rng.integers(0, 2**31)))
+        world = town.world
+        actions = {agent: int(world.rule(r, row)) for agent, r, row in zip(town.agents, world.residents, town.rows, strict=True)}
+        for agent in town.agents:
+            rows.append(observations[agent])
+            labels.append(actions[agent])
+        observations, *_ = town.step(actions)
+    x = np.stack(rows[:samples]).astype(np.float32)
+    x[:, list(mask)] = 0.5
+    y = np.asarray(labels[:samples])
+    policy = model.policy
+    optimiser = torch.optim.Adam(policy.parameters(), lr=lr)
+    xt, yt = torch.as_tensor(x), torch.as_tensor(y)
+    for _ in range(epochs):
+        order = torch.randperm(len(yt))
+        for start in range(0, len(yt), batch):
+            index = order[start:start + batch]
+            _, log_prob, _ = policy.evaluate_actions(xt[index], yt[index])
+            loss = -log_prob.mean()
+            optimiser.zero_grad()
+            loss.backward()
+            optimiser.step()
+    with torch.no_grad():
+        distribution = policy.get_distribution(xt)
+        agreement = float((distribution.distribution.probs.argmax(dim=1) == yt).float().mean())
+        loss = float(-distribution.log_prob(yt).mean())
+    return {"samples": int(len(yt)), "cross_entropy": round(loss, 4), "agreement": round(agreement, 4)}
+
+
 def export_actor(model, schema, variant, destination, steps, seed):
     actor = model.policy
     layers = [*actor.mlp_extractor.policy_net, actor.action_net]
@@ -71,6 +113,8 @@ def main():
     parser.add_argument("--variant", choices=VARIANTS, default="conditioned")
     parser.add_argument("--team-weight", type=float, default=0,
                         help="Share of each reward taken from the town's mean reward (0 = individual)")
+    parser.add_argument("--imitate", type=int, default=0,
+                        help="Behaviour-clone this many rule decisions before PPO (0 = off)")
     parser.add_argument("--personal-rewards", action="store_true",
                         help="Weight social, work and novelty rewards by each resident's personality")
     parser.add_argument("--seed", type=int, default=7)
@@ -93,7 +137,7 @@ def main():
         default_dir = Path("experiments/runs")
     else:
         default_dir = Path("experiments/runs") / ("assistance-curriculum" if args.assistance_credit else "assistance")
-    team = (f"-team{args.team_weight:g}" if args.team_weight else "") + ("-personal" if args.personal_rewards else "")
+    team = (f"-team{args.team_weight:g}" if args.team_weight else "") + ("-personal" if args.personal_rewards else "") + ("-bc" if args.imitate else "")
     run = (args.run_dir or default_dir) / f"{args.variant}{team}-{args.seed}"
     run.mkdir(parents=True, exist_ok=True)
     town = ResidentTown(count, horizon=ASSISTANCE_HORIZON if args.scenario == "assistance" else 360,
@@ -123,6 +167,12 @@ def main():
             model.resident_assistance_credit = args.assistance_credit
             model.resident_team_weight = args.team_weight
             model.resident_personal_rewards = args.personal_rewards
+        imitation = None
+        if args.imitate and not args.resume:
+            imitation = imitate_rules(model, ResidentTown(count, horizon=360, layout=args.layout, personal_rewards=args.personal_rewards),
+                                      mask_for(args.variant), args.imitate, args.seed)
+            export_actor(model, town.schema, args.variant, run / "actor-bc.json", 1, args.seed)  # 1 step: an imitation-only actor
+            print(json.dumps({"imitation": imitation}), flush=True)
         before = model.num_timesteps
         started = time.perf_counter()
         model.learn(total_timesteps=steps, callback=checkpoint, reset_num_timesteps=not args.resume,
@@ -132,7 +182,7 @@ def main():
         model.save(run / "checkpoint")
         artifact = args.export or run / "actor.json"
         export_actor(model, town.schema, args.variant, artifact, model.num_timesteps, args.seed)
-        results = {"variant": args.variant, "team_weight": args.team_weight, "personal_rewards": args.personal_rewards, "scenario": args.scenario, "assistance_credit": args.assistance_credit,
+        results = {"imitation": imitation, "variant": args.variant, "team_weight": args.team_weight, "personal_rewards": args.personal_rewards, "scenario": args.scenario, "assistance_credit": args.assistance_credit,
                    "seed": args.seed, "residents": count, "steps": model.num_timesteps,
                    "trained_steps": trained, "seconds": round(seconds, 3), "samples_per_second": round(trained / seconds, 1),
                    "town_steps_per_second": round(trained / count / seconds, 1)}

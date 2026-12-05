@@ -1,5 +1,15 @@
 # Project status
 
+## 5 December 2026, round 4: imitation warm start
+
+| Feature | Status |
+|---|---|
+| Behaviour-cloning warm start (`--imitate`) | Implemented and verified: 93.7% agreement with the rules |
+| Residents work and socialise under PPO | Verified: work 0.99 of a shift, about 46 min company a day (from 0) |
+| Personality changes learned behaviour | Partly verified: small, significant trait–outcome effects on the training layout (AI_RESEARCH.md, round 4) |
+| Memory use in the default actor | Lost in the warm-started actor; still available in `residents-ppo-memory.json` (−70% wasted trips) |
+| One actor that does both | Not done. Next step: demonstrations that cover low-hunger meals, or a mixed objective |
+
 ## 5 December 2026, round 3: personality and dialogue
 
 | Feature | Status |

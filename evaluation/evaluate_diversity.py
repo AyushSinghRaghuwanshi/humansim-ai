@@ -123,12 +123,16 @@ def main():
     parser.add_argument("--episodes", type=int, default=12)
     parser.add_argument("--first-seed", type=int, default=9301)
     parser.add_argument("--runs", default="experiments/runs/v3b")
+    parser.add_argument("--suffix", default="", help="run-name suffix, e.g. -bc for warm-started runs")
     parser.add_argument("--output", type=Path, default=Path("experiments/v3_diversity.json"))
     args = parser.parse_args()
     started = time.perf_counter()
     controllers = [("rules (memory)", None, "rules")]
-    controllers += [("PPO shared rewards", s, f"{args.runs}/conditioned-{s}/actor.json") for s in SEEDS]
-    controllers += [("PPO personality rewards", s, f"{args.runs}/conditioned-personal-{s}/actor.json") for s in SEEDS]
+    tag = args.suffix
+    controllers += [("PPO shared rewards", s, f"{args.runs}/conditioned{tag}-{s}/actor.json") for s in SEEDS]
+    controllers += [("PPO personality rewards", s, f"{args.runs}/conditioned-personal{tag}-{s}/actor.json") for s in SEEDS]
+    if tag:
+        controllers += [("imitation only (personality)", s, f"{args.runs}/conditioned-personal{tag}-{s}/actor-bc.json") for s in SEEDS]
     episodes = range(args.first_seed, args.first_seed + args.episodes)
     with tempfile.TemporaryDirectory() as temporary:
         unseen = Path(temporary) / "city42.json"
