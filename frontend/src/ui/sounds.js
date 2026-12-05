@@ -84,4 +84,61 @@ export class Sounds {
     slap.connect(filter).connect(gain).connect(ctx.destination);
     slap.start(now);
   }
+
+  // A plain tone, used to build the little jingles below.
+  tone(freq, start, length, { type = 'sine', volume = 0.08 } = {}) {
+    const ctx = this.ctx, t = ctx.currentTime + start;
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.value = freq;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(volume, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + length + 0.02);
+  }
+
+  // Picking up cash: a quick rising blip.
+  cash() {
+    if (!this.ctx) return;
+    this.tone(880, 0, 0.08, { type: 'square', volume: 0.04 });
+    this.tone(1320, 0.07, 0.12, { type: 'square', volume: 0.04 });
+  }
+
+  // Job started, checkpoint, job done.
+  chime() {
+    if (!this.ctx) return;
+    [523, 659, 784].forEach((f, i) => this.tone(f, i * 0.09, 0.25, { type: 'triangle', volume: 0.07 }));
+  }
+
+  // A police whistle: two warbling blasts.
+  whistle() {
+    if (!this.ctx) return;
+    const ctx = this.ctx, now = ctx.currentTime;
+    for (const start of [0, 0.4]) {
+      const osc = ctx.createOscillator();
+      osc.frequency.value = 2600;
+      const wobble = ctx.createOscillator();
+      wobble.frequency.value = 28;
+      const depth = ctx.createGain();
+      depth.gain.value = 160;
+      wobble.connect(depth).connect(osc.frequency);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now + start);
+      gain.gain.exponentialRampToValueAtTime(0.05, now + start + 0.02);
+      gain.gain.setValueAtTime(0.05, now + start + 0.28);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + start + 0.32);
+      osc.connect(gain).connect(ctx.destination);
+      for (const o of [osc, wobble]) { o.start(now + start); o.stop(now + start + 0.34); }
+    }
+  }
+
+  // Handcuffs: two metallic clicks.
+  cuffs() {
+    if (!this.ctx) return;
+    this.tone(2200, 0, 0.04, { type: 'square', volume: 0.05 });
+    this.tone(1800, 0.12, 0.05, { type: 'square', volume: 0.05 });
+  }
 }

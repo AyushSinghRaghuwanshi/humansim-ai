@@ -21,7 +21,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night)
 body.ko #app canvas { filter: grayscale(0.85) contrast(1.1) brightness(0.8); }
 .hidden { display: none !important; }
 /* The in-game overlays wait until the title screen is gone. */
-body:not(.playing) :is(#hud-status, #minimap, #area, #hud-prompt, #target) { visibility: hidden; }
+body:not(.playing) :is(#hud-status, #minimap, #area, #hud-prompt, #target, #objective, #notice) { visibility: hidden; }
 
 /* Top right: clock, health, stars */
 #hud-status { position: fixed; top: 16px; right: 22px; width: 190px; text-align: right; pointer-events: none; }
@@ -158,3 +158,38 @@ body:not(.playing) :is(#hud-status, #minimap, #area, #hud-prompt, #target) { vis
 #start .keys b { font-family: var(--display); font-weight: 400; font-size: 17px; letter-spacing: 1px; color: var(--aqua); }
 #start .phase { margin: 8px 0 0; font-size: 12px; opacity: 0.75; text-shadow: 1px 1px 0 #000; }
 #error { position: fixed; top: 40%; left: 50%; transform: translateX(-50%); padding: 16px 20px; background: #7a1f2b; border: 2px solid #000; }
+
+/* Money, GTA-style: green arcade digits under the clock. */
+#hud-money { margin-top: 4px; font-family: var(--display); font-size: 32px; letter-spacing: 1.5px; color: #7dff9a; text-shadow: var(--outline); }
+#hud-money.gain { animation: cash-in 0.9s ease-out; }
+#hud-money.loss { animation: cash-out 0.9s ease-out; }
+@keyframes cash-in { from { color: #fff; transform: scale(1.15); } to { color: #7dff9a; transform: none; } }
+@keyframes cash-out { from { color: #ff5a5a; transform: scale(1.1); } to { color: #7dff9a; transform: none; } }
+
+#busted { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
+#busted span {
+  font-family: var(--display); font-size: 120px; letter-spacing: 6px; color: #5aa0ff;
+  text-shadow: 0 0 24px #1d3f9a, var(--outline); animation: pulse 0.9s ease-in-out infinite;
+}
+#fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.7s ease; }
+#fade.on { opacity: 1; }
+
+#notice {
+  position: fixed; top: 22px; left: 50%; transform: translate(-50%, -10px); opacity: 0; pointer-events: none;
+  padding: 6px 16px; background: var(--glass); border: 2px solid #7dff9a; font-family: var(--display); font-size: 22px;
+  letter-spacing: 1px; color: #fff; text-shadow: var(--outline); transition: opacity 0.3s, transform 0.3s;
+}
+#notice.show { opacity: 1; transform: translate(-50%, 0); }
+
+#big { position: fixed; top: 26%; left: 0; right: 0; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.4s; }
+#big.show { opacity: 1; }
+#big .title { font-family: var(--display); font-size: 76px; letter-spacing: 4px; color: var(--sun); text-shadow: 0 0 18px #ff9b3d, var(--outline); }
+#big .sub { font-family: var(--display); font-size: 28px; letter-spacing: 1px; color: #fff; text-shadow: var(--outline); }
+
+#objective {
+  position: fixed; bottom: 210px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: center;
+  padding: 6px 16px; background: var(--glass); border: 2px solid var(--sun); pointer-events: none;
+  font-family: var(--display); font-size: 22px; letter-spacing: 1px; color: #fff; text-shadow: var(--outline);
+}
+#objective .time { color: var(--sun); font-size: 28px; }
+#objective.hurry .time { color: #ff5a5a; animation: pulse 0.6s ease-in-out infinite; }

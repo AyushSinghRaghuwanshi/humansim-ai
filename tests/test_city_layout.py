@@ -31,9 +31,9 @@ def test_different_seeds_give_different_layouts() -> None:
 
 
 def test_building_count_in_scope(layout: CityLayout) -> None:
-    assert 30 <= len(layout.buildings) <= 60
+    assert 110 <= len(layout.buildings) <= 220
     kinds = {b.kind for b in layout.buildings}
-    assert {"cafe", "restaurant", "market", "office", "home"} <= kinds
+    assert {"police", "cafe", "restaurant", "market", "office", "home"} <= kinds
 
 
 def test_buildings_do_not_overlap(layout: CityLayout) -> None:

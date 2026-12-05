@@ -21,12 +21,13 @@ BuildingKind = Literal[
     "restaurant",
     "market",
     "community_centre",
+    "police",
 ]
 Facing = Literal["n", "s", "e", "w"]
 PropKind = Literal["palm", "tree", "bench", "streetlight", "bush"]
 NavKind = Literal["sidewalk", "entrance", "park", "bench"]
 DestinationKind = Literal[
-    "home", "work", "food", "shop", "social", "rest", "park", "community"
+    "home", "work", "food", "shop", "social", "rest", "park", "community", "police"
 ]
 
 

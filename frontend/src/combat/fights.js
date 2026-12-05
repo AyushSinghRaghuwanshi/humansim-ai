@@ -29,6 +29,7 @@ export class Fights {
   // Called on a mouse click or the F key.
   punch(cameraYaw) {
     const player = this.player;
+    if (player.arrested) return;
     // Aim at the closest person roughly where the camera's looking, if anyone's close.
     const look = { x: -Math.sin(cameraYaw), z: -Math.cos(cameraYaw) };
     const facing = Math.atan2(look.x, look.z);
@@ -61,6 +62,7 @@ export class Fights {
       this.knockedOutFor += dt;
       if (this.knockedOutFor > RESPAWN_AFTER) {
         player.respawn();
+        this.onRespawn?.();
         this.heat = 0;
         this.knockedOutFor = 0;
         this.hud.showKnockedOut(false);
@@ -88,6 +90,11 @@ export class Fights {
     if (victim.shout) {
       this.hud.showDialogue(victim.name, victim.shout, 'scripted for now');
       victim.shout = null;
+    }
+    if (victim.bounty) {
+      // A wanted man: nobody calls the police about this one.
+      this.sounds.thump(result === 'knockout' ? 1.3 : 1);
+      return;
     }
     this.quietFor = 0;
     this.heat += result === 'knockout' ? HEAT_PER_KNOCKOUT : HEAT_PER_HIT;

@@ -1,5 +1,7 @@
 // Over-the-shoulder camera. Follows the player smoothly and pulls in when a wall gets
-// between them.
+// between them. Moving the mouse swings it all the way round you (no clicking needed);
+// with a free cursor, holding it near the left or right edge keeps turning, so you can
+// look round in a full circle. Hold C to look behind.
 import * as THREE from 'three';
 
 export class ThirdPersonCamera {
@@ -30,12 +32,24 @@ export class ThirdPersonCamera {
     });
     this.sinceMouse = 99;
     this.focusHeight = 1.55;
+    this.active = false; // set once the game starts, so the title screen doesn't spin the view
+    this.edge = 0; // -1..1: how hard the free cursor is pushing against a screen edge
+    this.lookBack = false;
     document.addEventListener('mousemove', (e) => {
-      if (!this.locked && !this.dragging) return;
+      if (!this.active && !this.locked && !this.dragging) return;
       this.sinceMouse = 0;
       this.yaw -= e.movementX * 0.0026;
-      this.pitch = THREE.MathUtils.clamp(this.pitch + e.movementY * 0.0022, -0.35, 1.25);
+      this.pitch = THREE.MathUtils.clamp(this.pitch + e.movementY * 0.0022, -0.6, 1.35);
+      if (this.locked) {
+        this.edge = 0;
+      } else {
+        const x = e.clientX / window.innerWidth;
+        this.edge = x < 0.06 ? -(0.06 - x) / 0.06 : x > 0.94 ? (x - 0.94) / 0.06 : 0;
+      }
     });
+    document.addEventListener('mouseleave', () => { this.edge = 0; });
+    window.addEventListener('keydown', (e) => { if (e.code === 'KeyC') this.lookBack = true; });
+    window.addEventListener('keyup', (e) => { if (e.code === 'KeyC') this.lookBack = false; });
     domElement.addEventListener('wheel', (e) => {
       this.targetDistance = THREE.MathUtils.clamp(this.targetDistance + e.deltaY * 0.004, 2.2, 14);
     }, { passive: true });
@@ -52,7 +66,11 @@ export class ThirdPersonCamera {
   // you've moved the mouse recently.
   update(dt, playerPos, behind = null) {
     this.sinceMouse += dt;
-    if (behind != null && this.sinceMouse > 1.2) {
+    if (this.edge) {
+      this.yaw -= this.edge * 2.4 * dt;
+      this.sinceMouse = 0;
+    }
+    if (behind != null && this.sinceMouse > 2.5) {
       const want = behind + Math.PI;
       const diff = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw));
       this.yaw += diff * (1 - Math.exp(-3 * dt));
@@ -62,10 +80,11 @@ export class ThirdPersonCamera {
     this.focus.lerp(desiredFocus, 1 - Math.exp(-14 * dt));
     this.distance = THREE.MathUtils.lerp(this.distance, this.targetDistance, 1 - Math.exp(-8 * dt));
 
+    const yaw = this.lookBack ? this.yaw + Math.PI : this.yaw;
     const dir = new THREE.Vector3(
-      Math.sin(this.yaw) * Math.cos(this.pitch),
+      Math.sin(yaw) * Math.cos(this.pitch),
       Math.sin(this.pitch),
-      Math.cos(this.yaw) * Math.cos(this.pitch),
+      Math.cos(yaw) * Math.cos(this.pitch),
     );
     // Pull the camera in front of any building between it and the player.
     this.raycaster.set(this.focus, dir);
@@ -79,7 +98,7 @@ export class ThirdPersonCamera {
     pos.y = Math.max(pos.y, playerPos.y + 0.4);
     this.camera.position.copy(pos);
     // Over-the-shoulder offset to the right.
-    const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     this.camera.position.addScaledVector(right, 0.45);
     this.camera.lookAt(this.focus.clone().addScaledVector(right, 0.45));
   }

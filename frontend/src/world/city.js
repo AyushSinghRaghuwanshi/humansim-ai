@@ -100,14 +100,17 @@ function addBlocks(layout, root) {
   const paving = TX.photoMaterial('concrete_pavement', { tile: 3 });
   const grass = new THREE.MeshStandardMaterial({ map: TX.grassTexture(), roughness: 1 });
 
+  // A bigger town has dozens of blocks, so all slabs go in one mesh and all lawns in another.
+  const slabs = [];
+  const lawns = [];
   for (const blk of layout.blocks) {
     const w = blk.x1 - blk.x0, d = blk.z1 - blk.z0;
     const cx = (blk.x0 + blk.x1) / 2, cz = (blk.z0 + blk.z1) / 2;
-    const slab = new THREE.Mesh(tiledBox(w, kerbHeight, d, 1), paving);
-    slab.position.set(cx, kerbHeight / 2, cz);
-    slab.receiveShadow = true;
-    root.add(slab);
-    root.add(flatPlane(w - sw * 2, d - sw * 2, grass, cx, kerbHeight + 0.005, cz, 5));
+    slabs.push(tiledBox(w, kerbHeight, d, 1).translate(cx, kerbHeight / 2, cz));
+    const lawn = new THREE.PlaneGeometry(w - sw * 2, d - sw * 2).rotateX(-Math.PI / 2);
+    const uv = lawn.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * (w - sw * 2)) / 5, (uv.getY(i) * (d - sw * 2)) / 5);
+    lawns.push(lawn.translate(cx, kerbHeight + 0.005, cz));
 
     if (blk.kind === 'park') {
       const paths = [
@@ -132,6 +135,12 @@ function addBlocks(layout, root) {
       root.add(flowers);
     }
   }
+  const slabMesh = new THREE.Mesh(mergeGeometries(slabs), paving);
+  slabMesh.receiveShadow = true;
+  root.add(slabMesh);
+  const lawnMesh = new THREE.Mesh(mergeGeometries(lawns), grass);
+  lawnMesh.receiveShadow = true;
+  root.add(lawnMesh);
 }
 
 export function buildCity(layout, scene, quality) {

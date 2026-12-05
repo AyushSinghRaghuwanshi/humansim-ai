@@ -7,7 +7,7 @@ licence was checked. Add a row before committing a new asset.
 
 | Asset | Files | Source | Creator | Licence | Attribution | Checked |
 |---|---|---|---|---|---|---|
-| Microsoft Rocketbox Avatar Library: 12 adult avatars (Male_Adult_01–06, Female_Adult_01–06) and 12 motion-capture clips (walk, run, idle, sit, talk, cheer; male and female) | `frontend/public/assets/people/` (FBX unmodified; textures shrunk from 2048 px TGA to 1024 px JPG colour/normal and 512 px PNG opacity; specular maps dropped). Licence text: `frontend/public/assets/people/LICENSE.md` | <https://github.com/microsoft/Microsoft-Rocketbox> (repository archived, read-only) | Microsoft | MIT ("Copyright (c) 2020 Microsoft") | MIT requires the copyright and licence notice to travel with the files: kept in `assets/people/LICENSE.md`. | 2026-12-05 |
+| Microsoft Rocketbox Avatar Library: 12 adult avatars (Male_Adult_01–06, Female_Adult_01–06), 7 profession avatars (Police_Male_01, Police_Male_02, Police_Female_01, Business_Male_01, Business_Female_01, Delivery_Male_01, Construction_Male_01) and 12 motion-capture clips (walk, run, idle, sit, talk, cheer; male and female) | `frontend/public/assets/people/` (FBX unmodified; textures shrunk from 2048 px TGA to 1024 px JPG colour/normal and 512 px PNG opacity; specular maps dropped). Licence text: `frontend/public/assets/people/LICENSE.md` | <https://github.com/microsoft/Microsoft-Rocketbox> (repository archived, read-only) | Microsoft | MIT ("Copyright (c) 2020 Microsoft") | MIT requires the copyright and licence notice to travel with the files: kept in `assets/people/LICENSE.md`. | 2026-12-05 |
 | Poly Haven textures: asphalt_02, concrete_pavement, concrete_wall_001 (1k JPG colour, GL normal, roughness) | `frontend/public/assets/textures/` (unmodified) | <https://polyhaven.com> (files from dl.polyhaven.org) | Poly Haven | CC0 1.0 | Not required. Credited here anyway. | 2026-12-05 |
 | Kaushan Script font (title, district names) | `@fontsource/kaushan-script` 5.3.0 via npm, bundled into the build | <https://fontsource.org/fonts/kaushan-script> | Pablo Impallari, Igino Marini | SIL OFL 1.1 (licence text in the package) | Keep the copyright and licence with the font files; the npm package does this | 2026-12-05 |
 | Bebas Neue font (clock, HUD labels, buttons) | `@fontsource/bebas-neue` 5.3.0 via npm, bundled into the build | <https://fontsource.org/fonts/bebas-neue> | Dharma Type (Bebas Neue Project Authors) | SIL OFL 1.1 (licence text in the package) | As above | 2026-12-05 |
@@ -30,7 +30,7 @@ logo, font, layout artwork or text from Rockstar's games.
 
 | Pack | Why not |
 |---|---|
-| Rocketbox Children / Professions avatars | Not needed yet; same MIT licence if added later. |
+| Rocketbox Children avatars and the other Professions avatars | Not needed yet; same MIT licence if added later. |
 | Quaternius Ultimate Modular Men / Women (CC0, glTF, modern outfits incl. "Beach") | The Google Drive host refused downloads ("too many users"). Worth retrying; glTF would load faster than FBX. |
 | Quaternius Universal Base Characters + Universal Animation Library (CC0) | itch.io download needs a browser; the animation library's mannequin is the robot look we're moving away from. |
 | Mixamo characters/animations | Adobe's terms don't allow redistributing the raw files in a public repo. |

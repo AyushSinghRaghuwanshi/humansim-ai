@@ -142,6 +142,14 @@ export function buildBuildings(layout, root, { shadows }) {
       buckets.add('detail', painted(place(awning), style.accent));
       const signW = Math.min(wide * 0.75, 12);
       buckets.add('sign', place(scaleUVs(new THREE.PlaneGeometry(signW, signW * 0.1875).translate(0, 5.1, out + 0.06), signUV)));
+    } else if (b.kind === 'police') {
+      // Blue-and-white so it reads as the police station from down the street.
+      buckets.add('detail', painted(place(new THREE.BoxGeometry(wide + 0.1, 1.1, 0.14).translate(0, 4.4, out + 0.02)), '#1d3f9a'));
+      buckets.add('detail', painted(place(new THREE.BoxGeometry(wide + 0.1, 0.25, 0.16).translate(0, 3.75, out + 0.02)), '#f4f6fa'));
+      buckets.add('detail', painted(place(new THREE.BoxGeometry(3.2, 2.8, 0.12).translate(0, 1.4, out + 0.04)), '#203049'));
+      buckets.add('detail', painted(place(new THREE.BoxGeometry(5, 0.2, 2.2).translate(0, 3, out + 1.1)), '#f4f6fa'));
+      const signW = Math.min(wide * 0.8, 14);
+      buckets.add('sign', place(scaleUVs(new THREE.PlaneGeometry(signW, signW * 0.1875).translate(0, 6.2, out + 0.06), signUV)));
     } else {
       buckets.add('detail', painted(place(new THREE.BoxGeometry(1.8, 2.6, 0.12).translate(0, 1.3, out + 0.04)), '#4a3426'));
       buckets.add('detail', painted(place(new THREE.BoxGeometry(3.2, 0.15, 1.4).translate(0, 2.75, out + 0.7)), style.trim));

@@ -23,6 +23,7 @@ export class Player {
     this.radius = RADIUS;
     this.health = PLAYER_MAX_HEALTH;
     this.down = false;
+    this.arrested = false; // in handcuffs: can't move or swing
     this.punchCooldown = 0;
     this.sinceHurt = 99;
     this.keys = new Set();
@@ -42,7 +43,7 @@ export class Player {
   // Start a punch, turning towards `target` (a Vector3) if given. Returns false if we can't
   // swing right now. The fight code decides who gets hit, a moment later, mid-swing.
   punch(target) {
-    if (this.down || this.punchCooldown > 0) return false;
+    if (this.down || this.arrested || this.punchCooldown > 0) return false;
     if (target) this.heading = Math.atan2(target.x - this.position.x, target.z - this.position.z);
     this.body.play('punch', { speed: PUNCH_SPEED });
     this.punchCooldown = PUNCH_COOLDOWN;
@@ -78,7 +79,7 @@ export class Player {
     const strafe = (this.held('KeyD', 'ArrowRight') ? 1 : 0) - (this.held('KeyA', 'ArrowLeft') ? 1 : 0);
     const wanted = new THREE.Vector3();
     // No walking while lying down or mid-punch.
-    const canMove = !this.down && this.punchCooldown < PUNCH_COOLDOWN * 0.35;
+    const canMove = !this.down && !this.arrested && this.punchCooldown < PUNCH_COOLDOWN * 0.35;
     if (canMove && (forward || strafe)) {
       // Move relative to where the camera is looking.
       const fx = -Math.sin(cameraYaw), fz = -Math.cos(cameraYaw);

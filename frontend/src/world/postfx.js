@@ -37,8 +37,10 @@ export class PostFx {
     }
     // The target is high-range, so the daytime sky is far brighter than 1 and would make the
     // whole picture glow. Keep the threshold above it by day and let lamps glow at night.
-    this.bloom.strength = 0.2 + nightFactor * 0.5;
-    this.bloom.threshold = THREE.MathUtils.lerp(12, 0.9, nightFactor);
+    // At night only the really bright things (bulbs, headlights) should glow; lit pavement
+    // and shop windows stay crisp.
+    this.bloom.strength = 0.2 + nightFactor * 0.3;
+    this.bloom.threshold = THREE.MathUtils.lerp(12, 2.2, nightFactor);
     this.composer.render();
   }
 }
