@@ -155,3 +155,25 @@ better maintained needs, and the resident rules travelled and socialised more in
 matched suite. The game defaults to a mixed comparison and exposes individual controller
 selection. Release weights come from the final conditioned seed-7 run chosen in advance.
 The original scripted controller remains an available gameplay baseline.
+
+**D-021 · 2026-12-05 · Schema 2 is a strict extension of schema 1.** The four memory and
+cooperation features and the two new actions are appended at the end. A schema 1 actor
+reads the first 51 features, and its 12 actions are still the first 12. The browser and
+Python loaders accept older prefix schemas and require an exact match for the current
+schema. The original PPO actor stays playable as a baseline
+(`frontend/public/models/residents-ppo-v1.json`), and an incompatible model is refused
+rather than silently misread.
+
+**D-022 · 2026-12-05 · Procedural falls instead of a physics ragdoll.** Rocketbox rigs ship
+without collision shapes or joint limits, and the town has no physics world. Rapier would
+mean a WASM dependency, per-bone colliders tuned for 19 avatars, and a second simulation
+clock, all for a few seconds of motion per knockdown. Falls are therefore chosen from the
+push direction, momentum and a per-person balance trait. They play as procedural curves
+with stumble, gravity-like tip, settle and recovery, and three asymmetric arm reactions.
+This is described as procedural animation, never as learned or physics-based.
+
+**D-023 · 2026-12-05 · The local LLM only rephrases grounded facts.** Lines are built first
+from the resident's own memories, needs and relationships, each tagged with its source. An
+optional Ollama model may rephrase them. Its JSON output is validated: length, no markup,
+a fixed intent list, and no closure claims without a closure fact. The model never changes
+world state. The prompt contains only structured state and no player text.

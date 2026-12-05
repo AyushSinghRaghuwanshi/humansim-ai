@@ -2,7 +2,8 @@ import { NavGraph } from '../nav/navGraph.js';
 import { seededRandom } from '../world/random.js';
 import { Neighbourhood, canSee } from './perception.js';
 
-export const ACTIONS = ['Continue', 'Eat', 'Rest', 'Work', 'Go home', 'Socialise', 'Explore', 'Help', 'Seek help', 'Avoid', 'Investigate', 'Shop'];
+export const ACTIONS = ['Continue', 'Eat', 'Rest', 'Work', 'Go home', 'Socialise', 'Explore', 'Help', 'Seek help', 'Avoid', 'Investigate', 'Shop',
+  'Eat elsewhere', 'Inform'];
 export const ACT = Object.freeze(Object.fromEntries(ACTIONS.map((name, index) => [name.toUpperCase().replaceAll(' ', '_'), index])));
 export const OBSERVATIONS = [
   'openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism', 'courage', 'empathy', 'risk tolerance',
@@ -11,9 +12,17 @@ export const OBSERVATIONS = [
   'time sine', 'time cosine', 'work hours', 'sleep hours',
   'food distance', 'home distance', 'work distance', 'park distance', 'shop distance', 'local danger', 'event distance',
   'at destination', 'work progress', ...ACTIONS.map((action) => `activity: ${action}`),
+  // Schema 2 appends these, so the first 51 features are still schema 1.
+  'remembered closure: usual meal', 'heard closure: usual meal', 'open alternative distance',
+  'nearby resident heading to a known closure',
 ];
-export const POLICY_SCHEMA = 1;
-export const REWARD_REVISION = 3;
+export const POLICY_SCHEMA = 2;
+export const REWARD_REVISION = 5;
+// A shut café is remembered for hours, not days.
+const MEMORY_DAYS = { closed: 1 / 3, 'closure report': 1 / 3 };
+const KNOWN = 0.3;
+const SEE_CLOSURE = 8;
+const CLOSURE_KINDS = ['closed', 'closure report'];
 export const DECISION_SECONDS = 4;
 const RADIUS = 20;
 const REACH = 1;
@@ -21,15 +30,19 @@ const MAX_MEMORIES = 20;
 const MAX_RELATIONSHIPS = 16;
 const clip = (x) => Math.max(0, Math.min(1, x));
 const range = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const eatingAction = (action) => action === ACT.EAT || action === ACT.EAT_ELSEWHERE;
 
 export class Society {
-  constructor(layout, count, seed, { nav = new NavGraph(layout), startMinute = 6 * 60 } = {}) {
+  constructor(layout, count, seed, { nav = new NavGraph(layout), startMinute = 6 * 60, closures = true } = {}) {
     this.layout = layout;
     this.nav = nav;
     this.seed = seed;
     this.rand = seededRandom(seed);
     this.minute = startMinute;
     this.eventDue = this.minute + 75;
+    this.closures = closures;
+    this.closed = new Map();
+    this.closureDue = this.minute;
     this.events = [];
     this.places = new Map(layout.destinations.map((place) => [place.node, place]));
     this.groups = {};
@@ -58,6 +71,7 @@ export class Society {
       action: ACT.GO_HOME, goal: home.id, workDone: 0, unavailable: false,
       memories: [], relationships: {}, activitySince: this.minute,
       reached: true, controller: 'Resident rules', decision: null,
+      meals: 0, wastedTrips: 0, informs: 0, usefulInforms: 0,
     };
   }
 
@@ -73,7 +87,52 @@ export class Society {
   }
 
   memoryWeight(memory) {
-    return memory.importance * Math.exp(-Math.max(0, this.minute - memory.at) / 1440);
+    return memory.importance * Math.exp(-Math.max(0, this.minute - memory.at) / (1440 * (MEMORY_DAYS[memory.kind] ?? 1)));
+  }
+
+  knowsClosed(r, node, kinds = CLOSURE_KINDS) {
+    if (node == null) return 0;
+    return Math.max(0, ...r.memories.filter((m) => kinds.includes(m.kind) && m.who === node).map((m) => this.memoryWeight(m)));
+  }
+
+  // Service disruptions: any café may shut for several hours, chosen uniformly so that
+  // avoiding one's usual café is no shortcut around remembering which ones are shut.
+  scheduleClosures() {
+    for (const [node, until] of this.closed) if (until <= this.minute) this.closed.delete(node);
+    if (!this.closures || this.minute < this.closureDue || !this.residents.length) return;
+    const foods = this.groups.food;
+    this.closed.set(foods[Math.floor(this.rand() * foods.length)].id, this.minute + 360 + this.rand() * 240);
+    this.closureDue = this.minute + 60 + this.rand() * 30;
+  }
+
+  // A closure is only seen at the door. Seeing a café open corrects stale or wrong reports,
+  // and the person who passed the report on is trusted a little more or less.
+  noticeClosures(r) {
+    const relevant = new Set([...this.closed.keys(), ...r.memories.filter((m) => CLOSURE_KINDS.includes(m.kind)).map((m) => m.who)]);
+    for (const node of relevant) {
+      const food = this.nav.nodes[node];
+      if (!food || range(r, food) > SEE_CLOSURE) continue;
+      const shut = this.closed.has(node);
+      for (const report of r.memories.filter((m) => m.kind === 'closure report' && m.who === node)) {
+        const edge = r.relationships[report.source];
+        if (edge) edge.trust = clip(edge.trust + (shut ? 0.05 : -0.08));
+      }
+      if (shut) this.remember(r, 'closed', node, food.x, food.z, 1);
+      else r.memories = r.memories.filter((m) => !(m.who === node && CLOSURE_KINDS.includes(m.kind)));
+    }
+  }
+
+  shareClosure(speaker, listener, deliberate = false) {
+    const trust = listener.relationships[speaker.id]?.trust ?? 0.5;
+    if (!deliberate && trust < 0.55) return false;
+    const known = speaker.memories.filter((m) => CLOSURE_KINDS.includes(m.kind) && this.memoryWeight(m) >= KNOWN)
+      .sort((a, b) => (a.who !== listener.goal) - (b.who !== listener.goal) || this.memoryWeight(b) - this.memoryWeight(a));
+    for (const memory of known) {
+      if (this.knowsClosed(listener, memory.who) >= KNOWN) continue;
+      this.remember(listener, 'closure report', memory.who, memory.x, memory.z, this.memoryWeight(memory) * (0.6 + 0.4 * trust), speaker.id);
+      return true;
+    }
+    return false;
   }
 
   shareWarning(speaker, listener) {
@@ -140,8 +199,12 @@ export class Society {
         meal = this.groups.food.filter((node) => !warnsAbout(node))
           .reduce((best, node) => !best || range(r, node) < range(r, best) ? node : best, null) ?? meal;
       }
+      const knownClosed = new Set(r.memories.filter((m) => CLOSURE_KINDS.includes(m.kind) && this.memoryWeight(m) >= KNOWN).map((m) => m.who));
+      const alternative = this.groups.food.filter((node) => node !== meal && !knownClosed.has(node.id))
+        .reduce((best, node) => !best || range(r, node) < range(r, best) ? node : best, null);
+      const informee = nearby.find((other) => eatingAction(other.action) && !other.reached && knownClosed.has(other.goal));
       return {
-        nearby, event, friend, needsHelp, nearest,
+        nearby, event, friend, needsHelp, nearest, alternative, informee,
         food: meal,
         park: range(r, park) < 95 ? park : nearest('park', 'rest'),
         shop: nearest('shop'), home: this.nav.nodes[r.home], work: this.nav.nodes[r.work],
@@ -165,19 +228,23 @@ export class Society {
         (1 + Math.sin(clock)) / 2, (1 + Math.cos(clock)) / 2, Number(hour >= r.shift && hour < r.shift + 8),
         Number(hour >= r.sleep || hour < 5.5), distance(s.food), distance(s.home), distance(s.work), distance(s.park), distance(s.shop),
         s.event?.intensity ?? 0, distance(s.event), Number(r.reached), r.workDone, ...ACTIONS.map((_, a) => Number(a === r.action)),
+        this.knowsClosed(r, s.food?.id, ['closed']), this.knowsClosed(r, s.food?.id, ['closure report']),
+        distance(s.alternative), Number(Boolean(s.informee)),
       ];
       return { obs, senses: s };
     });
   }
 
-  rule(r, row) {
+  // Hand-written controller. With memory off it ignores what it knows about closures.
+  rule(r, row, memory = true) {
     const o = row.obs;
     if (o[35] > 0.4 && (r.fear + 0.38 * (1 - r.traits[5]) + 0.3 * o[24]) > 0.48) return ACT.AVOID;
-    if (r.hunger > 0.45) return ACT.EAT;
+    if (r.hunger > 0.45) return memory && Math.max(o[53], o[54]) >= KNOWN && row.senses.alternative ? ACT.EAT_ELSEWHERE : ACT.EAT;
     if (r.fatigue > 0.62 || r.energy < 0.34) return ACT.REST;
     if (r.health < 0.52) return row.senses.nearby.length ? ACT.SEEK_HELP : ACT.REST;
     if (o[29]) return ACT.GO_HOME;
     if (o[23] && r.traits[6] > 0.5) return ACT.HELP;
+    if (memory && row.senses.informee && r.traits[6] > 0.45) return ACT.INFORM;
     if (o[28] && r.workDone < 0.93) return ACT.WORK;
     if (r.loneliness > 0.45 - r.traits[2] * 0.15) return ACT.SOCIALISE;
     if (o[35] > 0.4 && r.traits[0] + r.traits[7] > 1.15) return ACT.INVESTIGATE;
@@ -188,8 +255,9 @@ export class Society {
   assign(r, action, s) {
     if (r.unavailable || action === ACT.CONTINUE) return;
     // Meals and rest are commitments. A resident can break them for an observed hazard.
-    if (action !== ACT.AVOID) {
-      if (r.action === ACT.EAT && (!r.reached || r.hunger > 0.22)) return;
+    // Plans are commitments, broken by an observed hazard or by learning the destination is shut.
+    if (action !== ACT.AVOID && !(eatingAction(r.action) && this.knowsClosed(r, r.goal) >= KNOWN)) {
+      if (eatingAction(r.action) && (!r.reached || r.hunger > 0.22)) return;
       if (r.action === ACT.REST && (!r.reached || r.fatigue > 0.33 || r.energy < 0.58)) return;
       if (!r.reached && this.minute - r.activitySince < 24) return;
     }
@@ -197,6 +265,8 @@ export class Society {
     const nearOther = (other) => other && (range(r, other) < 3 ? this.nav.nearest(r.x, r.z) : this.nav.nearest(other.x, other.z));
     switch (action) {
       case ACT.EAT: target = s.food?.id; break;
+      case ACT.EAT_ELSEWHERE: target = s.alternative?.id; break;
+      case ACT.INFORM: target = nearOther(s.informee); break;
       case ACT.REST: {
         const publicRest = s.nearest('park', 'rest', 'community');
         const rest = publicRest && range(r, publicRest) < range(r, s.home) ? publicRest : s.home;
@@ -237,6 +307,7 @@ export class Society {
     this.minute += minutes;
     const hour = (this.minute % 1440) / 60;
     this.events = this.events.filter((event) => event.expires > this.minute);
+    this.scheduleClosures();
     if (this.minute >= this.eventDue && this.residents.length) {
       const resident = this.residents[Math.floor(this.rand() * this.residents.length)];
       this.event(resident.x + 4, resident.z, 'disturbance', 0.45 + this.rand() * 0.45);
@@ -245,17 +316,28 @@ export class Society {
     for (const r of this.residents) {
       if (Math.floor(this.minute / 1440) > fromDay) r.workDone = 0;
       const atGoal = range(r, this.nav.nodes[r.goal]) <= REACH;
+      const shut = this.closed.has(r.goal);
       if (atGoal && !r.reached && !r.unavailable) {
-        this.remember(r, 'visited', r.goal, r.x, r.z, 0.26);
+        if (eatingAction(r.action) && shut) {
+          // Appraisal: a wasted trip annoys impatient, disagreeable residents more.
+          r.wastedTrips++;
+          r.anger = clip(r.anger + 0.12 * (1.2 - r.traits[3]));
+          r.stress = clip(r.stress + 0.06 + 0.06 * r.traits[4]);
+        } else {
+          r.meals += Number(eatingAction(r.action));
+          this.remember(r, 'visited', r.goal, r.x, r.z, 0.26);
+        }
       }
+      if (!r.unavailable) this.noticeClosures(r);
       r.reached = atGoal;
-      const active = atGoal && !r.unavailable ? r.action : ACT.CONTINUE;
+      let active = atGoal && !r.unavailable ? r.action : ACT.CONTINUE;
+      if (eatingAction(active) && shut) active = ACT.CONTINUE;
       const sleeping = active === ACT.GO_HOME && (hour >= r.sleep || hour < 5.5);
       const resting = sleeping || active === ACT.REST || active === ACT.GO_HOME;
-      const eating = active === ACT.EAT || active === ACT.SHOP;
+      const eating = eatingAction(active) || active === ACT.SHOP;
       r.indoors = Boolean(this.places.get(r.goal)?.building) &&
         (sleeping || active === ACT.GO_HOME || active === ACT.WORK || eating || active === ACT.REST);
-      r.hunger = clip(r.hunger + minutes * (eating ? (active === ACT.EAT ? -0.035 : -0.015) : 0.00155));
+      r.hunger = clip(r.hunger + minutes * (eating ? (eatingAction(active) ? -0.035 : -0.015) : 0.00155));
       const restQuality = !this.places.has(r.goal) && active === ACT.REST ? 0.65 : 1;
       r.energy = clip(r.energy + minutes * (resting ? (sleeping ? 0.023 : 0.013) * restQuality : -0.00115));
       r.fatigue = clip(r.fatigue + minutes * (resting ? -0.019 * restQuality : 0.00135));
@@ -282,8 +364,23 @@ export class Society {
   interact(minutes) {
     this.map.rebuild(this.residents.filter((r) => !r.unavailable && !r.indoors));
     for (const r of this.residents) {
-      if (r.indoors || r.unavailable || (r.action !== ACT.SOCIALISE && r.action !== ACT.HELP)) continue;
+      if (r.indoors || r.unavailable || (r.action !== ACT.SOCIALISE && r.action !== ACT.HELP && r.action !== ACT.INFORM)) continue;
       const candidates = this.map.near(r, 3).filter((other) => other !== r && this.map.clear(r, other));
+      if (r.action === ACT.INFORM) {
+        const listener = candidates.find((o) => this.knowsClosed(r, o.goal) >= KNOWN && this.knowsClosed(o, o.goal) < KNOWN);
+        if (!listener) continue;
+        const headingThere = eatingAction(listener.action) && !listener.reached;
+        this.shareClosure(r, listener, true);
+        r.informs++;
+        r.usefulInforms += Number(headingThere);
+        r.action = ACT.CONTINUE;
+        r.reached = true;
+        for (const [from, to] of [[r, listener], [listener, r]]) {
+          this.relationship(from, to.id, 0.04);
+          this.remember(from, 'met', to.id, to.x, to.z, 0.62);
+        }
+        continue;
+      }
       const other = candidates.find((person) => r.action === ACT.SOCIALISE
         ? person.action === ACT.SOCIALISE && person.id > r.id
         : person.health < 0.74 || (person.action === ACT.SEEK_HELP && person.health < 0.91));
@@ -305,6 +402,8 @@ export class Society {
       if (r.action === ACT.SOCIALISE) {
         this.shareWarning(r, other);
         this.shareWarning(other, r);
+        this.shareClosure(r, other);
+        this.shareClosure(other, r);
       }
     }
   }

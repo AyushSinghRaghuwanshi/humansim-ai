@@ -1,5 +1,25 @@
 # Project status
 
+## 5 December 2026, round 2: memory, movement and dialogue
+
+| Feature | Status |
+|---|---|
+| Café closures, first-hand vs reported memories with source and confidence, trust updates on verified reports (Python and browser) | Implemented and verified (tests) |
+| Schema 2 PPO actor in the game; v1 actor kept and still loadable | Implemented and verified (tests, browser load) |
+| Memory improves decisions (H1/H2/H4) | Verified: −57% / −65% wasted trips, see AI_RESEARCH.md |
+| Learned cooperation through informing (H3) | Experimental. Not learned; opportunities too rare. Documented negative result |
+| Per-resident movement profiles, body language, directional falls with stumble, settle and recovery, staggers | Implemented, unit-tested and checked in the browser; visual quality needs manual review |
+| Physics ragdoll | Deferred: see DECISIONS D-022 |
+| Grounded procedural dialogue that varies with personality | Implemented and verified (tests) |
+| Optional local LLM (Ollama, key L) and browser voices (key O) | Implemented; tested with mocks only, since Ollama is not installed here |
+| Inspector: closure memories with source, meal and wasted-trip counters | Implemented; full redesign (graph, timeline, scenarios) incomplete |
+| Learned traffic and police coordination, town events, curriculum, recurrent policy, conversation dataset | Not started |
+| Single-tab desktop FPS benchmark | Not done: the browser pane shares the GPU with other apps |
+
+Tests: 54 Python and 45 JavaScript tests pass, and the Vite production build succeeds.
+Next action: design a cooperation task where informing is frequent and its benefit is
+measurable, then build the recruiter demo mode and README.
+
 ## 5 December 2026
 
 HumanSim runs as an existing Three.js city with desktop pointer-lock controls, persistent residents and a trained PPO actor. The browser owns the live world and runs the actor locally.

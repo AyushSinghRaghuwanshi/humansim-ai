@@ -107,3 +107,51 @@ def test_a_trusted_warning_can_redirect_a_meal_without_spreading_as_firsthand_in
     assert not stranger.memories
     world.minute += 121
     assert world.observe()[listener.id].senses.food == destination
+
+
+def test_closures_are_learned_at_the_door_and_shared_with_their_source():
+    from simulation.residents import Action, ResidentSimulation
+    town = ResidentTown(2, horizon=4)
+    world = ResidentSimulation(town.layout, town.nav, 2, 5, closures=False)
+    teller, diner = world.residents
+    cafe = world.nodes[diner.preferred_food]
+    world.closed[cafe.id] = world.minute + 600
+    rows = world.observe()
+    assert rows[1].features[53] == 0 and rows[1].features[54] == 0
+    teller.x, teller.z = cafe.x + 2, cafe.z
+    world.notice_closures(teller)
+    assert world.knows_closed(teller, cafe.id, ("closed",)) > 0.9
+    diner.action, diner.goal, diner.reached = Action.EAT, cafe.id, False
+    assert world.share_closure(teller, diner, deliberate=True)
+    report = next(m for m in diner.memories if m.kind == "closure report")
+    assert report.source == teller.id and report.who == cafe.id
+    rows = world.observe()
+    world.assign(diner, Action.EAT_ELSEWHERE, rows[1].senses)
+    assert diner.goal != cafe.id
+
+
+def test_a_wasted_trip_is_counted_and_memory_changes_the_rule():
+    from simulation.residents import Action, ResidentSimulation
+    town = ResidentTown(2, horizon=4)
+    world = ResidentSimulation(town.layout, town.nav, 1, 3, closures=False)
+    r = world.residents[0]
+    cafe = world.nodes[r.preferred_food]
+    world.closed[cafe.id] = world.minute + 600
+    r.action, r.goal, r.reached, r.x, r.z, r.hunger = Action.EAT, cafe.id, False, cafe.x, cafe.z, 0.6
+    world.step([Action.CONTINUE], world.observe())
+    assert r.wasted_trips == 1 and r.meals == 0 and r.hunger >= 0.6
+    row = world.observe()[0]
+    assert world.rule(r, row, memory=False) == Action.EAT
+    assert world.rule(r, row, memory=True) == Action.EAT_ELSEWHERE
+
+
+def test_team_reward_mixes_individual_and_mean_rewards():
+    town = ResidentTown(3, horizon=2, team_weight=0.5)
+    town.reset(seed=1)
+    _, rewards, *_ = town.step({agent: 0 for agent in town.agents})
+    solo = ResidentTown(3, horizon=2)
+    solo.reset(seed=1)
+    _, own, *_ = solo.step({agent: 0 for agent in solo.agents})
+    mean = sum(own.values()) / 3
+    for agent in own:
+        assert abs(rewards[agent] - (0.5 * own[agent] + 0.5 * mean)) < 1e-9

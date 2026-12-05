@@ -21,13 +21,16 @@ PROFILES = {"smoke": (8192, 12, 32), "laptop": (65536, 16, 64), "extended": (524
 GROUPS = {
     "personality": tuple(range(8)),
     "emotions": tuple(range(12, 20)),
-    "social": tuple(range(20, 24)),
-    "memory": (24, 25),
+    "social": (20, 21, 22, 23, 56),
+    "memory": (24, 25, 53, 54),
 }
+VARIANTS = ("conditioned", "basic", "no-memory")
 
 
 def mask_for(variant: str) -> tuple[int, ...]:
-    return tuple(index for indices in GROUPS.values() for index in indices) if variant == "basic" else ()
+    if variant == "basic":
+        return tuple(sorted(index for indices in GROUPS.values() for index in indices))
+    return GROUPS["memory"] if variant == "no-memory" else ()
 
 
 def export_actor(model, schema, variant, destination, steps, seed):
@@ -52,6 +55,7 @@ def export_actor(model, schema, variant, destination, steps, seed):
         **schema, "variant": variant, "algorithm": "parameter-sharing PPO", "steps": steps, "seed": seed,
         "scenario": getattr(model, "resident_scenario", "town"),
         "assistance_credit": getattr(model, "resident_assistance_credit", 0),
+        "team_weight": getattr(model, "resident_team_weight", 0),
         "mask": mask_for(variant), "layers": dense, "parity": {"observation": sample.tolist(), "probabilities": probs.tolist()},
     }
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -63,7 +67,9 @@ def export_actor(model, schema, variant, destination, steps, seed):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=PROFILES, default="smoke")
-    parser.add_argument("--variant", choices=("conditioned", "basic"), default="conditioned")
+    parser.add_argument("--variant", choices=VARIANTS, default="conditioned")
+    parser.add_argument("--team-weight", type=float, default=0,
+                        help="Share of each reward taken from the town's mean reward (0 = individual)")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--steps", type=int)
     parser.add_argument("--layout", type=Path)
@@ -84,10 +90,12 @@ def main():
         default_dir = Path("experiments/runs")
     else:
         default_dir = Path("experiments/runs") / ("assistance-curriculum" if args.assistance_credit else "assistance")
-    run = (args.run_dir or default_dir) / f"{args.variant}-{args.seed}"
+    team = f"-team{args.team_weight:g}" if args.team_weight else ""
+    run = (args.run_dir or default_dir) / f"{args.variant}{team}-{args.seed}"
     run.mkdir(parents=True, exist_ok=True)
     town = ResidentTown(count, horizon=ASSISTANCE_HORIZON if args.scenario == "assistance" else 360,
-                        layout=args.layout, scenario=args.scenario, assistance_credit=args.assistance_credit)
+                        layout=args.layout, scenario=args.scenario, assistance_credit=args.assistance_credit,
+                        team_weight=args.team_weight)
     env = SharedVecEnv(town, mask_for(args.variant))
     checkpoint = CheckpointCallback(save_freq=max(rollout, math.ceil(steps / count / 4)), save_path=str(run),
                                     name_prefix=f"ppo_{args.variant}")
@@ -96,7 +104,8 @@ def main():
             model = PPO.load(args.resume, env=env, device="cpu", tensorboard_log=str(run / "tensorboard"))
             if (getattr(model, "resident_variant", None) != args.variant or model.resident_schema != town.schema
                     or getattr(model, "resident_scenario", "town") != args.scenario
-                    or getattr(model, "resident_assistance_credit", 0) != args.assistance_credit):
+                    or getattr(model, "resident_assistance_credit", 0) != args.assistance_credit
+                    or getattr(model, "resident_team_weight", 0) != args.team_weight):
                 raise ValueError("Checkpoint variant, scenario or observation schema does not match this run")
         else:
             model = PPO(
@@ -108,6 +117,7 @@ def main():
             model.resident_schema = town.schema
             model.resident_scenario = args.scenario
             model.resident_assistance_credit = args.assistance_credit
+            model.resident_team_weight = args.team_weight
         before = model.num_timesteps
         started = time.perf_counter()
         model.learn(total_timesteps=steps, callback=checkpoint, reset_num_timesteps=not args.resume,
@@ -117,7 +127,7 @@ def main():
         model.save(run / "checkpoint")
         artifact = args.export or run / "actor.json"
         export_actor(model, town.schema, args.variant, artifact, model.num_timesteps, args.seed)
-        results = {"variant": args.variant, "scenario": args.scenario, "assistance_credit": args.assistance_credit,
+        results = {"variant": args.variant, "team_weight": args.team_weight, "scenario": args.scenario, "assistance_credit": args.assistance_credit,
                    "seed": args.seed, "residents": count, "steps": model.num_timesteps,
                    "trained_steps": trained, "seconds": round(seconds, 3), "samples_per_second": round(trained / seconds, 1),
                    "town_steps_per_second": round(trained / count / seconds, 1)}

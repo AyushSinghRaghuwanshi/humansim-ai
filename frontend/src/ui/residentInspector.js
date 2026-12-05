@@ -107,11 +107,17 @@ export class ResidentInspector {
     lines.push('', 'Relationships', ...relationships.map(([id, edge]) =>
       `${name(id)} · trust ${percent(edge.trust)} · friendship ${percent(edge.friendship)} · conflict ${percent(edge.conflict)}`));
     if (!relationships.length) lines.push('No encounters recorded yet.');
+    lines.push('', `Meals ${r.meals ?? 0} · wasted trips to shut cafés ${r.wastedTrips ?? 0} · closures passed on ${r.informs ?? 0}`);
     lines.push('', 'Recent memories');
     const memories = r.memories.slice(0, 6);
     for (const memory of memories) {
       const time = hour((memory.at % 1440) / 60);
       const isWarning = memory.kind === 'warning';
+      if (memory.kind === 'closed' || memory.kind === 'closure report') {
+        const source = memory.kind === 'closed' ? 'seen first-hand' : `told by ${name(memory.source)}`;
+        lines.push(`${time} · ${place(memory.who)} is shut · ${source} · confidence ${percent(this.director.world.memoryWeight(memory) ?? memory.importance)}`);
+        continue;
+      }
       const what = memory.kind === 'visited' ? place(memory.who)
         : (isWarning || memory.kind === 'danger' ? String(memory.who).split(':')[0] : name(memory.who));
       if (isWarning) {

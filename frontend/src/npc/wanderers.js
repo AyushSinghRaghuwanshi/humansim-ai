@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Person, OUTFITS } from '../characters/people.js';
+import { bodyLanguage, chooseStagger, movementProfile } from '../characters/motion.js';
 import { seededRandom } from '../world/textures.js';
 import {
   NPC_MAX_HEALTH, NPC_PUNCH_DAMAGE, KO_SECONDS, inPunchRange, reactionTo,
@@ -54,12 +55,13 @@ export class Wanderer {
     this.pinned = false; // true while a mission or the police need this person to stay put
     this.town = town;
     this.rand = rand;
-    this.body = new Person(outfit, rand, { castShadow, height: 0.94 + rand() * 0.12 });
+    this.profile = movementProfile(seededRandom(id * 7919 + 17));
+    this.body = new Person(outfit, rand, { castShadow, height: 0.94 + rand() * 0.12, profile: this.profile });
     this.object3d = this.body.object3d;
     town.scene.add(this.object3d);
 
-    this.walkSpeed = 1.1 + rand() * 0.4;
-    this.runSpeed = 3.8 + rand() * 0.8;
+    this.walkSpeed = (1.1 + rand() * 0.4) * this.profile.walkScale;
+    this.runSpeed = (3.8 + rand() * 0.8) * this.profile.runScale;
     this.bravery = rand();
     this.lane = (rand() - 0.5) * 1.2; // keeps people from all walking on one line
     this.heading = 0;
@@ -183,8 +185,8 @@ export class Wanderer {
     if (this.health === 0) {
       this.setState('down', KO_SECONDS);
       this.route = [];
+      this.body.knockDown({ x: dx / d, z: dz / d }, this.speed);
       this.speed = 0;
-      this.body.knockDown();
       this.doing = 'out cold on the pavement';
       if (this.cash > 0) {
         // Whatever was in their pockets ends up on the pavement.
@@ -193,7 +195,9 @@ export class Wanderer {
       }
       return 'knockout';
     }
-    this.body.play('flinch', { speed: 1.5 });
+    const stagger = chooseStagger({ x: dx / d, z: dz / d }, this.heading, damage / 40, this.profile, this.rand);
+    if (stagger) this.body.stagger(stagger);
+    else this.body.play('flinch', { speed: 1.5 });
     const reaction = reactionTo({ victim: true, bravery: this.bravery, health: this.health, stars });
     if (reaction === 'fight') {
       this.setState('fight', 12);
@@ -368,10 +372,19 @@ export class Wanderer {
       }
     }
 
-    this.speed = THREE.MathUtils.lerp(this.speed, wantedSpeed, 1 - Math.exp(-6 * dt));
+    // Body language from the resident model when there is one: tired people walk slower and
+    // stoop, and people look at whoever they're talking to or wary of.
+    const r = this.residentEnabled ? this.resident : null;
+    this.body.mood = r ? { fatigue: r.fatigue, sadness: r.sadness, fear: r.fear, confidence: r.confidence, happiness: r.happiness } : null;
+    if (r && this.state === 'wander') wantedSpeed *= bodyLanguage(this.profile, this.body.mood).speedScale;
+    const toPlayer = Math.hypot(player.position.x - pos.x, player.position.z - pos.z);
+    this.body.lookTarget = this.partner?.position
+      ?? ((this.state === 'watch' || this.state === 'flee' || (toPlayer < 5 && this.timesHitByPlayer)) ? player.position
+        : toPlayer < 2.5 ? player.position : null);
+    this.speed = THREE.MathUtils.lerp(this.speed, wantedSpeed, 1 - Math.exp(-this.profile.acceleration * dt));
     if (this.standing) {
       const turn = this.targetHeading - this.heading;
-      this.heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-8 * dt));
+      this.heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-this.profile.turnRate * dt));
       pos.x += Math.sin(this.heading) * this.speed * dt;
       pos.z += Math.cos(this.heading) * this.speed * dt;
       const nearSeat = this.state === 'bench' && this.route.length === 1

@@ -73,7 +73,7 @@ test('bounded memories decay and player relationships survive save and load', ()
   assert.equal(restored.residents[0].hunger, 0.42);
   assert.ok(restored.residents[0].relationships.player.trust < 0.5);
   assert.equal(restored.minute, world.minute);
-  assert.equal(ACTIONS.length, 12);
+  assert.equal(ACTIONS.length, 14);
 });
 
 test('line of sight and field of view both limit perception', () => {
@@ -104,4 +104,65 @@ test('a trusted warning affects live destination choices and expires', () => {
   assert.equal(stranger.memories.length, 0);
   world.minute += 121;
   assert.equal(world.observe()[listener.id].senses.food.id, target.id);
+});
+
+test('a closure is only known after seeing it, and an informed resident drops the wasted trip', () => {
+  const world = new Society(layout, 2, 7, { closures: false });
+  const [teller, diner] = world.residents;
+  const cafe = world.nav.nodes[diner.preferredFood];
+  world.closed.set(cafe.id, world.minute + 600);
+  diner.hunger = 0.5;
+  // Nobody knows yet: the closure is invisible away from the door.
+  let rows = world.observe();
+  assert.equal(rows[1].obs[53], 0);
+  assert.equal(world.rule(diner, rows[1]), ACT.EAT);
+  world.assign(diner, ACT.EAT, rows[1].senses);
+  assert.equal(diner.goal, rows[1].senses.food.id);
+  // The teller walks past the café and sees the sign.
+  Object.assign(teller, { x: cafe.x + 2, z: cafe.z });
+  world.advance(1);
+  assert.ok(world.knowsClosed(teller, cafe.id, ['closed']) > 0.9);
+  // Told in person, the diner holds a second-hand report tagged with its source and re-plans.
+  Object.assign(teller, { x: diner.x + 1, z: diner.z, action: ACT.INFORM });
+  diner.goal = cafe.id;
+  world.interact(1);
+  assert.equal(teller.usefulInforms, 1);
+  const report = diner.memories.find((m) => m.kind === 'closure report');
+  assert.equal(report.source, teller.id);
+  rows = world.observe();
+  if (rows[1].senses.food.id === cafe.id) assert.ok(rows[1].obs[54] >= 0.3);
+  world.assign(diner, ACT.EAT_ELSEWHERE, rows[1].senses);
+  assert.notEqual(diner.goal, cafe.id);
+});
+
+test('arriving at a shut café is a wasted trip that annoys the resident and is remembered', () => {
+  const world = new Society(layout, 1, 3, { closures: false });
+  const r = world.residents[0];
+  const cafe = world.nav.nodes[r.preferredFood];
+  world.closed.set(cafe.id, world.minute + 600);
+  Object.assign(r, { action: ACT.EAT, goal: cafe.id, reached: false, x: cafe.x, z: cafe.z, hunger: 0.6 });
+  const anger = r.anger;
+  world.advance(1);
+  assert.equal(r.wastedTrips, 1);
+  assert.equal(r.meals, 0);
+  assert.ok(r.anger > anger - 0.01);
+  assert.ok(r.hunger >= 0.6);
+  assert.ok(world.knowsClosed(r, cafe.id) > 0.9);
+  // Without memory the rule goes back; with memory it eats elsewhere.
+  const row = world.observe()[0];
+  assert.equal(world.rule(r, row, false), ACT.EAT);
+  assert.equal(world.rule(r, row, true), ACT.EAT_ELSEWHERE);
+});
+
+test('a wrong closure report costs its source some trust once the café is seen open', () => {
+  const world = new Society(layout, 2, 11, { closures: false });
+  const [source, listener] = world.residents;
+  const cafe = world.nav.nodes[listener.preferredFood];
+  world.relationship(listener, source.id, 0.1);
+  const before = listener.relationships[source.id].trust;
+  world.remember(listener, 'closure report', cafe.id, cafe.x, cafe.z, 0.8, source.id);
+  Object.assign(listener, { x: cafe.x, z: cafe.z });
+  world.noticeClosures(listener);
+  assert.ok(listener.relationships[source.id].trust < before);
+  assert.equal(world.knowsClosed(listener, cafe.id), 0);
 });

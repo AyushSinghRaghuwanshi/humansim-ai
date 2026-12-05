@@ -43,6 +43,8 @@ export function loadSettings() {
     showFps: stored.showFps !== false,
     residentController: CONTROLLERS.includes(stored.residentController) ? stored.residentController : 'compare',
     decisionSeconds: settingNumber(stored.decisionSeconds, 1, 12, 4),
+    voice: stored.voice === true, // browser speech for residents, off by default
+    localModel: stored.localModel === true, // optional Ollama rephrasing, off by default
     npcCount: Math.round(settingNumber(npcCount, 0, 120, DEFAULT_PEOPLE)),
   };
 }

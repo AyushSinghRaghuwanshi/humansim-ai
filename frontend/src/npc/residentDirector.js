@@ -93,7 +93,7 @@ export class ResidentDirector {
       this.people.forEach((person) => {
         person.residentEnabled = mode !== 'legacy';
         person.bravery = person.residentEnabled ? person.resident.traits[5] : person.originalBravery;
-        person.walkSpeed = person.residentEnabled ? 1.35 + person.resident.traits[4] * 0.2 : person.originalWalkSpeed;
+        person.walkSpeed = person.residentEnabled ? (1.35 + person.resident.traits[4] * 0.2) * (person.profile?.walkScale ?? 1) : person.originalWalkSpeed;
         person.residentGoal = null;
         person.resident.indoors = false;
         if (person.state === 'wander') person.route = [];

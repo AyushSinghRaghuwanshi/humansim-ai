@@ -1,0 +1,326 @@
+
+training layout
+  random                       reward=-38.521 wasted_trips=0.194 meals=7.951 hunger=0.275 informs=0.000 useful_informs=0.000 action_entropy=0.999
+  rules (no memory)            reward=-40.359 wasted_trips=0.771 meals=3.986 hunger=0.446 informs=0.000 useful_informs=0.000 action_entropy=0.633
+  rules (memory)               reward=-24.418 wasted_trips=0.000 meals=5.285 hunger=0.326 informs=0.007 useful_informs=0.007 action_entropy=0.693
+  PPO v1 baseline              reward=-18.875 wasted_trips=0.368 meals=6.868 hunger=0.178 informs=0.000 useful_informs=0.000 action_entropy=0.787
+  PPO memory                   reward=-10.667 wasted_trips=0.132 meals=14.755 hunger=0.041 informs=0.000 useful_informs=0.000 action_entropy=0.879
+  PPO memory, masked at test   reward=-10.720 wasted_trips=0.132 meals=15.062 hunger=0.038 informs=0.000 useful_informs=0.000 action_entropy=0.847
+  PPO trained without memory   reward=-10.749 wasted_trips=0.141 meals=14.502 hunger=0.046 informs=0.000 useful_informs=0.000 action_entropy=0.858
+  PPO team reward              reward=-10.643 wasted_trips=0.111 meals=14.079 hunger=0.039 informs=0.000 useful_informs=0.000 action_entropy=0.876
+
+unseen layout (seed 42)
+  random                       reward=-39.361 wasted_trips=0.167 meals=7.806 hunger=0.278 informs=0.000 useful_informs=0.000 action_entropy=0.999
+  rules (no memory)            reward=-34.477 wasted_trips=0.826 meals=3.924 hunger=0.385 informs=0.000 useful_informs=0.000 action_entropy=0.648
+  rules (memory)               reward=-25.261 wasted_trips=0.000 meals=5.069 hunger=0.341 informs=0.000 useful_informs=0.000 action_entropy=0.696
+  PPO v1 baseline              reward=-17.324 wasted_trips=0.264 meals=4.528 hunger=0.186 informs=0.000 useful_informs=0.000 action_entropy=0.736
+  PPO memory                   reward=-10.775 wasted_trips=0.176 meals=16.308 hunger=0.035 informs=0.005 useful_informs=0.005 action_entropy=0.857
+  PPO memory, masked at test   reward=-10.785 wasted_trips=0.148 meals=16.269 hunger=0.034 informs=0.000 useful_informs=0.000 action_entropy=0.828
+  PPO trained without memory   reward=-10.851 wasted_trips=0.146 meals=15.655 hunger=0.036 informs=0.000 useful_informs=0.000 action_entropy=0.849
+  PPO team reward              reward=-10.772 wasted_trips=0.150 meals=15.234 hunger=0.036 informs=0.005 useful_informs=0.005 action_entropy=0.847
+{
+ "training layout": {
+  "H1 memory vs trained without memory": {
+   "wasted_trips": {
+    "mean_difference": -0.009259259259259264,
+    "ci95": [
+     -0.07175925925925926,
+     0.041666666666666664
+    ],
+    "p_permutation": 0.8523147685231477,
+    "cohens_dz": -0.08889487527734496,
+    "episodes": 12
+   },
+   "reward": {
+    "mean_difference": 0.08174404712204171,
+    "ci95": [
+     -0.03809904840682659,
+     0.20983650852309843
+    ],
+    "p_permutation": 0.25737426257374263,
+    "cohens_dz": 0.3548829338396176,
+    "episodes": 12
+   },
+   "meals": {
+    "mean_difference": 0.25231481481481416,
+    "ci95": [
+     -0.06712962962963005,
+     0.5601851851851841
+    ],
+    "p_permutation": 0.16228377162283772,
+    "cohens_dz": 0.43174311809734406,
+    "episodes": 12
+   }
+  },
+  "H2 memory vs masked at test": {
+   "wasted_trips": {
+    "mean_difference": 1.1564823173178713e-18,
+    "ci95": [
+     -0.030092592592592598,
+     0.03472222222222221
+    ],
+    "p_permutation": 1.0,
+    "cohens_dz": 1.9148562131916784e-17,
+    "episodes": 12
+   },
+   "reward": {
+    "mean_difference": 0.05231263488193857,
+    "ci95": [
+     -0.0017460570921700783,
+     0.11894732324122304
+    ],
+    "p_permutation": 0.1361863813618638,
+    "cohens_dz": 0.46701973126353996,
+    "episodes": 12
+   }
+  },
+  "H3 team vs individual reward": {
+   "informs": {
+    "mean_difference": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "p_permutation": 1.0,
+    "cohens_dz": 0.0,
+    "episodes": 12
+   },
+   "useful_informs": {
+    "mean_difference": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "p_permutation": 1.0,
+    "cohens_dz": 0.0,
+    "episodes": 12
+   },
+   "reward": {
+    "mean_difference": 0.024033148426369905,
+    "ci95": [
+     -0.04099297954538387,
+     0.09541485951405182
+    ],
+    "p_permutation": 0.5455454454554545,
+    "cohens_dz": 0.1884378928539966,
+    "episodes": 12
+   }
+  },
+  "RQ1 PPO memory vs rules (memory)": {
+   "reward": {
+    "mean_difference": 13.75052976626084,
+    "ci95": [
+     13.248067768918153,
+     14.346302759779832
+    ],
+    "p_permutation": 0.0005999400059994001,
+    "cohens_dz": 13.400302235213495,
+    "episodes": 12
+   },
+   "hunger": {
+    "mean_difference": -0.284963253100774,
+    "ci95": [
+     -0.3033374330427188,
+     -0.2675787326428369
+    ],
+    "p_permutation": 0.0005999400059994001,
+    "cohens_dz": -8.591212104699254,
+    "episodes": 12
+   },
+   "wasted_trips": {
+    "mean_difference": 0.13194444444444442,
+    "ci95": [
+     0.09953703703703702,
+     0.17129629629629628
+    ],
+    "p_permutation": 0.00039996000399960006,
+    "cohens_dz": 1.9355170924314615,
+    "episodes": 12
+   }
+  },
+  "RQ2 PPO memory vs v1 baseline": {
+   "reward": {
+    "mean_difference": 8.207859837073812,
+    "ci95": [
+     4.575949952653638,
+     13.245712534330307
+    ],
+    "p_permutation": 0.00039996000399960006,
+    "cohens_dz": 1.0088829438918983,
+    "episodes": 12
+   },
+   "wasted_trips": {
+    "mean_difference": -0.23611111111111113,
+    "ci95": [
+     -0.5717592592592592,
+     0.00925925925925925
+    ],
+    "p_permutation": 0.198980101989801,
+    "cohens_dz": -0.42946425362081436,
+    "episodes": 12
+   },
+   "action_entropy": {
+    "mean_difference": 0.09208725996410894,
+    "ci95": [
+     0.06709835100116689,
+     0.11492089744076957
+    ],
+    "p_permutation": 0.0007999200079992001,
+    "cohens_dz": 2.0587733501321654,
+    "episodes": 12
+   }
+  }
+ },
+ "unseen layout (seed 42)": {
+  "H1 memory vs trained without memory": {
+   "wasted_trips": {
+    "mean_difference": 0.030092592592592587,
+    "ci95": [
+     -0.011574074074074084,
+     0.07175925925925927
+    ],
+    "p_permutation": 0.23367663233676633,
+    "cohens_dz": 0.3945822377889802,
+    "episodes": 12
+   },
+   "reward": {
+    "mean_difference": 0.07611198282826148,
+    "ci95": [
+     -0.051418289606457085,
+     0.18043401848859783
+    ],
+    "p_permutation": 0.24667533246675333,
+    "cohens_dz": 0.3546252235598063,
+    "episodes": 12
+   },
+   "meals": {
+    "mean_difference": 0.6527777777777778,
+    "ci95": [
+     0.2638888888888899,
+     1.0694444444444453
+    ],
+    "p_permutation": 0.006299370062993701,
+    "cohens_dz": 0.8755169721109111,
+    "episodes": 12
+   }
+  },
+  "H2 memory vs masked at test": {
+   "wasted_trips": {
+    "mean_difference": 0.027777777777777776,
+    "ci95": [
+     -0.006944444444444452,
+     0.06712962962962964
+    ],
+    "p_permutation": 0.24097590240975902,
+    "cohens_dz": 0.3964124835860458,
+    "episodes": 12
+   },
+   "reward": {
+    "mean_difference": 0.009558933539988304,
+    "ci95": [
+     -0.0662632365042489,
+     0.08020278280653456
+    ],
+    "p_permutation": 0.8087191280871913,
+    "cohens_dz": 0.07099962242856056,
+    "episodes": 12
+   }
+  },
+  "H3 team vs individual reward": {
+   "informs": {
+    "mean_difference": 0.0,
+    "ci95": [
+     -0.006944444444444444,
+     0.006944444444444444
+    ],
+    "p_permutation": 1.0,
+    "cohens_dz": 0.0,
+    "episodes": 12
+   },
+   "useful_informs": {
+    "mean_difference": 0.0,
+    "ci95": [
+     -0.006944444444444444,
+     0.006944444444444444
+    ],
+    "p_permutation": 1.0,
+    "cohens_dz": 0.0,
+    "episodes": 12
+   },
+   "reward": {
+    "mean_difference": 0.003199341423660851,
+    "ci95": [
+     -0.09314614821934168,
+     0.10967871069039399
+    ],
+    "p_permutation": 0.9468053194680532,
+    "cohens_dz": 0.01710458774922778,
+    "episodes": 12
+   }
+  },
+  "RQ1 PPO memory vs rules (memory)": {
+   "reward": {
+    "mean_difference": 14.486274196728473,
+    "ci95": [
+     13.863208101912356,
+     15.080919122189702
+    ],
+    "p_permutation": 0.0007999200079992001,
+    "cohens_dz": 12.798112040846377,
+    "episodes": 12
+   },
+   "hunger": {
+    "mean_difference": -0.30643547532299625,
+    "ci95": [
+     -0.32976180234660707,
+     -0.2842954465919998
+    ],
+    "p_permutation": 0.0004999500049995,
+    "cohens_dz": -7.257187801583014,
+    "episodes": 12
+   },
+   "wasted_trips": {
+    "mean_difference": 0.17592592592592593,
+    "ci95": [
+     0.12962962962962962,
+     0.22916666666666666
+    ],
+    "p_permutation": 0.0004999500049995,
+    "cohens_dz": 1.8812803316556812,
+    "episodes": 12
+   }
+  },
+  "RQ2 PPO memory vs v1 baseline": {
+   "reward": {
+    "mean_difference": 6.549233467448282,
+    "ci95": [
+     3.7220894067151384,
+     9.640705445503016
+    ],
+    "p_permutation": 0.0004999500049995,
+    "cohens_dz": 1.1965690025523499,
+    "episodes": 12
+   },
+   "wasted_trips": {
+    "mean_difference": -0.08796296296296297,
+    "ci95": [
+     -0.18981481481481485,
+     0.0023148148148148043
+    ],
+    "p_permutation": 0.1377862213778622,
+    "cohens_dz": -0.4825721800770154,
+    "episodes": 12
+   },
+   "action_entropy": {
+    "mean_difference": 0.1208456142871646,
+    "ci95": [
+     0.10532066702502214,
+     0.13771477149066014
+    ],
+    "p_permutation": 0.000999900009999,
+    "cohens_dz": 4.023753019463489,
+    "episodes": 12
+   }
+  }
+ }
+}
