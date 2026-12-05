@@ -241,7 +241,7 @@ export class ResidentInspector {
     if (!decision) return ['This resident is not under the resident controller right now (gameplay reaction or original script).'];
     const lines = [];
     if (!decision.probs) {
-      lines.push('Controller  Resident rules (hand-written)', '', `Rule that fired: ${decision.reason ?? 'n/a'}`, '',
+      lines.push('Controller  Cooperative rules (hand-written, round 8)', '', `Rule that fired: ${decision.reason ?? 'n/a'}`, '',
         'For a rule-based resident the fired rule is the complete explanation.',
         'Round 8 rules are the cooperative teacher: moral weights decide help and checking on friends.',
         'Switch the controller to Shared PPO (pause menu) to see the network\'s probabilities and counterfactuals.');
