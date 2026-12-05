@@ -119,7 +119,12 @@ The pause menu also selects the resident model (round 6 MAPPO, curriculum, rando
 older actors), the police dispatch strategy, and town events, with buttons to trigger a
 gathering, an illness, a shift change, a café closure or rain.
 
-Benchmark overrides: `http://localhost:5173/?quality=high&npcs=30&cars=20`. Benchmark mode,
+Traffic density presets (pause menu or `?traffic=low|medium|high|experimental`): about 30, 45,
+60 or 80 moving vehicles plus 20–40 parked at kerbside slots. `?cars=N` still sets the number of
+moving vehicles directly and `?parked=N` the parked ones. Vehicles live in a fleet registry
+(`frontend/src/traffic/fleet.js`) with stable ids, owners and parking slots.
+
+Benchmark overrides: `http://localhost:5173/?quality=high&npcs=30&traffic=high`. Benchmark mode,
 `?bench=run1&npcs=70&quality=medium&controller=learned`, measures 20 s after a 5 s warm-up
 and leaves the result in `window.__bench`.
 

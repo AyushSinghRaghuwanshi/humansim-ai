@@ -15,6 +15,17 @@
 | README visuals | One in-game screenshot added. A GIF and an inspector screenshot are still to do (the inspector is an HTML overlay that canvas capture doesn't include) |
 | Desktop play-through of falls, controls and the new events | Still needs a manual session (see Desktop acceptance) |
 
+## 5 December 2026: urban environment (vehicles, parking, traffic behaviour, buildings)
+
+| Feature | Status |
+|---|---|
+| Eleven procedural vehicle types (hatchback, sedan, SUV, sports, luxury, pickup, delivery van, small van, taxi, police, ambulance) with steering, spinning wheels, headlights at night, brake, indicator, reverse and beacon lamps | Implemented; checked in the browser by day and night |
+| Traffic density presets low/medium/high/experimental (30/45/60/80 moving, 20–40 parked), `?traffic=`, `?cars=`, `?parked=` | Implemented and tested |
+| Fleet registry with kerbside parking slots and an API for the resident AI (`listSlots`, `nearestFreeSlot`, `claimVehicle`, `parkVehicle`, `unparkVehicle`) | Implemented and tested headless: a parked car pulls out and drives, a moving car routes to a slot and parks. Residents don't use it yet |
+| Per-vehicle driver profiles, reaction delay, indicators before turns, keep-the-junction-clear rule, emergency response trips with traffic pulling over | Implemented and tested headless (no overlapping vehicles). Note: the headless traffic dynamics changed (lane offset 1.9 m, length-aware stop lines, driver profiles), so `evaluation/benchmark_signals.mjs` gives different numbers if re-run |
+| Distinct architecture for all nine building kinds | Implemented; checked in the browser |
+| Density FPS | Measured in the hidden embedded pane only, where frames appear capped at about 29 FPS (`experiments/traffic_density_benchmark.json`). A run in a normal browser tab is still open |
+
 ## 5 December 2026, rounds 5–6: plans, LLM, MAPPO, traffic lights, public demo
 
 | Feature | Status |

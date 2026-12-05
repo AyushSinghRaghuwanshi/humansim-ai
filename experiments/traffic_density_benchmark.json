@@ -1,0 +1,19 @@
+{
+  "description": "In-browser benchmark of the traffic density presets (?bench=<label>&quality=medium&traffic=<preset>): 5 s warm-up, 20 s measurement, fixed camera pan, 70 residents. Values copied from window.__bench.",
+  "date": "2026-12-05",
+  "caveats": [
+    "Run in the Claude desktop app's embedded browser pane while the pane was hidden behind other panels, not in a dedicated full-screen browser tab. The page reported visibilityState 'visible', but frame times cluster at about 34.7 ms (p50) in every run, including the 22-vehicle comparison run. That suggests a frame cap of about 29 FPS in the hidden pane, so these FPS figures mostly show that cap and cannot separate the density presets. The earlier browser_benchmark.json runs were at about 52 FPS in a visible pane, so they are not comparable either.",
+    "Integrated GPU (Intel UHD Graphics, ANGLE D3D11), viewport 1024x768, pixel ratio 1. GPU time is not measured separately.",
+    "One run per configuration; no repeats, so differences of a few FPS are within run-to-run noise.",
+    "The low, high and experimental runs and the cars22 comparison were taken before a later change that made medium-detail wheels cheaper (fewer segments, painted spokes) and hid wheels beyond 55 m at medium detail. The 'medium' run below was taken after that change; an earlier medium run before it measured 26.1 FPS mean, 230 draw calls and 1.12 M triangles.",
+    "Draw calls and triangles include the shadow pass and the visible drivers. They depend on where the panning camera is looking, so they vary between runs."
+  ],
+  "runs": [
+    { "label": "low", "traffic": "low", "moving": 30, "parked": 20, "fps_mean": 24.84, "fps_1pct_low": 7.90, "frame_ms_p50": 34.7, "frame_ms_p95": 76.2, "simulation_cpu_ms_mean": 3.76, "render_cpu_ms_mean": 9.51, "draw_calls": 205, "triangles": 953916, "wheel_optimisation": false },
+    { "label": "medium", "traffic": "medium", "moving": 45, "parked": 30, "fps_mean": 27.51, "fps_1pct_low": 9.49, "frame_ms_p50": 34.7, "frame_ms_p95": 62.5, "simulation_cpu_ms_mean": 4.19, "render_cpu_ms_mean": 6.16, "draw_calls": 162, "triangles": 901677, "wheel_optimisation": true },
+    { "label": "high", "traffic": "high", "moving": 60, "parked": 36, "fps_mean": 23.09, "fps_1pct_low": 5.54, "frame_ms_p50": 35.0, "frame_ms_p95": 76.2, "simulation_cpu_ms_mean": 3.96, "render_cpu_ms_mean": 11.03, "draw_calls": 201, "triangles": 1118196, "wheel_optimisation": false },
+    { "label": "experimental", "traffic": "experimental", "moving": 80, "parked": 40, "fps_mean": 23.51, "fps_1pct_low": 7.30, "frame_ms_p50": 34.8, "frame_ms_p95": 76.4, "simulation_cpu_ms_mean": 4.04, "render_cpu_ms_mean": 9.89, "draw_calls": 231, "triangles": 1301673, "wheel_optimisation": false },
+    { "label": "cars22", "traffic": "custom (?cars=22&parked=0), the old default count, for comparison", "moving": 22, "parked": 0, "fps_mean": 26.19, "fps_1pct_low": 7.04, "frame_ms_p50": 34.7, "frame_ms_p95": 69.1, "simulation_cpu_ms_mean": 3.24, "render_cpu_ms_mean": 7.43, "draw_calls": 129, "triangles": 659853, "wheel_optimisation": false }
+  ],
+  "hardware": { "logical_cpus": 12, "device_memory_gb": 16, "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)", "viewport": "1024x768", "pixel_ratio": 1 }
+}
