@@ -17,7 +17,7 @@
   - animation tied to personality and emotion;
   - LLM phrasing of intents;
   - community-graph view;
-  - vehicles, parking and building architecture: a separate branch (`worktree-agent-ab97c1d85a5b28f73`) not yet merged.
+  - residents using cars (ownership, walk or drive): the vehicles, parking and fleet API are now merged (see the urban environment entry below), but residents don't use them yet.
   - Pushing and enabling GitHub Pages need the repository owner.
 
 ## 5 December 2026, round 7: generalisation, events, dispatch, explainability, benchmarks

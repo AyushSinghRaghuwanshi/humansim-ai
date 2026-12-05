@@ -326,7 +326,7 @@ async function start() {
   const bench = benchParams.has('bench') ? new Benchmark({ settings, director, renderer, params: benchParams }) : null;
   const benchFocus = bench ? player.position.clone() : null;
   // ?capture: expose a few objects so scripts/capture.mjs can place the camera for doc screenshots.
-  if (benchParams.has('capture')) window.__shots = { view, player, inspector, director, demo, settings, layout, heightAt: city.heightAt };
+  if (benchParams.has('capture')) window.__shots = { view, player, inspector, director, demo, traffic, settings, layout, heightAt: city.heightAt };
   const endDemo = (event) => {
     if (!demo.active || event.target === demoButton) return;
     demo.end();

@@ -74,3 +74,31 @@ This resident has a 44% chance of helping a stranger. Residents differ; they are
 The style is clean and stylised, not photorealistic. Textures are generated in code, with no third-party, branded or GTA assets.
 
 The character standing in the building shots is the player avatar in its idle pose; the camera was placed there by the script.
+
+## Vehicles and parking
+
+These were taken with the "high" traffic preset (`?traffic=high`, 60 moving vehicles plus parked cars). The vehicles are procedural, with no brands or logos.
+
+**Junction:** moving and parked traffic, signals and crossings.
+
+![Traffic](media/round8-traffic.png)
+
+**Parked at the kerb.**
+
+| Taxi | Delivery van |
+|---|---|
+| ![Taxi](media/round8-vehicle-taxi.png) | ![Delivery van](media/round8-vehicle-delivery-van.png) |
+
+| Small van | Sports car |
+|---|---|
+| ![Small van](media/round8-vehicle-small-van.png) | ![Sports car](media/round8-vehicle-sports.png) |
+
+| Pickup |
+|---|
+| ![Pickup](media/round8-vehicle-pickup.png) |
+
+Known limits:
+- Car bodies are extruded side profiles, so their sides are flat.
+- Residents don't own or drive cars yet. The parking and fleet API is in place for that.
+
+To reproduce these: `node scripts/capture.mjs "http://localhost:5173/?traffic=high" ../docs/media vehicles`.

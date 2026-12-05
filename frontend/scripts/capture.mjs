@@ -90,6 +90,27 @@ try {
     const dx = b.entrance.x - b.x, dz = b.entrance.z - b.z, n = Math.hypot(dx, dz);
     return { x: b.entrance.x + dx / n * ${back}, z: b.entrance.z + dz / n * ${back}, yaw: Math.atan2(dx, dz) };
   })()`).then((p) => place(p.x, p.z, p.yaw, pitch, distance));
+  if (process.argv[4] === 'vehicles') {
+    // Parked vehicles: stand at a kerbside slot holding a car of each special type, then a few others.
+    const slots = await evaluate(`(() => {
+      const f = __shots.traffic.fleet;
+      const out = [];
+      const seen = new Set();
+      for (const want of ['ambulance', 'police', 'taxi', 'delivery_van', 'small_van', 'sports', 'pickup', 'luxury', 'suv', 'sedan', 'hatchback']) {
+        const slot = f.listSlots().find((s) => s.vehicleId && f.getVehicle(s.vehicleId)?.type === want);
+        if (slot && !seen.has(slot.id)) { seen.add(slot.id); out.push({ type: want, x: slot.x, z: slot.z, heading: slot.heading }); }
+      }
+      return out; })()`);
+    console.log('parked types found:', slots.map((s) => s.type).join(', '));
+    for (const s of slots.slice(0, 5)) {
+      await place(s.x, s.z, s.heading + Math.PI / 2, 0.3, 9);
+      await sleep(5000);
+      await shot(`round8-vehicle-${s.type.replace('_', '-')}.png`);
+    }
+    await place(0, 0, 0.6, 0.55, 45);
+    await sleep(6000);
+    await shot('round8-traffic.png');
+  } else {
   const views = [
     ['round8-shops.png', 'Palm Threads', 4, 0.2, 20],
     ['round8-market.png', 'Sunset Market', 4, 0.2, 18],
@@ -133,6 +154,7 @@ try {
   await evaluate(`__shots.inspector.toggle(); document.getElementById('pause-menu').showModal?.() ?? document.getElementById('pause-menu').classList.remove('hidden'); document.querySelector('select[name=residentModel]').value = 'society'; true`);
   await sleep(2500);
   await shot('round8-settings-menu.png');
+  }
 } finally {
   ws.close();
   proc.kill();
