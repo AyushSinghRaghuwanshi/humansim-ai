@@ -3,7 +3,7 @@ import { Person } from '../characters/people.js';
 import { PLAYER_MAX_HEALTH } from '../combat/rules.js';
 
 const WALK_SPEED = 2.1;
-const RUN_SPEED = 5.2;
+const RUN_SPEED = 4.6; // the run clip is a jog; much faster and the legs look frantic
 const RADIUS = 0.35;
 const PUNCH_COOLDOWN = 0.55;
 const PUNCH_SPEED = 1.8; // the pack's punch has a slow wind-up; play it faster

@@ -69,6 +69,28 @@ export class DayNight {
     this.fogDusk = new THREE.Color('#f0b58a');
     this.fogNight = new THREE.Color('#0b1430');
     this.moonOffset = new THREE.Vector3(-60, 90, 40);
+
+    // Reflections: a blurred copy of the sky, wrapped round everything shiny (car paint,
+    // windows, skin). Rebuilt every few seconds as the sun moves; it costs a few
+    // milliseconds each time.
+    this.pmrem = new THREE.PMREMGenerator(renderer);
+    this.envScene = new THREE.Scene();
+    this.envSky = new Sky();
+    this.envSky.scale.setScalar(1000);
+    this.envSky.material = this.sky.material; // same uniforms, so it always matches
+    this.envScene.add(this.envSky);
+    this.envTarget = null;
+    this.envAge = Infinity;
+  }
+
+  refreshEnvironment() {
+    this.envScene.background = this.sky.visible ? null : this.nightSky;
+    this.envSky.visible = this.sky.visible;
+    const target = this.pmrem.fromScene(this.envScene, 0.02, 1, 2000);
+    this.envTarget?.dispose();
+    this.envTarget = target;
+    this.scene.environment = target.texture;
+    this.envAge = 0;
   }
 
   get clockString() {
@@ -106,7 +128,11 @@ export class DayNight {
     this.moon.target.position.copy(focus);
     this.moon.intensity = 0.45 * this.nightFactor;
 
-    this.hemi.intensity = 0.25 + 1.0 * daylight;
+    this.envAge += dt * this.timeScale;
+    if (this.envAge > 4) this.refreshEnvironment();
+    this.scene.environmentIntensity = 0.12 + 0.5 * daylight;
+
+    this.hemi.intensity = 0.2 + 0.7 * daylight;
     this.hemi.color.setHSL(0.58, 0.5, 0.35 + 0.45 * daylight);
     this.hemi.groundColor.setHSL(0.09, 0.3, 0.12 + 0.3 * daylight);
 

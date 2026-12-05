@@ -1,0 +1,3 @@
+Textures in this folder are from Poly Haven (https://polyhaven.com) and are released under
+CC0 1.0 (public domain). No attribution required; credited anyway in ASSET_LICENSES.md.
+asphalt_02, concrete_pavement, concrete_wall_001 - 1k JPG colour, OpenGL normal and roughness maps.

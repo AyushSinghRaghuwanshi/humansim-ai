@@ -92,10 +92,24 @@ class Car {
     this.position = new THREE.Vector3();
     this.heading = 0;
     this.blockedFor = 0;
-    // Start somewhere along a random road.
+    this.driver = null; // 'player' while you're driving it
+    this.parked = false; // left where the player got out
+    this.parkedFor = 0;
+    this.respawn();
+  }
+
+  // Start somewhere along a random road.
+  respawn() {
+    const { nodes, rand } = this;
+    for (const n of nodes) if (n.busy === this) n.busy = null;
     const a = nodes[Math.floor(rand() * nodes.length)];
     const b = nodes[a.links[Math.floor(rand() * a.links.length)]];
     this.startStraight(a, b, 0.2 + rand() * 0.5);
+    this.parked = false;
+    this.driver = null;
+    this.speed = 0;
+    const p = this.pointAt(this.t);
+    this.position.set(p.x, 0, p.z);
   }
 
   // Drive the straight part of the road from node a towards node b.
@@ -235,9 +249,20 @@ export class Traffic {
 
   // walkers: [{x, z}] for everyone on foot, so drivers can stop for them.
   // Returns cars that have been stuck behind someone for a while (for a horn).
-  update(dt, walkers, nightFactor) {
-    const nearby = walkers;
-    for (const car of this.cars) car.update(dt, this.cars, nearby);
+  update(dt, walkers, nightFactor, player) {
+    for (const car of this.cars) {
+      if (car.driver === 'player') {
+        for (const n of this.nodes) if (n.busy === car) n.busy = null;
+        continue;
+      }
+      if (car.parked) {
+        // A car you abandoned goes back into traffic once you're well away from it.
+        car.parkedFor += dt;
+        if (car.parkedFor > 25 && car.position.distanceTo(player) > 45) car.respawn();
+        continue;
+      }
+      car.update(dt, this.cars, walkers);
+    }
     this.cars.forEach((car, i) => {
       this.placer.position.copy(car.position);
       this.placer.position.y = 0.02;
@@ -258,10 +283,11 @@ export class Traffic {
     return honking;
   }
 
-  // Cars as pairs of circles, for the player's collision.
-  colliders() {
+  // Cars as pairs of circles, for collisions (optionally leaving one car out).
+  colliders(except = null) {
     const out = [];
     for (const car of this.cars) {
+      if (car === except) continue;
       const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
       out.push({ x: car.position.x + fx * 1.1, z: car.position.z + fz * 1.1, r: 0.95 });
       out.push({ x: car.position.x - fx * 1.1, z: car.position.z - fz * 1.1, r: 0.95 });

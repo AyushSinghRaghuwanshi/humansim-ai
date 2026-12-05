@@ -37,6 +37,7 @@ Open <http://localhost:5173>.
 | Mouse | look (click to capture; drag works too) · wheel zoom |
 | F (or hold right mouse + left click) | punch |
 | E | talk to a nearby person |
+| G | get in / out of the nearest car · in a car: **W/S** throttle, brake, reverse · **A/D** steer · **Space** handbrake |
 | T | time speed ×1 / ×10 / ×60 · **N** skip 3 hours |
 | 1 2 3 | quality low / medium / high |
 | [ ] | fewer / more NPCs |
@@ -87,4 +88,4 @@ navigation and animation execute them. Details: [`docs/ARCHITECTURE.md`](docs/AR
 
 ## Licence
 
-Code: MIT (see `LICENSE`). Characters by Quaternius (CC0). Full list of third-party assets in `ASSET_LICENSES.md`.
+Code: MIT (see `LICENSE`). People from Microsoft Rocketbox (MIT), textures from Poly Haven (CC0). Full list of third-party assets in `ASSET_LICENSES.md`.

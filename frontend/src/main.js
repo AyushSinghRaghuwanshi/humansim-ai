@@ -15,8 +15,10 @@ import { Minimap, districtAt } from './ui/minimap.js';
 import { Sounds } from './ui/sounds.js';
 import { Fights } from './combat/fights.js';
 import { Traffic } from './traffic/traffic.js';
+import { Driving } from './traffic/driving.js';
+import { PostFx } from './world/postfx.js';
 
-const PLAYER_OUTFIT = 'Casual2_Male';
+const PLAYER_OUTFIT = 'Male_Adult_01';
 const TIME_SPEEDS = [1, 10, 60];
 
 async function start() {
@@ -30,6 +32,7 @@ async function start() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.85;
   renderer.shadowMap.enabled = quality.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   document.getElementById('app').appendChild(renderer.domElement);
@@ -42,7 +45,7 @@ async function start() {
   if (!response.ok) throw new Error(`city_layout.json: HTTP ${response.status}`);
   const layout = await response.json();
 
-  const npcOutfits = outfitsFor(settings.npcCount, 7);
+  const npcOutfits = outfitsFor(settings.npcCount, 7, PLAYER_OUTFIT);
   hud.setLoading('Getting everyone dressed…');
   await preloadOutfits([PLAYER_OUTFIT, ...npcOutfits]);
   hud.setLoading(null);
@@ -85,13 +88,16 @@ async function start() {
   const sounds = new Sounds();
   const fights = new Fights(player, npcs, hud, sounds);
   const minimap = new Minimap(document.querySelector('#minimap canvas'), layout, document.querySelector('#minimap .north'));
+  const driving = new Driving({ player, traffic, npcs, fights, collision, heightAt: city.heightAt, hud, sounds });
   let district = null;
   let playing = false;
 
+  const postFx = new PostFx(renderer, scene, camera, quality);
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    postFx.setSize(window.innerWidth, window.innerHeight);
   });
 
   window.addEventListener('keydown', (e) => {
@@ -119,7 +125,14 @@ async function start() {
         saveSettings(settings);
         location.reload();
         break;
+      case 'KeyG':
+        if (playing && !e.repeat) {
+          driving.toggle();
+          view.setDriving(driving.driving);
+        }
+        break;
       case 'KeyE': {
+        if (driving.driving) break;
         const npc = npcs.nearest(player.position, 2.6, (p) => p.state === 'wander' || p.state === 'watch');
         if (npc && !player.down) {
           const line = npc.greeting(fights.stars);
@@ -129,7 +142,7 @@ async function start() {
         break;
       }
       case 'KeyF':
-        if (playing && !e.repeat) fights.punch(view.yaw);
+        if (playing && !e.repeat && !driving.driving) fights.punch(view.yaw);
         break;
     }
   });
@@ -149,31 +162,32 @@ async function start() {
   renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
   renderer.domElement.addEventListener('mousedown', (e) => {
     if (e.button === 2) fistsUp = true;
-    if (e.button === 0 && fistsUp && playing) fights.punch(view.yaw);
+    if (e.button === 0 && fistsUp && playing && !driving.driving) fights.punch(view.yaw);
   });
   window.addEventListener('mouseup', (e) => { if (e.button === 2) fistsUp = false; });
 
   const clock = new THREE.Clock();
   const stats = { fps: 0, frameMs: 0, drawCalls: 0, triangles: 0 };
   // Handy from the dev-tools console, and used for benchmarking.
-  window.__humansim = { stats, settings, layout, dayNight, player, camera: view, npcs, fights, traffic };
+  window.__humansim = { stats, settings, layout, dayNight, player, camera: view, npcs, fights, traffic, driving, postFx, renderer };
 
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
-    player.update(dt, view.yaw, collision, city.heightAt, [...npcs.colliders(), ...traffic.colliders()]);
+    if (!driving.driving) player.update(dt, view.yaw, collision, city.heightAt, [...npcs.colliders(), ...traffic.colliders()]);
+    const carPrompt = playing ? driving.update(dt, view.yaw) : null;
     npcs.update(dt, player);
     const walkers = npcs.walkers();
-    walkers.push({ x: player.position.x, z: player.position.z });
-    for (const car of traffic.update(dt, walkers, dayNight.nightFactor)) {
+    if (!driving.driving) walkers.push({ x: player.position.x, z: player.position.z });
+    for (const car of traffic.update(dt, walkers, dayNight.nightFactor, player.position)) {
       if (car.position.distanceTo(player.position) < 30) sounds.horn();
     }
     fights.update(dt);
-    view.update(dt, player.position);
+    view.update(dt, driving.driving ? driving.car.position : player.position, driving.driving ? driving.car.heading : null);
     dayNight.update(dt, player.position, city);
     hud.update(dt);
 
-    const near = player.down ? null : npcs.nearest(player.position, 2.6, (p) => p.state === 'wander' || p.state === 'watch');
-    hud.setPrompt(near && playing ? `E  talk to ${near.name}` : null);
+    const near = player.down || driving.driving ? null : npcs.nearest(player.position, 2.6, (p) => p.state === 'wander' || p.state === 'watch');
+    hud.setPrompt(near && playing ? `E  talk to ${near.name}` : carPrompt);
     hud.setHealth(player.health);
     hud.setStars(fights.stars);
     minimap.draw(player.position, player.heading, view.yaw,
@@ -184,7 +198,7 @@ async function start() {
       district = here;
       if (playing) hud.showArea(here);
     }
-    renderer.render(scene, camera);
+    postFx.render(dayNight.nightFactor);
 
     if (hud.tickFps(dt)) {
       Object.assign(stats, {

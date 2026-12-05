@@ -19,6 +19,7 @@ export class Hud {
     this.hurt = $('hurt');
     this.target = $('target');
     this.knockedOut = $('knocked-out');
+    this.speedo = $('speedo');
     this.button = this.start.querySelector('button');
     this.frames = 0;
     this.elapsed = 0;
@@ -73,6 +74,14 @@ export class Hud {
     if (!this.changed('health', pct)) return;
     this.healthBar.style.width = `${pct}%`;
     this.healthBar.parentElement.classList.toggle('low', pct < 25);
+  }
+
+  // km/h while driving; null hides it.
+  setSpeed(kmh) {
+    const text = kmh == null ? '' : `${Math.round(kmh)} km/h`;
+    if (!this.changed('speed', text)) return;
+    this.speedo.textContent = text;
+    this.speedo.classList.toggle('hidden', kmh == null);
   }
 
   setStars(count) {

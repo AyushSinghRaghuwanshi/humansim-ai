@@ -87,3 +87,26 @@ calls. Pedestrians now go into buildings (hidden for a while), sit on park bench
 pack's SitDown/StandUp clips), chat in pairs, and mostly go home at night. Like the rest of
 the NPC logic these are hand-written stand-ins; Phase 3 moves NPC decisions to Python, and
 cars stay client-side scenery unless the research needs them.
+
+**D-015 · 2026-12-05 · Realistic people from Microsoft Rocketbox (MIT); D-011 superseded.**
+The Quaternius pack read as cartoonish. Rocketbox gives photo-textured, fully rigged adults
+(12 outfits, 6 men and 6 women) plus motion-captured idle, walk, run, sit, talk and cheer
+clips, under MIT. Rocketbox has no punch, hit or fall clips, so those are posed in code on
+top of the base animation (arm aim and lean on the Bip01 bones, and a topple for falling).
+Clips carry forward travel on the root bone; the loader measures that speed, pins the
+bone and plays walk and run at the speed the character really moves, so feet don't slide.
+Cost: about 54 MB of people files (clips are 37 MB of that; slimming them is a known
+follow-up), and about half the frame rate of the old low-poly people.
+
+**D-016 · 2026-12-05 · Any car can be driven; arcade handling.** Walk up to any car and
+press G. A car with a driver loses them: they appear by the door and fight or run depending
+on bravery, and it counts as a crime (+0.5 heat). Simple bicycle-model steering with less
+lock at speed, two collision circles per car, run-overs above 3 m/s. Kept deliberately
+arcade; a physics engine would add a dependency for little gain.
+
+**D-017 · 2026-12-05 · Photo textures, image-based light and night glow.** Ground and
+pavement use CC0 Poly Haven photo textures (1k, about 5.5 MB). The sky is rendered into an
+environment map every few game-seconds so materials pick up sky light, and a bloom pass
+makes lamps, headlights and neon glow. The bloom threshold sits above the daytime sky (the
+render target is high-range) and drops at night; without that the whole picture went white.
+The low preset skips post-processing.
