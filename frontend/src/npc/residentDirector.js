@@ -1,10 +1,11 @@
 import { NPC_MAX_HEALTH } from '../combat/rules.js';
 import { seededRandom } from '../world/random.js';
-import { ACT, ACTIONS, DECISION_SECONDS, Society } from './society.js';
+import { ACT, ACTIONS, DECISION_SECONDS } from './society.js';
+import { ACTIONS4, SocialSociety } from './social.js';
 import { ResidentSave } from './residentSave.js';
 import { ResidentPolicy, sampleAction } from './residentPolicy.js';
 import { LlmPlanner } from './plans.js';
-import { TownEvents } from './townEvents.js';
+import { SocialEvents } from './socialEvents.js';
 
 function browserStorage() {
   try {
@@ -14,12 +15,14 @@ function browserStorage() {
   }
 }
 
+export { ACTIONS4 };
+
 export class ResidentDirector {
   constructor(town, people, settings, dayNight) {
     this.town = town;
     this.people = people.slice();
     this.settings = settings;
-    this.world = new Society(town.layout, people.length, 2026, { nav: town.nav, startMinute: dayNight.hours * 60 });
+    this.world = new SocialSociety(town.layout, people.length, 2026, { nav: town.nav, startMinute: dayNight.hours * 60 });
     this.storage = new ResidentSave(this.world, browserStorage());
     const restored = this.storage.load();
     if (restored && settings.residentController !== 'legacy') dayNight.hours = this.world.minute % 1440 / 60;
@@ -36,8 +39,9 @@ export class ResidentDirector {
     this.planner = new LlmPlanner();
     this.planFocus = null;
     this.llmPlanned = new Set();
-    // Gatherings, illness, moved shifts and rain (npc/townEvents.js); the inspector shows the log.
-    this.events = new TownEvents(this.world, { names: (id) => this.people[id]?.name ?? `Resident ${id + 1}` });
+    // Gatherings, illness, moved shifts, rain, lost property and get-togethers residents organise
+    // (npc/socialEvents.js); the inspector shows the log.
+    this.events = new SocialEvents(this.world, { names: (id) => this.people[id]?.name ?? `Resident ${id + 1}` });
     this.people.forEach((person, i) => {
       const r = this.world.residents[i];
       person.resident = r;
@@ -129,7 +133,9 @@ export class ResidentDirector {
         const r = person.resident;
         if (!r.unavailable) {
           person.health = Math.max(1, r.health * NPC_MAX_HEALTH);
-          person.doing = r.reached ? `${ACTIONS[r.action].toLowerCase()} at ${this.world.places.get(r.goal)?.name ?? 'the street'}`
+          const checking = this.world.minds[r.id].checking;
+          person.doing = checking != null ? `checking on ${this.people[checking]?.name.split(' ')[0] ?? 'a friend'}`
+            : this.world.minds[r.id].item ? 'returning something someone lost' : r.reached ? `${ACTIONS[r.action].toLowerCase()} at ${this.world.places.get(r.goal)?.name ?? 'the street'}`
             : `walking to ${this.world.places.get(r.goal)?.name ?? 'a spot nearby'}`;
           person.body.setTalking(r.action === ACT.SOCIALISE && r.reached && r.decision?.nearby > 0);
         } else {
@@ -196,14 +202,14 @@ export class ResidentDirector {
         return;
       }
       const probs = results.get(r.id);
-      const ruled = probs ? null : this.world.ruleWithReason(r, rows[i]);
+      const ruled = probs ? null : this.world.socialRuleWithReason(r, rows[i]);
       const action = probs ? sampleAction(probs, this.random) : ruled.action;
-      const controller = probs ? 'Shared PPO' : 'Resident rules';
+      const controller = probs ? 'Shared PPO' : 'Cooperative rules';
       const previous = r.goal;
       const previousAction = r.action;
       this.world.assign(r, action, senses);
       if (!r.timeline.length || r.action !== previousAction || r.goal !== previous || r.controller !== controller) {
-        r.timeline.unshift({ at: this.world.minute, action: r.action, goal: r.goal, controller });
+        r.timeline.unshift({ at: this.world.minute, action: r.action, chose: action, goal: r.goal, controller });
         if (r.timeline.length > 16) r.timeline.pop();
       }
       r.controller = controller;

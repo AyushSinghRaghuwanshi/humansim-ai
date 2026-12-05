@@ -116,3 +116,26 @@ test('schema 4 actors load; schema 3 actors still load on a prefix', () => {
   const v3 = new ResidentPolicy(actor(OBSERVATIONS4.slice(0, 66), names, 3, 9));
   assert.equal(v3.batch([Array(82).fill(0.5)])[0].length, 14);
 });
+
+test('social events: lost property is decided by the finder, and hosted get-togethers come from residents', async () => {
+  const { SocialEvents } = await import('../src/npc/socialEvents.js');
+  const w = new SocialSociety(layout, 16, 7, { startMinute: 9 * 60 });
+  const events = new SocialEvents(w, { kinds: [] });
+  const entry = events.trigger('lost property');
+  assert.ok(entry && entry.kind === 'lost property');
+  const item = events.items[0];
+  const finder = w.residents.find((r) => r.id !== item.owner);
+  Object.assign(finder, { x: item.x + 1, z: item.z, indoors: false, unavailable: false });
+  w.map.rebuild(w.residents.filter((r) => !r.indoors));
+  events.maybeFound(item);
+  assert.ok(item.choice != null);
+  assert.ok(item.choice === 'leave it' ? item.state === 'lost' && item.passedBy.has(finder.id) : ['carried', 'at police', 'kept'].includes(item.state));
+  assert.equal(item.probabilities.length, 4);
+  assert.ok(Math.abs(item.probabilities.reduce((a, b) => a + b, 0) - 1) < 1e-9);
+  // A resident with friends can organise a get-together; nobody without friends can.
+  assert.equal(events.maybeHost(true), null);
+  const [a, b] = w.residents;
+  a.relationships[b.id] = { familiarity: 0.6, friendship: 0.6, trust: 0.6, conflict: 0, encounters: 5, at: w.minute };
+  const hosted = events.maybeHost(true);
+  assert.ok(hosted && hosted.label.startsWith('resident-initiated'));
+});
