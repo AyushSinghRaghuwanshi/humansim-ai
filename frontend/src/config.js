@@ -14,6 +14,7 @@ const STORAGE_KEY = 'humansim.settings.v2';
 const DEFAULT_PEOPLE = 70;
 const DEFAULT_CARS = 22;
 const CONTROLLERS = ['learned', 'rules', 'compare', 'legacy'];
+const SIGNAL_POLICIES = ['fixed', 'actuated', 'learned'];
 
 function settingNumber(value, min, max, fallback) {
   return typeof value === 'number' && Number.isFinite(value)
@@ -32,6 +33,7 @@ export function loadSettings() {
   const qualityName = params.get('quality') ?? stored.quality ?? 'medium';
   const npcCount = Number(params.get('npcs') ?? stored.npcCount ?? DEFAULT_PEOPLE);
   const carCount = Number(params.get('cars') ?? stored.carCount ?? DEFAULT_CARS);
+  const signalPolicy = params.get('signals') ?? stored.signalPolicy;
   return {
     carCount: Math.round(settingNumber(carCount, 0, 60, DEFAULT_CARS)),
     quality: Object.hasOwn(QUALITY_PRESETS, qualityName) ? QUALITY_PRESETS[qualityName] : QUALITY_PRESETS.medium,
@@ -42,6 +44,7 @@ export function loadSettings() {
     audioVolume: settingNumber(stored.audioVolume, 0, 1, 0.8),
     showFps: stored.showFps !== false,
     residentController: CONTROLLERS.includes(stored.residentController) ? stored.residentController : 'compare',
+    signalPolicy: SIGNAL_POLICIES.includes(signalPolicy) ? signalPolicy : 'learned',
     decisionSeconds: settingNumber(stored.decisionSeconds, 1, 12, 4),
     voice: stored.voice === true, // browser speech for residents, off by default
     localModel: stored.localModel === true, // optional Ollama rephrasing, off by default

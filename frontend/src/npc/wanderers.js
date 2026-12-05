@@ -424,7 +424,8 @@ export class Wanderer {
     this.doing = `hanging around ${place.name}`;
   }
 
-  // Head for the next point on the route; returns the speed to move at.
+  // Head for the next point on the route; returns the speed to move at. At a signalled
+  // crossing people wait at the kerb for the walk phase, unless they're running for their life.
   followRoute(speed) {
     const pos = this.position;
     const next = this.route[0];
@@ -434,6 +435,12 @@ export class Wanderer {
       return this.route.length ? speed : 0;
     }
     this.targetHeading = Math.atan2(dx, dz);
+    const signals = this.town.signals;
+    this.waitingToCross = this.state !== 'flee' && signals ? !signals.mayCross(pos.x, pos.z, next.x, next.z) : false;
+    if (this.waitingToCross) {
+      this.doing = 'waiting for the lights';
+      return 0;
+    }
     return speed;
   }
 

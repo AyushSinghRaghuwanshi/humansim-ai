@@ -21,6 +21,8 @@ import { Minimap, districtAt } from './ui/minimap.js';
 import { Sounds } from './ui/sounds.js';
 import { Fights } from './combat/fights.js';
 import { Traffic } from './traffic/traffic.js';
+import { learnedPolicy } from './traffic/signals.js';
+import { SignalVisuals } from './traffic/signalVisuals.js';
 import { Driving } from './traffic/driving.js';
 import { PostFx } from './world/postfx.js';
 import { StreetLights } from './world/streetLights.js';
@@ -124,11 +126,24 @@ async function start() {
     castShadow: quality.shadows,
   });
   const inspector = new ResidentInspector(director);
-  const traffic = new Traffic(scene, layout, settings.carCount, quality.shadows, () => npcs.createTrafficDriver());
+  const traffic = new Traffic(scene, layout, settings.carCount, quality.shadows, () => npcs.createTrafficDriver(), 99,
+    { signalPolicy: settings.signalPolicy === 'learned' ? 'actuated' : settings.signalPolicy });
+  town.signals = traffic.signals;
+  const signalHeads = new SignalVisuals(scene, traffic.signals, city.heightAt);
+  // The learned controller loads in the background; until then (or if it's missing) the
+  // junctions run the max-pressure heuristic.
+  let learnedSignals = null;
+  fetch(`${import.meta.env.BASE_URL}models/signals-ppo.json`).then((r) => (r.ok ? r.json() : null))
+    .then((model) => {
+      learnedSignals = model ? learnedPolicy(model) : null;
+      if (learnedSignals && settings.signalPolicy === 'learned') traffic.signals.setPolicy(learnedSignals);
+    }).catch(() => { learnedSignals = null; });
+  const applySignalPolicy = () => traffic.signals.setPolicy(settings.signalPolicy === 'learned' ? learnedSignals ?? 'actuated' : settings.signalPolicy);
   const view = new ThirdPersonCamera(camera, city.cameraBlockers, city.heightAt, settings);
   view.yaw = opening.yaw;
   const sounds = new Sounds();
   const applyLiveSettings = () => {
+    applySignalPolicy();
     sounds.setVolume(settings.audioVolume);
     hud.stats.classList.toggle('hidden', !settings.showFps);
   };
@@ -302,6 +317,8 @@ async function start() {
     police, missions, wallet, pickups, director, inspector,
   };
 
+  // Development only: a handle for debugging and screenshots from the console.
+  if (import.meta.env.DEV) window.humansim = { traffic, player, view, director, camera, npcs };
   renderer.setAnimationLoop((now) => {
     renderer.info.reset();
     const elapsed = lastFrame == null ? 0 : (now - lastFrame) / 1000;
@@ -333,6 +350,7 @@ async function start() {
       fights.update(dt);
       dayNight.update(dt, player.position, city);
       streetLights.update(dt, player.position, dayNight.nightFactor);
+      signalHeads.update();
       hud.update(dt);
     }
 
