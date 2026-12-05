@@ -56,6 +56,7 @@ def export_actor(model, schema, variant, destination, steps, seed):
         "scenario": getattr(model, "resident_scenario", "town"),
         "assistance_credit": getattr(model, "resident_assistance_credit", 0),
         "team_weight": getattr(model, "resident_team_weight", 0),
+        "personal_rewards": getattr(model, "resident_personal_rewards", False),
         "mask": mask_for(variant), "layers": dense, "parity": {"observation": sample.tolist(), "probabilities": probs.tolist()},
     }
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -70,6 +71,8 @@ def main():
     parser.add_argument("--variant", choices=VARIANTS, default="conditioned")
     parser.add_argument("--team-weight", type=float, default=0,
                         help="Share of each reward taken from the town's mean reward (0 = individual)")
+    parser.add_argument("--personal-rewards", action="store_true",
+                        help="Weight social, work and novelty rewards by each resident's personality")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--steps", type=int)
     parser.add_argument("--layout", type=Path)
@@ -90,12 +93,12 @@ def main():
         default_dir = Path("experiments/runs")
     else:
         default_dir = Path("experiments/runs") / ("assistance-curriculum" if args.assistance_credit else "assistance")
-    team = f"-team{args.team_weight:g}" if args.team_weight else ""
+    team = (f"-team{args.team_weight:g}" if args.team_weight else "") + ("-personal" if args.personal_rewards else "")
     run = (args.run_dir or default_dir) / f"{args.variant}{team}-{args.seed}"
     run.mkdir(parents=True, exist_ok=True)
     town = ResidentTown(count, horizon=ASSISTANCE_HORIZON if args.scenario == "assistance" else 360,
                         layout=args.layout, scenario=args.scenario, assistance_credit=args.assistance_credit,
-                        team_weight=args.team_weight)
+                        team_weight=args.team_weight, personal_rewards=args.personal_rewards)
     env = SharedVecEnv(town, mask_for(args.variant))
     checkpoint = CheckpointCallback(save_freq=max(rollout, math.ceil(steps / count / 4)), save_path=str(run),
                                     name_prefix=f"ppo_{args.variant}")
@@ -105,7 +108,8 @@ def main():
             if (getattr(model, "resident_variant", None) != args.variant or model.resident_schema != town.schema
                     or getattr(model, "resident_scenario", "town") != args.scenario
                     or getattr(model, "resident_assistance_credit", 0) != args.assistance_credit
-                    or getattr(model, "resident_team_weight", 0) != args.team_weight):
+                    or getattr(model, "resident_team_weight", 0) != args.team_weight
+                    or getattr(model, "resident_personal_rewards", False) != args.personal_rewards):
                 raise ValueError("Checkpoint variant, scenario or observation schema does not match this run")
         else:
             model = PPO(
@@ -118,6 +122,7 @@ def main():
             model.resident_scenario = args.scenario
             model.resident_assistance_credit = args.assistance_credit
             model.resident_team_weight = args.team_weight
+            model.resident_personal_rewards = args.personal_rewards
         before = model.num_timesteps
         started = time.perf_counter()
         model.learn(total_timesteps=steps, callback=checkpoint, reset_num_timesteps=not args.resume,
@@ -127,7 +132,7 @@ def main():
         model.save(run / "checkpoint")
         artifact = args.export or run / "actor.json"
         export_actor(model, town.schema, args.variant, artifact, model.num_timesteps, args.seed)
-        results = {"variant": args.variant, "team_weight": args.team_weight, "scenario": args.scenario, "assistance_credit": args.assistance_credit,
+        results = {"variant": args.variant, "team_weight": args.team_weight, "personal_rewards": args.personal_rewards, "scenario": args.scenario, "assistance_credit": args.assistance_credit,
                    "seed": args.seed, "residents": count, "steps": model.num_timesteps,
                    "trained_steps": trained, "seconds": round(seconds, 3), "samples_per_second": round(trained / seconds, 1),
                    "town_steps_per_second": round(trained / count / seconds, 1)}

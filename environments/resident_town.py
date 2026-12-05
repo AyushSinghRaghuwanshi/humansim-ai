@@ -22,7 +22,8 @@ class ResidentTown(ParallelEnv):
     render_mode = None
 
     def __init__(self, count: int = 16, horizon: int = 360, layout: Path | None = None, scenario: str = "town",
-                 assistance_credit: float = 0, team_weight: float = 0, closures: bool | None = None):
+                 assistance_credit: float = 0, team_weight: float = 0, closures: bool | None = None,
+                 personal_rewards: bool = False):
         if count < 2 or horizon < 1:
             raise ValueError("The town needs at least two residents and one decision")
         self.possible_agents = [f"resident_{index}" for index in range(count)]
@@ -38,6 +39,7 @@ class ResidentTown(ParallelEnv):
             raise ValueError("Team weight must lie between 0 and 1")
         # Mixed reward: (1 - w) * own change + w * the town's mean change. w = 0 is fully individual.
         self.team_weight = team_weight
+        self.personal_rewards = personal_rewards
         self.closures = scenario == "town" if closures is None else closures
         self.scenario = scenario
         self.assistance_credit = assistance_credit
@@ -71,7 +73,8 @@ class ResidentTown(ParallelEnv):
         self.agents = self.possible_agents.copy()
         self.elapsed = 0
         hour = float((options or {}).get("hour", self.rng.choice([6.0, 12.0, 17.5, 22.0])))
-        self.world = ResidentSimulation(self.layout, self.nav, len(self.agents), seed, hour * 60, closures=self.closures)
+        self.world = ResidentSimulation(self.layout, self.nav, len(self.agents), seed, hour * 60, closures=self.closures,
+                                        personal_rewards=self.personal_rewards)
         if self.scenario == "assistance":
             incident = options["incident"] if options and "incident" in options else self.rng.random() < 0.75
             onset = int(self.rng.integers(0, INCIDENT_STEP + 1)) if self.assistance_credit else INCIDENT_STEP

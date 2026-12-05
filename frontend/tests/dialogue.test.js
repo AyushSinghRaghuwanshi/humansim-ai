@@ -66,3 +66,11 @@ test('the local model is optional: failures, slowness and bad output all fall ba
   assert.equal((await good.rephrase('k', 'p', facts)).line, 'Morning!');
   assert.equal(calls, 1); // cached
 });
+
+test('a town of residents produces many different greetings, not one script', () => {
+  const world = new Society(layout, 30, 5);
+  const lines = new Set(world.residents.map((r, i) => composeLine({ resident: r, style: speechStyle(r.traits),
+    facts: groundedFacts(r, world, names), doing: 'walking to the park', occupation: r.occupation, stars: 0, hour: 8 + (i % 12) },
+  seededRandom(i)).text));
+  assert.ok(lines.size >= 20, `only ${lines.size} distinct lines from 30 residents`);
+});

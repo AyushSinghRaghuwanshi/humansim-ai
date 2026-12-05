@@ -155,3 +155,37 @@ def test_team_reward_mixes_individual_and_mean_rewards():
     mean = sum(own.values()) / 3
     for agent in own:
         assert abs(rewards[agent] - (0.5 * own[agent] + 0.5 * mean)) < 1e-9
+
+
+def test_personal_rewards_scale_with_personality_and_novelty_pays_once_a_day():
+    from simulation.residents import Action, ResidentSimulation, priorities
+    assert priorities([0.2, 0.8, 0.9] + [0.5] * 5)["social"] > priorities([0.2, 0.8, 0.1] + [0.5] * 5)["social"]
+    town = ResidentTown(2, horizon=4)
+    world = ResidentSimulation(town.layout, town.nav, 1, 3, closures=False, personal_rewards=True)
+    r = world.residents[0]
+    park = world.nodes[r.preferred_park]
+    for visit in range(2):
+        r.action, r.goal, r.reached, r.x, r.z = Action.EXPLORE, park.id, False, park.x, park.z
+        before = r.reward
+        world.activity_effects(r, 4, 4)
+        gained = r.reward - before
+        if visit == 0:
+            first = gained
+    assert r.novel_places == 1
+    assert first > gained  # the second visit the same day earns no novelty
+
+
+def test_a_resident_at_work_in_their_shift_stays_unless_a_need_becomes_urgent():
+    from simulation.residents import Action, ResidentSimulation
+    town = ResidentTown(2, horizon=4)
+    world = ResidentSimulation(town.layout, town.nav, 1, 3, closures=False, start_minute=0)
+    r = world.residents[0]
+    work = world.nodes[r.work]
+    world.minute = (r.shift + 1) * 60
+    r.action, r.goal, r.reached, r.x, r.z = Action.WORK, work.id, True, work.x, work.z
+    r.work_done, r.hunger, r.fatigue = 0.4, 0.3, 0.2
+    world.assign(r, Action.EXPLORE, world.observe()[0].senses)
+    assert r.action == Action.WORK
+    r.hunger = 0.8
+    world.assign(r, Action.EAT, world.observe()[0].senses)
+    assert r.action == Action.EAT

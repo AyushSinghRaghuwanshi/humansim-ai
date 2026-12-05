@@ -1,0 +1,40 @@
+
+training layout
+  rules (memory)                 extraversion ~ socialise share=0.171  conscientiousness ~ work share=0.025  openness ~ new places=-0.161  extraversion ~ company gained=0.088  conscientiousness ~ work completed=-0.107  extraversion ~ minutes socialising=0.194  pairwise JS divergence=0.062  hunger=0.332  fatigue=0.117  socialise share=0.230  work share=0.136  new places=6.681  work completed=0.943  company gained=0.582  minutes socialising=97.000
+  PPO shared rewards             extraversion ~ socialise share=0.118  conscientiousness ~ work share=0.149  openness ~ new places=0.017  extraversion ~ company gained=0.000  conscientiousness ~ work completed=0.000  extraversion ~ minutes socialising=-0.019  pairwise JS divergence=0.073  hunger=0.044  fatigue=0.028  socialise share=0.011  work share=0.009  new places=2.199  work completed=0.000  company gained=0.000  minutes socialising=0.556
+  PPO personality rewards        extraversion ~ socialise share=0.145  conscientiousness ~ work share=0.012  openness ~ new places=-0.086  extraversion ~ company gained=0.000  conscientiousness ~ work completed=-0.004  extraversion ~ minutes socialising=0.004  pairwise JS divergence=0.069  hunger=0.052  fatigue=0.042  socialise share=0.016  work share=0.017  new places=2.796  work completed=0.001  company gained=0.000  minutes socialising=0.370
+    diff extraversion ~ socialise share     +0.027 CI [-0.104, +0.159] p=0.6899
+    diff conscientiousness ~ work share     -0.137 CI [-0.255, -0.012] p=0.0650
+    diff openness ~ new places              -0.103 CI [-0.263, +0.063] p=0.2777
+    diff extraversion ~ company gained      +0.000 CI [+0.000, +0.000] p=1.0000
+    diff conscientiousness ~ work completed -0.004 CI [-0.011, +0.000] p=1.0000
+    diff extraversion ~ minutes socialising +0.023 CI [-0.008, +0.057] p=0.1891
+    diff pairwise JS divergence             -0.004 CI [-0.012, +0.003] p=0.3302
+    diff hunger                             +0.008 CI [-0.002, +0.019] p=0.1859
+    diff fatigue                            +0.014 CI [+0.005, +0.022] p=0.0138
+    diff socialise share                    +0.005 CI [+0.003, +0.006] p=0.0006
+    diff work share                         +0.007 CI [+0.005, +0.009] p=0.0004
+    diff new places                         +0.597 CI [+0.352, +0.928] p=0.0004
+    diff work completed                     +0.001 CI [+0.000, +0.004] p=1.0000
+    diff company gained                     +0.000 CI [+0.000, +0.000] p=1.0000
+    diff minutes socialising                -0.185 CI [-0.556, +0.204] p=0.3185
+
+unseen layout (seed 42)
+  rules (memory)                 extraversion ~ socialise share=0.079  conscientiousness ~ work share=0.069  openness ~ new places=0.028  extraversion ~ company gained=-0.025  conscientiousness ~ work completed=-0.052  extraversion ~ minutes socialising=0.070  pairwise JS divergence=0.061  hunger=0.356  fatigue=0.139  socialise share=0.221  work share=0.141  new places=6.181  work completed=0.911  company gained=0.508  minutes socialising=87.333
+  PPO shared rewards             extraversion ~ socialise share=0.023  conscientiousness ~ work share=0.122  openness ~ new places=-0.012  extraversion ~ company gained=0.000  conscientiousness ~ work completed=-0.005  extraversion ~ minutes socialising=0.013  pairwise JS divergence=0.069  hunger=0.042  fatigue=0.023  socialise share=0.010  work share=0.009  new places=2.144  work completed=0.005  company gained=0.000  minutes socialising=0.324
+  PPO personality rewards        extraversion ~ socialise share=0.092  conscientiousness ~ work share=-0.003  openness ~ new places=0.014  extraversion ~ company gained=0.000  conscientiousness ~ work completed=-0.010  extraversion ~ minutes socialising=0.008  pairwise JS divergence=0.061  hunger=0.045  fatigue=0.036  socialise share=0.011  work share=0.011  new places=3.086  work completed=0.005  company gained=0.000  minutes socialising=0.417
+    diff extraversion ~ socialise share     +0.070 CI [-0.054, +0.184] p=0.2946
+    diff conscientiousness ~ work share     -0.125 CI [-0.249, +0.004] p=0.0937
+    diff openness ~ new places              +0.026 CI [-0.135, +0.184] p=0.7558
+    diff extraversion ~ company gained      +0.000 CI [+0.000, +0.000] p=1.0000
+    diff conscientiousness ~ work completed -0.005 CI [-0.025, +0.011] p=1.0000
+    diff extraversion ~ minutes socialising -0.005 CI [-0.044, +0.030] p=0.8415
+    diff pairwise JS divergence             -0.008 CI [-0.015, -0.002] p=0.0450
+    diff hunger                             +0.003 CI [-0.006, +0.010] p=0.5111
+    diff fatigue                            +0.013 CI [+0.007, +0.019] p=0.0039
+    diff socialise share                    +0.002 CI [+0.000, +0.003] p=0.0236
+    diff work share                         +0.002 CI [+0.001, +0.004] p=0.0010
+    diff new places                         +0.942 CI [+0.701, +1.164] p=0.0008
+    diff work completed                     +0.000 CI [-0.007, +0.007] p=1.0000
+    diff company gained                     +0.000 CI [+0.000, +0.000] p=1.0000
+    diff minutes socialising                +0.093 CI [-0.426, +0.556] p=0.7763

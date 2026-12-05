@@ -45,20 +45,67 @@ export function groundedFacts(resident, society, names) {
   return facts.filter((f) => !seen.has(f.kind) && seen.add(f.kind));
 }
 
+// Four registers, so a reserved accountant and a chatty designer don't sound alike.
+export function register(style) {
+  if (style.formality > 0.62) return 'formal';
+  if (style.verbosity < 0.35) return 'terse';
+  if (style.warmth > 0.6) return 'warm';
+  return 'casual';
+}
+
+const OPENERS = {
+  formal: { morning: ['Good morning.', 'Morning. Lovely to see you.'], afternoon: ['Good afternoon.', 'Hello, how do you do?'],
+    evening: ['Good evening.', "Evening. Getting late, isn't it?"] },
+  casual: { any: ['Hey.', 'Hi there.', 'Alright?', 'Oh, hey.', 'Yo.'] },
+  terse: { any: ['Hm?', 'Yes?', 'Hi.', 'What is it?'] },
+  warm: { any: ['Oh, hello!', 'Hi! Nice day for it.', 'Hello there, you alright?', 'Hey, lovely to see someone.'] },
+};
+const AGAIN = {
+  formal: ['Ah, we meet again.', 'Hello again.'], casual: ['Oh, hi again!', 'Hey, you!', 'You again, ha.'],
+  terse: ['You again.', 'Hi again.'], warm: ["Oh, it's you! Hello again!", 'There you are again!'],
+};
+const NERVES = { formal: "Forgive me, I'm a little on edge.", casual: 'Sorry, bit jumpy right now.', terse: 'Make it quick.',
+  warm: "Sorry, I'm a bit shaken, to be honest." };
+const NEEDS = {
+  hungry: { formal: 'I really must find something to eat.', casual: "I'm starving, need food.", terse: 'Hungry.', warm: "Ooh, I'm famished, I need a bite." },
+  tired: { formal: "I'm rather tired today.", casual: "I'm wiped out, honestly.", terse: 'Tired.', warm: "I'm so tired, I could nap on a bench." },
+  lonely: { formal: "I've hardly spoken to anyone today.", casual: "Haven't really talked to anyone today.", terse: 'Quiet day.',
+    warm: "It's nice to talk, it's been a lonely day." },
+  'work done': { formal: 'My work is done for the day, thankfully.', casual: 'Done with work, finally.', terse: "Work's done.",
+    warm: 'Finished work! Feels good.' },
+};
+const MOOD = {
+  happy: { formal: 'All is well, thank you.', casual: 'Good day so far.', terse: 'Fine.', warm: "I'm having a lovely day, actually." },
+  stressed: { formal: "It's been a trying day.", casual: 'Rough day, honestly.', terse: 'Busy.', warm: "Bit of a stressful one today, if I'm honest." },
+};
+// Small talk that follows a strong trait: [trait index, threshold, lines].
+const INTERESTS = [
+  [0, 0.65, ['Have you seen the park lately? Always something new there.', 'I keep meaning to try somewhere new for lunch.']],
+  [2, 0.65, ['Everyone seems to be out today.', 'I was hoping to catch up with friends later.']],
+  [1, 0.65, ['Got a lot on my list today.', 'I like to keep to my schedule.']],
+  [4, 0.65, ['Streets feel a bit tense lately.', 'I try not to stay out too late.']],
+];
+const DOING = { formal: (d) => `I'm ${d}, as it happens.`, casual: (d) => `Just ${d}.`, terse: (d) => `${d[0].toUpperCase()}${d.slice(1)}.`,
+  warm: (d) => `I'm ${d}, nothing exciting!` };
+
 export function composeLine({ resident, style, facts, doing, occupation, stars, hour }, rand) {
   const familiar = (resident.relationships.player?.familiarity ?? 0) > 0.15;
   const friendly = (resident.relationships.player?.friendship ?? 0) > 0.08;
   const tense = resident.fear > 0.4 || stars >= 2;
+  const voice = register(style);
   const parts = [];
   const grudge = facts.find((f) => f.kind === 'grudge');
   if (grudge) {
     return { text: style.warmth > 0.6 ? "I haven't forgotten what you did. Please, just leave me be."
       : pick(['I remember you. Keep walking.', "You've got a nerve, after last time."], rand), facts: [grudge] };
   }
-  if (tense) parts.push(style.nerves > 0.5 ? "Sorry, I'm a bit on edge." : 'Make it quick.');
-  else if (style.formality > 0.6) parts.push(hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : 'Good evening.');
-  else parts.push(familiar ? pick(['Oh, hi again!', 'Hey, you!'], rand) : pick(['Hey.', 'Hi there.', 'Alright?'], rand));
-  if (friendly && style.warmth > 0.5) parts.push('Nice to see a familiar face.');
+  if (tense) parts.push(NERVES[voice]);
+  else if (familiar) parts.push(pick(AGAIN[voice], rand));
+  else {
+    const bank = OPENERS[voice];
+    parts.push(pick(bank.any ?? bank[hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'], rand));
+  }
+  if (friendly && style.warmth > 0.5 && !tense) parts.push('Nice to see a familiar face.');
 
   const said = [];
   const share = facts.filter((f) => f.kind === 'closure' || f.kind === 'danger');
@@ -70,14 +117,22 @@ export function composeLine({ resident, style, facts, doing, occupation, stars, 
       : `Watch yourself, there was trouble near here. ${how}.`);
     said.push(f);
   }
-  const need = facts.find((f) => f.kind === 'hungry' || f.kind === 'tired' || f.kind === 'lonely');
+  const need = facts.find((f) => NEEDS[f.kind]);
   if (need && (style.verbosity > 0.45 || !said.length)) {
-    parts.push({ hungry: "I'm starving, I need to eat something.", tired: "I'm worn out, honestly.",
-      lonely: "Haven't really talked to anyone today." }[need.kind]);
+    parts.push(NEEDS[need.kind][voice]);
     said.push(need);
   }
+  const room = voice !== 'terse' && parts.length < 4;
+  if (room && !tense && style.verbosity > 0.5) {
+    if (resident.happiness > 0.7) parts.push(MOOD.happy[voice]);
+    else if (resident.stress > 0.5) parts.push(MOOD.stressed[voice]);
+  }
+  if (room && style.verbosity > 0.6 && rand() < 0.6) {
+    const topics = INTERESTS.filter(([trait, above]) => resident.traits[trait] > above).flatMap(([, , lines]) => lines);
+    if (topics.length) parts.push(pick(topics, rand));
+  }
   if (style.verbosity > 0.55 || parts.length < 2) {
-    parts.push(style.formality > 0.6 ? `I'm ${doing}, as it happens.` : `Just ${doing}.`);
+    parts.push(DOING[voice](doing));
     if (style.verbosity > 0.7 && occupation) parts.push(`Work as ${/^[AEIOU]/.test(occupation) ? 'an' : 'a'} ${occupation.toLowerCase()}, keeps me busy.`);
   }
   return { text: parts.join(' '), facts: said };

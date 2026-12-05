@@ -1,5 +1,17 @@
 # Project status
 
+## 5 December 2026, round 3: personality and dialogue
+
+| Feature | Status |
+|---|---|
+| Personality-weighted rewards (social, work, novelty) | Experimental. Implemented and tested, but **no measured personality effect in 3 rounds**. Diagnosis: exploration (AI_RESEARCH.md, round 3) |
+| Work and chatting as commitments in the plan layer (both simulators) | Implemented and verified (tests) |
+| Reward revision 8 (work and company worth doing), found by a controlled diagnostic | Implemented. Shipped actor retrained; memory benefit re-verified (−70% wasted trips when unmasked) |
+| Dialogue registers, mood, interest small talk | Implemented and verified: 22 distinct greetings from 30 residents, up from 10 |
+| Behaviour-cloning warm start so PPO can discover work and company | Not started. Proposed next step |
+
+Tests: 56 Python and 46 JavaScript tests pass, and the build succeeds. The shipped actor loads in the browser.
+
 ## 5 December 2026, round 2: memory, movement and dialogue
 
 | Feature | Status |

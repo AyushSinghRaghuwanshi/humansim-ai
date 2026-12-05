@@ -36,3 +36,62 @@ Reward revision 5 changes three things and nothing else:
 
 H1–H4 are unchanged. The revised policies are evaluated on fresh held-out seeds 9101–9112, which
 were not used in the first round. Both rounds are reported.
+
+## Round 3: personality-conditioned rewards (written before training)
+
+Reward revision 6 adds an option to weight each resident's rewards by their own personality:
+- social contact by extraversion (×0.4 to ×2.0);
+- work progress by conscientiousness (×0.3 to ×1.7);
+- a first visit of the day to a place by openness (up to 0.25).
+
+The policy and its observations are unchanged.
+
+- **H5 (RQ5, diversity).** Compared with the shipped round-2 policy, the personality-reward
+  policy shows stronger rank correlations, within an episode, between:
+  - extraversion and the share of Socialise decisions;
+  - conscientiousness and the share of Work decisions;
+  - openness and the number of new places visited.
+
+  It also shows higher pairwise Jensen-Shannon divergence between residents' action
+  distributions.
+- **H6 (no collapse).** Wellbeing does not fall apart. Mean end-of-day hunger stays below the
+  hand-written rules' level.
+
+Evaluation uses fresh held-out seeds 9201–9212 on both layouts. The unit of analysis is the
+episode, and tests use a paired bootstrap and a sign-flip permutation test.
+
+### Round 3 result and revision (documented deviation)
+
+On seeds 9201–9212, H5 was **not supported**. Personality-weighted rewards did not raise any
+pre-registered trait-to-behaviour correlation, and they lowered the divergence between
+residents.
+
+An exploratory outcome measure, added afterwards and labelled as such, showed why. Both PPO
+versions completed no work and gained no company at all, while the rules completed 0.84 of a
+shift and socialised for about 58 minutes. Personality weights cannot scale a behaviour that
+never happens.
+
+The likely cause is execution, not reward. Meals and rest are commitments in the plan layer.
+Work and socialising were not, so a stochastic policy sampling every 4 minutes almost never
+stayed at work long enough to finish.
+
+Revision 7 makes both commitments. A resident at work during their shift stays until the job
+is done unless hunger, fatigue or health becomes urgent, and a chat lasts up to 30 minutes.
+Both reward settings (shared and personality) are retrained with 3 seeds each and evaluated on
+fresh seeds 9301–9312, with H5 and H6 unchanged.
+
+### Round 3b result and revision 8 (second documented deviation)
+
+On seeds 9301–9312, revision 7 changed nothing: PPO still completed no work and gained no
+company. A diagnostic found the trained policy gave Work only a 0.15% probability during shift
+hours, so it was actively avoiding work, not failing to stay. A controlled check with the rules
+confirmed the cause. Under revisions 5–7, the rules scored higher if they never worked (+5.3
+return) or never socialised (+4.3). PPO was optimising the reward correctly, and the reward
+said that work and company were not worth their cost in hunger and rest.
+
+Revision 8 scales work progress ×10 and company gained ×8, in both modes, keeping the
+personality weights. With the same rules check, working is now worth +2.7 (shared rewards) or
++3.0 (personality rewards), and socialising +0.2 or +2.3. Revision 7's commitments stay.
+
+Both settings are retrained (3 seeds each) and evaluated on fresh seeds 9401–9412. H5 and H6
+are unchanged. This exceeds the initial two-hour CPU training budget by about 20 CPU-minutes.

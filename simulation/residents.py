@@ -44,9 +44,23 @@ FEATURES = (
 )
 DECISION_SECONDS = 4
 SCHEMA_VERSION = 2
-REWARD_REVISION = 5
+REWARD_REVISION = 8
+# Revision 8: with the old weights, a day's work or company was worth less than the hunger and
+# rest time it cost, so the rules scored higher by never working (+5.3) or never socialising (+4.3),
+# and PPO learned to do neither. These scales make both worth doing for an average resident.
+WORK_VALUE = 10.0
+SOCIAL_VALUE = 8.0
 MEAL_PRICE = 0.05  # revision 5: eating is no longer free
 LOST_TIME = 0.1  # revision 5: a wasted trip costs time
+NOVELTY = 0.25  # revision 6, personal rewards only: a place not visited today, scaled by openness
+
+
+def priorities(traits) -> dict[str, float]:
+    """How much one resident values company, work and new places (revision 6).
+
+    Personality is observed by the policy anyway. Weighting the rewards by it is what makes a shared
+    policy treat an outgoing designer differently from a reserved accountant."""
+    return {"social": 0.4 + 1.6 * traits[2], "work": 0.3 + 1.4 * traits[1], "novelty": traits[0]}
 # Memories of a shut café fade faster than memories of danger: shops reopen.
 MEMORY_DAYS = {"closed": 1 / 3, "closure report": 1 / 3}
 KNOWN = 0.3
@@ -153,6 +167,7 @@ class Resident:
     wasted_trips: int = 0
     informs: int = 0
     useful_informs: int = 0
+    novel_places: int = 0
     route: deque[int] = field(default_factory=deque)
     memories: list[Memory] = field(default_factory=list)
     relationships: dict[int, Relationship] = field(default_factory=dict)
@@ -186,8 +201,9 @@ class Observation:
 
 class ResidentSimulation:
     def __init__(self, layout: CityLayout, nav: NavGraph, count: int, seed: int, start_minute=360.0,
-                 closures: bool = True):
+                 closures: bool = True, personal_rewards: bool = False):
         self.closures = closures
+        self.personal_rewards = personal_rewards
         self.closed: dict[int, float] = {}
         self.closure_due = start_minute
         self.nodes = {node.id: node for node in layout.nav_nodes}
@@ -478,6 +494,16 @@ class ResidentSimulation:
                 return
             if not r.reached and self.minute - r.activity_since < 24:
                 return
+            # Revision 7: work and company are commitments too. Once at work in their shift, a
+            # resident stays until the job is done unless they get very hungry or tired. A chat
+            # lasts a while. The policy picks the activity; this layer carries it out.
+            urgent = r.hunger > 0.7 or r.fatigue > 0.8 or r.health < 0.5
+            if (r.action == Action.WORK and r.reached and not urgent and r.work_done < 1
+                    and r.shift <= self.hour < r.shift + 8):
+                return
+            if (r.action == Action.SOCIALISE and r.reached and not urgent and r.loneliness > 0.05
+                    and self.minute - r.activity_since < 30):
+                return
         target = self.target(r, action, s)
         if target is None or (target == r.goal and action == r.action):
             return
@@ -525,6 +551,14 @@ class ResidentSimulation:
                 if r.action in EATING:
                     r.meals += 1
                     r.reward -= MEAL_PRICE
+                # Only places they chose to go, and only the first visit in a day, so pacing between
+                # two spots earns nothing.
+                new_today = not any(m.kind == "visited" and m.who == r.goal and self.minute - m.at < 1440
+                                    for m in r.memories)
+                if new_today and r.goal != r.home and r.action in (Action.EXPLORE, Action.SHOP, Action.SOCIALISE, *EATING):
+                    r.novel_places += 1
+                    if self.personal_rewards:
+                        r.reward += NOVELTY * priorities(r.traits)["novelty"]
                 self.remember(r, "visited", r.goal, r, 0.26)
         if not r.unavailable:
             self.notice_closures(r)
@@ -548,7 +582,7 @@ class ResidentSimulation:
         if active == Action.WORK and r.shift <= self.hour < r.shift + 8:
             progress = min(1 - r.work_done, minutes / 130)
             r.work_done += progress
-            r.reward += progress * (0.65 + r.traits[1] * 0.4)
+            r.reward += progress * WORK_VALUE * (priorities(r.traits)["work"] if self.personal_rewards else 1.0)
 
         threat = next((event for event in self.events if distance(r, event) < 17 and (
             distance(r, event) <= 9 or self.area.can_see(r, event))), None)
@@ -603,7 +637,7 @@ class ResidentSimulation:
                 for participant in (r, other):
                     gain = min(participant.loneliness, minutes * 0.026)
                     participant.loneliness -= gain
-                    participant.reward += gain * 1.05
+                    participant.reward += gain * SOCIAL_VALUE * (priorities(participant.traits)["social"] if self.personal_rewards else 1.0)
                     participant.social += gain
             for source, target in ((r, other), (other, r)):
                 self.meet(source, target, min(0.08, minutes * 0.009))
@@ -635,5 +669,5 @@ class ResidentSimulation:
 
     def metrics(self) -> list[dict[str, float]]:
         fields = ("health", "hunger", "energy", "fatigue", "loneliness", "goals", "assists", "social", "metres", "reward",
-                  "meals", "wasted_trips", "informs", "useful_informs")
+                  "meals", "wasted_trips", "informs", "useful_informs", "novel_places")
         return [{**{field: getattr(r, field) for field in fields}, "workDone": r.work_done} for r in self.residents]
