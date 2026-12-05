@@ -345,3 +345,146 @@ Evaluation uses held-out seeds 9601–9612; raw data is in `experiments/v4_diver
 (`residents-ppo.json`), chosen because residents now work, socialise and differ by
 personality. The round 3 memory actor ships alongside as `residents-ppo-memory.json`, which
 keeps the memory result reproducible. See D-025.
+
+## Round 5: day plans and an LLM planner (5 December 2026)
+
+**Setup.** Residents get a day plan: ordered slots of work, eat, socialise, shop, explore, rest
+or home, optionally naming a person to meet. Plans come from two planners:
+- a seeded procedural planner, which is identical in Python and the browser (a shared fixture
+  test checks this);
+- Qwen 2.5 1.5B running locally through Ollama.
+
+The policy sees the current slot as 9 extra inputs (schema 3). Reward revision 9 adds a small
+bonus for doing what the plan says and for meeting the named person. LLM output is untrusted:
+a validator keeps only known activities, people the resident knows, ordered times and plans
+that book at least half the day's work. Anything else falls back to the procedural plan.
+Design: D-028. Hypotheses H10–H12 were written before evaluation.
+
+**The LLM planner** (96 requests, one per resident across 8 held-out episodes; cached in
+`experiments/llm_plans.json`):
+
+| Valid JSON | Usable plans | Slots kept | Invented people per plan | Work booked (share of the day's work) | Median latency (RTX 2050) |
+|---|---|---|---|---|---|
+| 89.6% | 86.5% | 92.5% | 0.07 | 81% | 10.5 s |
+
+The first pass reported 62.5% valid JSON. Every failure was a reply cut off by my own
+600-token limit, not malformed output from the model. The 36 affected plans were regenerated
+with a 1,500-token cap; the note is kept in the cache file. LLM plans rarely invite anyone
+(0.15 planned meetups per resident against 1.2 for procedural plans), so meetups under LLM
+plans are not informative.
+
+**Results** (seeds 9501–9508, training layout; paired sign-flip tests have a floor of
+p ≈ 0.008 with 8 episodes):
+
+| Controller, procedural plans | Plan adherence | Planned meetups achieved | Hunger | Work completed | Company gained |
+|---|---|---|---|---|---|
+| Rules, plan-aware | 0.65 | 0.08 | 0.29 | 0.92 | 0.47 |
+| Rules, ignoring the plan | 0.26 | 0 | 0.35 | 0.97 | 0.57 |
+| SB3 PPO v5 | 0.30 | 0 | 0.10 | 0.91 | 0 |
+| SB3 PPO v5, plan inputs masked | 0.14 | 0 | 0.04 | 0.09 | 0 |
+| PPO v4 (no plans in training) | 0.25 | 0.02 | 0.09 | 0.995 | 0.29 |
+| Conservative PPO (round 6 MAPPO actor) | **0.65** | **0.09** | 0.29 | 0.91 | 0.34 |
+| Conservative PPO, plan inputs masked | 0.16 | 0 | 0.04 | 0.03 | 0 |
+
+- **H10 supported.** With procedural plans, v5 follows its plan more with the plan visible
+  (+0.16, 95% CI [+0.15, +0.17], p = 0.007).
+- **H11 supported.** The same holds for LLM plans, which the policy never saw in training:
+  +0.21 [+0.19, +0.23], p = 0.007. Under LLM plans v5 adheres even more (0.40) than under
+  procedural ones, because LLM plans have fewer, longer slots.
+- **H12 supported as registered, with a cost.** Hunger is +0.010 [+0.004, +0.017] against v4,
+  inside the 0.05 margin. But v5 stopped socialising entirely (company −0.29) and completed a
+  little less work (−0.08).
+
+**What went wrong with SB3 v5.** Imitation taught the plan-aware rules (95.5% agreement). The
+SB3 fine-tune then traded plan-following and company for lower hunger, which the reward
+values more. Plan adherence fell from 0.65 to 0.30. The conservative from-scratch PPO of
+round 6 starts from the same imitation actor (learning rate 1e-4, critic-only first update)
+and keeps the behaviour:
+- adherence 0.65 under procedural plans and 0.56 under LLM plans, against 0.16 and 0.18 when
+  its plan inputs are masked (exploratory, p ≈ 0.008);
+- it is the shipped actor.
+
+Masking also shows the plan inputs carry the work routine: without them, work drops to 0.03.
+
+**Honest limits.**
+- 8 episodes and one layout.
+- Adherence counts heading to the planned activity as following it.
+- Meetups stay rare for every controller (at most 0.09 of 1.2 planned per resident-day).
+- The plan bonus is part of the reward, so adherence is partly what is being optimised. The
+  masked controls show the policy reads the plan; they don't show plans make days "better".
+
+## Round 6: MAPPO vs IPPO (5 December 2026), a negative result
+
+**Setup** (`training/mappo.py`, a from-scratch PyTorch PPO; D-029). MAPPO and IPPO differ only
+in the critic:
+- MAPPO's critic sees the resident, the town's mean observation and the planned partner's
+  observation;
+- IPPO's critic sees only the resident.
+
+Both start from the round 5 imitation actor and use team weight 0.5, personality rewards,
+procedural plans, 262,144 decisions and seeds 7, 21 and 43. Evaluation uses seeds 9701–9712 on
+both layouts (`experiments/v6_mappo_evaluation.json`).
+
+| Layout | Meetups (MAPPO / IPPO) | MAPPO − IPPO | p | Hunger (MAPPO / IPPO) |
+|---|---|---|---|---|
+| Training | 0.120 / 0.093 | +0.028 [−0.019, +0.079] | 0.42 | 0.283 / 0.285 |
+| Unseen (seed 42) | 0.062 / 0.065 | −0.002 [−0.028, +0.021] | 1.0 | 0.293 / 0.291 |
+
+- **H13 not supported.** A centralised critic gave no measurable coordination benefit.
+- **H14 supported.** Hunger was no worse.
+
+Both fine-tunes stayed close to the imitation start (meetups 0.125, adherence 0.65). With
+this budget and a conservative learning rate, the critic had little room to matter; the
+planned-partner signal may need a much longer run. Both still improved team return over the
+imitation start (−4.9 and −4.3 against −6.8 on the training layout), mainly by lowering
+hunger.
+
+## Traffic signals: a learned controller vs a timer and max-pressure (5 December 2026)
+
+This study is exploratory: the comparison was not pre-registered. Every junction runs one
+controller, which only decides when to end a green; the safety timings are enforced around it
+(D-026). The PPO controller is trained in `environments/junction.py`, a single-junction
+queueing model calibrated to the game (D-027), then run unchanged in the game's own traffic
+code, headless (`evaluation/benchmark_signals.mjs`).
+
+**Training history.**
+1. The first PPO learned never to switch: it held every green to the 60 s maximum. Cause: the
+   environment skipped the seconds without a decision, so a "switch" step bundled ten seconds
+   of waiting under one discount. The fix was fixed one-second steps.
+2. After the fix, PPO roughly tied the fixed timer, still far behind max-pressure (+1,443
+   person-seconds per episode, p < 0.001). This is the same exploration problem the
+   residents had.
+3. Behaviour-cloning max-pressure (200,000 decisions, 100% agreement), then 1M PPO steps per
+   seed (seeds 7, 21, 43).
+
+**Queueing model** (60 held-out episodes of 10 minutes, with randomised demand, splits,
+platoons and pedestrians; `experiments/signals_evaluation.json`):
+
+| Controller | Person-seconds waiting per episode | Car wait per car | Pedestrian wait |
+|---|---|---|---|
+| Fixed 20 s timer | 3,409 | 41.8 s | 9.6 s |
+| Max-pressure | 1,838 | 19.7 s | 6.2 s |
+| Imitation only | 1,838 | 19.7 s | 6.2 s |
+| PPO (imitation + 1M steps, mean of 3 seeds) | 1,829 | 19.6 s | 6.1 s |
+
+- PPO vs the timer: −1,580 person-seconds [−2,148, −1,085], p < 0.001, a 46% cut.
+- PPO vs max-pressure: −8.8 [−22.1, +1.1], p = 0.21, no significant difference.
+
+One seed moved off the heuristic (seed 21, 1,811); the other two stayed on it.
+
+**In the real game traffic** (10 seeds × 10 minutes per setting; cars only, because
+pedestrians belong to the resident simulation; `experiments/signals_game.json`):
+
+| Cars | Fixed timer | Max-pressure | Learned (shipped, seed 7) |
+|---|---|---|---|
+| 22 | 6.25 s delay per junction, 74 cars/min | 2.46 s, 94 cars/min | 2.46 s, 94 cars/min |
+| 40 | 6.83 s, 129 cars/min | 3.17 s, 159 cars/min | 3.17 s, 159 cars/min |
+| 60 | 7.78 s, 180 cars/min | 4.35 s, 217 cars/min | 4.35 s, 217 cars/min |
+
+No car entered a junction on red under any controller. The shipped network makes the same
+decisions as max-pressure in the game, so the transfer is lossless, but it adds nothing over
+the heuristic. In short, the learned controller matches a strong hand-designed baseline and
+halves delay against the timer. Beating max-pressure would need either:
+- information it lacks, such as upstream platoons or neighbouring junctions (coordinated
+  multi-junction control);
+- or an objective it doesn't optimise, such as fairness across axes or emissions.

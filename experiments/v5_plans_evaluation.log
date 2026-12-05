@@ -1,0 +1,81 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "C:\Users\ayush\AppData\Local\Programs\Python\Python312\Lib\multiprocessing\spawn.py", line 122, in spawn_main
+    exitcode = _main(fd, parent_sentinel)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ayush\AppData\Local\Programs\Python\Python312\Lib\multiprocessing\spawn.py", line 131, in _main
+    prepare(preparation_data)
+  File "C:\Users\ayush\AppData\Local\Programs\Python\Python312\Lib\multiprocessing\spawn.py", line 244, in prepare
+    _fixup_main_from_name(data['init_main_from_name'])
+  File "C:\Users\ayush\AppData\Local\Programs\Python\Python312\Lib\multiprocessing\spawn.py", line 268, in _fixup_main_from_name
+    main_content = runpy.run_module(mod_name,
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 226, in run_module
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\ayush\humansim-ai\evaluation\evaluate_plans.py", line 22, in <module>
+    from evaluation.evaluate_v2 import paired
+  File "C:\Users\ayush\humansim-ai\evaluation\evaluate_v2.py", line 24, in <module>
+    from training.train_residents import GROUPS
+  File "C:\Users\ayush\humansim-ai\training\train_residents.py", line 12, in <module>
+    import torch
+  File "C:\Users\ayush\humansim-ai\.venv\Lib\site-packages\torch\__init__.py", line 319, in <module>
+    _load_dll_libraries()
+  File "C:\Users\ayush\humansim-ai\.venv\Lib\site-packages\torch\__init__.py", line 302, in _load_dll_libraries
+    raise err
+OSError: [WinError 6] The handle is invalid. Error loading "C:\Users\ayush\humansim-ai\.venv\Lib\site-packages\torch\lib\c10.dll" or one of its dependencies.
+
+== plans: none
+  rules (plan-aware)           plan_adherence=0.000 meetups=0.000 meetups_planned=0.000 hunger=0.345 fatigue=0.101 work_completed=0.971 social=0.639
+  rules (ignore plan)          plan_adherence=0.000 meetups=0.000 meetups_planned=0.000 hunger=0.345 fatigue=0.101 work_completed=0.971 social=0.639
+  PPO v5 (plans)               plan_adherence=0.000 meetups=0.000 meetups_planned=0.000 hunger=0.096 fatigue=0.108 work_completed=0.980 social=0.000
+  PPO v5, plan masked          plan_adherence=0.000 meetups=0.000 meetups_planned=0.000 hunger=0.036 fatigue=0.087 work_completed=0.085 social=0.000
+  PPO v4 (no plan training)    plan_adherence=0.000 meetups=0.000 meetups_planned=0.000 hunger=0.089 fatigue=0.082 work_completed=0.995 social=0.332
+  MAPPO actor (exploratory)    plan_adherence=0.000 meetups=0.000 meetups_planned=0.000 hunger=0.295 fatigue=0.115 work_completed=0.979 social=0.327
+  MAPPO actor, plan masked     plan_adherence=0.000 meetups=0.000 meetups_planned=0.000 hunger=0.044 fatigue=0.164 work_completed=0.028 social=0.000
+
+== plans: procedural
+  rules (plan-aware)           plan_adherence=0.653 meetups=0.083 meetups_planned=1.219 hunger=0.289 fatigue=0.123 work_completed=0.923 social=0.474
+  rules (ignore plan)          plan_adherence=0.264 meetups=0.000 meetups_planned=1.219 hunger=0.352 fatigue=0.100 work_completed=0.971 social=0.567
+  PPO v5 (plans)               plan_adherence=0.297 meetups=0.000 meetups_planned=1.219 hunger=0.101 fatigue=0.096 work_completed=0.913 social=0.000
+  PPO v5, plan masked          plan_adherence=0.136 meetups=0.000 meetups_planned=1.219 hunger=0.036 fatigue=0.087 work_completed=0.085 social=0.000
+  PPO v4 (no plan training)    plan_adherence=0.245 meetups=0.024 meetups_planned=1.219 hunger=0.091 fatigue=0.086 work_completed=0.995 social=0.291
+  MAPPO actor (exploratory)    plan_adherence=0.649 meetups=0.090 meetups_planned=1.219 hunger=0.286 fatigue=0.149 work_completed=0.911 social=0.335
+  MAPPO actor, plan masked     plan_adherence=0.158 meetups=0.000 meetups_planned=1.219 hunger=0.044 fatigue=0.162 work_completed=0.028 social=0.001
+
+== plans: llm
+  rules (plan-aware)           plan_adherence=0.501 meetups=0.000 meetups_planned=0.146 hunger=0.350 fatigue=0.107 work_completed=0.748 social=0.382
+  rules (ignore plan)          plan_adherence=0.288 meetups=0.000 meetups_planned=0.146 hunger=0.336 fatigue=0.102 work_completed=0.971 social=0.624
+  PPO v5 (plans)               plan_adherence=0.396 meetups=0.000 meetups_planned=0.146 hunger=0.095 fatigue=0.093 work_completed=0.946 social=0.000
+  PPO v5, plan masked          plan_adherence=0.186 meetups=0.000 meetups_planned=0.146 hunger=0.036 fatigue=0.087 work_completed=0.085 social=0.000
+  PPO v4 (no plan training)    plan_adherence=0.295 meetups=0.000 meetups_planned=0.146 hunger=0.092 fatigue=0.088 work_completed=0.995 social=0.321
+  MAPPO actor (exploratory)    plan_adherence=0.557 meetups=0.007 meetups_planned=0.146 hunger=0.283 fatigue=0.136 work_completed=0.874 social=0.177
+  MAPPO actor, plan masked     plan_adherence=0.183 meetups=0.000 meetups_planned=0.146 hunger=0.044 fatigue=0.164 work_completed=0.028 social=0.000
+H10 v5 vs plan masked (procedural plans)
+   plan_adherence   diff +0.161 CI [+0.151, +0.169] p=0.0068 dz=11.27
+   meetups          diff +0.000 CI [+0.000, +0.000] p=1.0000 dz=0.00
+H11 v5 vs plan masked (LLM plans)
+   plan_adherence   diff +0.211 CI [+0.191, +0.233] p=0.0073 dz=6.37
+   meetups          diff +0.000 CI [+0.000, +0.000] p=1.0000 dz=0.00
+H12 v5 (procedural plans) vs v4 (procedural plans)
+   hunger           diff +0.010 CI [+0.004, +0.017] p=0.0334 dz=0.97
+   fatigue          diff +0.010 CI [-0.005, +0.023] p=0.2130 dz=0.47
+   work_completed   diff -0.082 CI [-0.122, -0.046] p=0.0174 dz=-1.38
+   social           diff -0.291 CI [-0.310, -0.268] p=0.0090 dz=-9.21
+v5 vs plan-aware rules (procedural)
+   plan_adherence   diff -0.356 CI [-0.364, -0.347] p=0.0069 dz=-26.44
+   hunger           diff -0.188 CI [-0.213, -0.161] p=0.0076 dz=-4.68
+   meetups          diff -0.083 CI [-0.208, +0.000] p=0.5027 dz=-0.47
+exploratory: MAPPO actor vs plan masked (procedural)
+   plan_adherence   diff +0.491 CI [+0.479, +0.504] p=0.0075 dz=25.02
+   meetups          diff +0.090 CI [+0.035, +0.153] p=0.0630 dz=0.96
+   hunger           diff +0.243 CI [+0.231, +0.255] p=0.0076 dz=13.03
+exploratory: MAPPO actor vs plan masked (LLM plans)
+   plan_adherence   diff +0.374 CI [+0.343, +0.404] p=0.0083 dz=7.80
+   meetups          diff +0.007 CI [+0.000, +0.021] p=1.0000 dz=0.35
+   hunger           diff +0.239 CI [+0.231, +0.247] p=0.0096 dz=18.64
+v5 LLM plans vs v5 procedural plans
+   plan_adherence   diff +0.099 CI [+0.078, +0.126] p=0.0065 dz=2.68
+   meetups          diff +0.000 CI [+0.000, +0.000] p=1.0000 dz=0.00
+   hunger           diff -0.006 CI [-0.014, +0.002] p=0.2075 dz=-0.51
+LLM {"requests": 96, "valid_json": 0.8958333333333334, "usable_plans": 0.8645833333333334, "slots_kept": 0.9252232142857143, "invented_people_per_plan": 0.07291666666666667, "bad_activity_per_plan": 0.5625, "mean_shift_coverage": 0.8103472963984016, "median_seconds": 10.5, "usable_in_evaluation": 0.8645833333333333}
