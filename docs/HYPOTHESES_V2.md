@@ -95,3 +95,19 @@ personality weights. With the same rules check, working is now worth +2.7 (share
 
 Both settings are retrained (3 seeds each) and evaluated on fresh seeds 9401–9412. H5 and H6
 are unchanged. This exceeds the initial two-hour CPU training budget by about 20 CPU-minutes.
+
+## Round 4: imitation warm start (written before training)
+
+Each run first behaviour-clones 131,072 rule decisions, then trains 262,144 PPO samples with
+reward revision 8. Shared and personality rewards each get seeds 7, 21 and 43. Evaluation uses
+fresh seeds 9601–9612 on both layouts.
+
+- **H7 (exploration).** Warm-started PPO completes work and gains company. Mean work completed
+  is at least 0.5 of a shift per resident-day (the rules manage about 0.95).
+- **H8 (personality).** With warm starts, personality rewards give higher outcome correlations
+  than shared rewards, for extraversion with company gained and for conscientiousness with
+  work completed.
+- **H9 (PPO adds value).** PPO fine-tuning beats imitation alone on hunger, while keeping work
+  and company above zero.
+
+The memory benefit is checked again on the shipped actor.

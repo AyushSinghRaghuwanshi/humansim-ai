@@ -304,3 +304,44 @@ residents *less* varied, not more.
 **Compute.** Rounds 2 and 3 used 27 PPO runs of 262,144 samples each, about 2 h 20 min of CPU in
 total. Training ran in parallel, so wall time was about 25 minutes. That exceeds the brief's
 initial two-hour budget by about 20 CPU-minutes, and it is recorded here.
+
+## Round 4: imitation warm start (5 December 2026)
+
+Each run behaviour-clones 131,072 rule decisions (93.7% top-1 agreement), then trains 262,144 PPO
+samples under reward revision 8. Shared and personality rewards each use seeds 7, 21 and 43.
+Evaluation uses held-out seeds 9601–9612; raw data is in `experiments/v4_diversity.json`.
+
+| Per resident per day (training layout) | Rules | Imitation only | PPO, shared rewards | PPO, personality rewards |
+|---|---:|---:|---:|---:|
+| Work completed (share of shift) | 0.98 | 0.96 | 0.98 | 0.99 |
+| Minutes socialising | 95 | 92 | 0.4 | 46 |
+| End-of-day hunger | 0.33 | 0.34 | 0.08 | 0.08 |
+| New places visited | 6.6 | 6.7 | 3.2 | 4.7 |
+
+- **H7 supported.** Warm-started PPO completes about 0.97–0.99 of a shift, against zero for
+  every cold-started run in round 3. Exploration was the barrier.
+- **H9 supported.** PPO improves on imitation: end-of-day hunger falls from 0.34 to 0.08 with
+  work unchanged. It trades away about half the rules' socialising.
+- **H8 partly supported.** Personality rewards minus shared rewards, as a paired difference in
+  the trait–outcome rank correlation:
+  - extraversion with company gained: +0.10 [+0.05, +0.16], p = 0.006 on the training layout;
+    +0.06 [+0.00, +0.11], p = 0.07 on the unseen layout;
+  - conscientiousness with work completed: +0.06 [+0.02, +0.11], p = 0.02 on the training
+    layout; not significant on the unseen layout.
+
+  The absolute correlations are small (ρ ≈ 0.1): personality nudges behaviour rather than
+  defining it.
+- **Shared rewards drop company.** With shared rewards PPO stops socialising (0.4 min a day),
+  because company is worth little to an average resident. With personality rewards, outgoing
+  residents value it, and the town keeps about 46 min a day.
+- **Trade-off: memory use is lost.** For the warm-started personality actors, masking memory no
+  longer changes wasted trips: 0.27 with memory against 0.25 masked, p = 0.69
+  (`experiments/v4_memory_check.json`). The round 3 actor's −70% is not reproduced. The likely
+  cause is that the imitated rules only use memory to choose another café once hunger is
+  high, while PPO learned to eat earlier and never met those states in the demonstrations.
+  Next step: a mixed objective, or demonstrations that cover low-hunger meals.
+
+**Shipped.** The default game actor is the warm-started personality model, seed 7
+(`residents-ppo.json`), chosen because residents now work, socialise and differ by
+personality. The round 3 memory actor ships alongside as `residents-ppo-memory.json`, which
+keeps the memory result reproducible. See D-025.
