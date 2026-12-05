@@ -160,6 +160,8 @@ runtimes use the same city layout and observation contract. [Architecture](docs/
 
 ## Documentation
 
+- [Round 8 screenshots](docs/ROUND8_SCREENSHOTS.md): residents' minds, lost property, the new model option, and the distinct building designs, captured from the running game.
+
 * [Project status and desktop acceptance](PROJECT_STATUS.md)
 * [AI research status](AI_RESEARCH.md)
 * [Architecture & feasibility](docs/ARCHITECTURE.md)
