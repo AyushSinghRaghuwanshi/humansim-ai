@@ -1,18 +1,25 @@
 // Graphics presets and how many NPCs to spawn. Saved in localStorage. You can override
-// them in the URL for benchmarking, e.g. ?quality=low&npcs=10&cars=20
+// them in the URL for benchmarking, e.g. ?quality=low&npcs=10&traffic=high (or &cars=20)
 
 import { CAMERA_DEFAULTS } from './camera/thirdPersonCamera.js';
+import { resolveTraffic } from './traffic/density.js';
 
+// vehicleDetail / buildingDetail: 0 = simple, 1 = normal, 2 = full (bevels, interiors,
+// balconies, window frames...). reflections: 'low' | 'medium' | 'high' (car paint and glass
+// materials, and how often the sky reflection is rebuilt). animationHz: how often vehicles
+// further than ~45 m from the camera get their wheels, lamps and matrices refreshed.
 export const QUALITY_PRESETS = {
-  low: { name: 'low', pixelRatioCap: 0.85, antialias: false, shadows: false, shadowMapSize: 512, fogFar: 170, anisotropy: 1, streetLights: 4 },
-  medium: { name: 'medium', pixelRatioCap: 1.0, antialias: true, shadows: true, shadowMapSize: 1024, fogFar: 240, anisotropy: 4, streetLights: 8 },
-  high: { name: 'high', pixelRatioCap: 1.5, antialias: true, shadows: true, shadowMapSize: 2048, fogFar: 320, anisotropy: 8, streetLights: 12 },
+  low: { name: 'low', pixelRatioCap: 0.85, antialias: false, shadows: false, shadowMapSize: 512, fogFar: 170, anisotropy: 1, streetLights: 4,
+    vehicleDetail: 0, buildingDetail: 0, reflections: 'low', animationHz: 15 },
+  medium: { name: 'medium', pixelRatioCap: 1.0, antialias: true, shadows: true, shadowMapSize: 1024, fogFar: 240, anisotropy: 4, streetLights: 8,
+    vehicleDetail: 1, buildingDetail: 1, reflections: 'medium', animationHz: 30 },
+  high: { name: 'high', pixelRatioCap: 1.5, antialias: true, shadows: true, shadowMapSize: 2048, fogFar: 320, anisotropy: 8, streetLights: 12,
+    vehicleDetail: 2, buildingDetail: 2, reflections: 'high', animationHz: 60 },
 };
 
 // v2: the town got bigger and busier, so older saved counts are ignored.
 const STORAGE_KEY = 'humansim.settings.v2';
 const DEFAULT_PEOPLE = 70;
-const DEFAULT_CARS = 22;
 const CONTROLLERS = ['learned', 'rules', 'compare', 'legacy'];
 const SIGNAL_POLICIES = ['fixed', 'actuated', 'learned'];
 // Shipped resident actors (frontend/public/models). See AI_RESEARCH.md for how each was trained.
@@ -42,12 +49,12 @@ export function loadSettings() {
   const params = new URLSearchParams(location.search);
   const qualityName = params.get('quality') ?? stored.quality ?? 'medium';
   const npcCount = Number(params.get('npcs') ?? stored.npcCount ?? DEFAULT_PEOPLE);
-  const carCount = Number(params.get('cars') ?? stored.carCount ?? DEFAULT_CARS);
+  const traffic = resolveTraffic(params, stored);
   const signalPolicy = params.get('signals') ?? stored.signalPolicy;
   const residentModel = params.get('model') ?? stored.residentModel;
   const dispatchStrategy = params.get('dispatch') ?? stored.dispatchStrategy;
   return {
-    carCount: Math.round(settingNumber(carCount, 0, 60, DEFAULT_CARS)),
+    ...traffic, // trafficDensity, carCount (moving vehicles), parkedCount
     quality: Object.hasOwn(QUALITY_PRESETS, qualityName) ? QUALITY_PRESETS[qualityName] : QUALITY_PRESETS.medium,
     sensitivityX: settingNumber(stored.sensitivityX, 0.2, 3, CAMERA_DEFAULTS.sensitivityX),
     sensitivityY: settingNumber(stored.sensitivityY, 0.2, 3, CAMERA_DEFAULTS.sensitivityY),
@@ -69,7 +76,8 @@ export function loadSettings() {
 
 export function saveSettings(settings) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...settings, quality: settings.quality.name }));
+    const { carCount, parkedCount, ...saved } = settings; // the density preset decides these
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...saved, quality: settings.quality.name }));
   } catch {
     // Keep the in-session settings usable when storage is disabled.
   }

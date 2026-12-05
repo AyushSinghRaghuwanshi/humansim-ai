@@ -8,7 +8,7 @@ export class PauseMenu {
     this.form = this.dialog.querySelector('form');
     const live = ['sensitivityX', 'sensitivityY', 'cameraDistance', 'audioVolume', 'invertY', 'showFps', 'residentController', 'signalPolicy', 'decisionSeconds',
       'residentModel', 'dispatchStrategy', 'townEvents'];
-    for (const key of [...live, 'quality', 'npcCount']) {
+    for (const key of [...live, 'quality', 'npcCount', 'trafficDensity']) {
       const input = this.form.elements[key];
       if (input.type === 'checkbox') input.checked = settings[key];
       else input.value = key === 'quality' ? settings.quality.name : settings[key];
@@ -42,6 +42,7 @@ export class PauseMenu {
       event.preventDefault();
       settings.quality = QUALITY_PRESETS[this.form.elements.quality.value];
       settings.npcCount = this.form.elements.npcCount.valueAsNumber;
+      settings.trafficDensity = this.form.elements.trafficDensity.value;
       reload();
     });
     this.resumeButton.addEventListener('click', () => {

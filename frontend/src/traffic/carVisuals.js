@@ -1,117 +1,269 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildVehicleModel, buildWheel, buildDoor, buildDoorGlass, paintedMaterial } from './vehicleModels.js';
+import { lightPoolTexture } from '../world/textures.js';
 
-const PAINT = ['#9b2925', '#31706b', '#d7d2bd', '#e2e3dd', '#8d9c84', '#af6e43', '#43546a', '#65566d', '#303740'];
-const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-const rounded = (w, h, d, radius, x, y, z) => new RoundedBoxGeometry(w, h, d, 2, radius).translate(x, y, z);
+// Draws every vehicle with instanced meshes: per type one mesh for the bodywork (paint and
+// trim in one, see paintedMaterial) and one for the glass; shared meshes for all wheels, all
+// lamps (head, tail/brake, indicators, reverse, beacons, taxi signs), the driver's door while
+// it swings open, and the pools of headlight on the road at night. About 2 draw calls per
+// vehicle type plus 6, whatever the number of vehicles.
+//
+// Detail by distance: beyond `cull` metres a vehicle is hidden, beyond 35-80 m (by detail) its wheels are,
+// and beyond 45 m it is refreshed only `animationHz` times a second.
 
-function painted(geometry, value) {
-  const colour = new THREE.Color(value);
-  const data = new Float32Array(geometry.attributes.position.count * 3);
-  for (let i = 0; i < data.length; i += 3) colour.toArray(data, i);
-  geometry.setAttribute('color', new THREE.BufferAttribute(data, 3));
-  return geometry;
-}
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+const NEAR = 45;
+const WHEELS_VISIBLE = [35, 55, 80]; // by vehicle detail
+const POOLS_VISIBLE = 90;
 
-function merge(parts) {
-  return mergeGeometries(parts.map((part) => part.index ? part.toNonIndexed() : part));
-}
+const LAMP = {
+  headOff: new THREE.Color('#c9c8bf').multiplyScalar(0.55),
+  head: new THREE.Color('#fff1c9'),
+  tail: new THREE.Color('#e0200f'),
+  ind: new THREE.Color('#ff9a1a'),
+  rev: new THREE.Color('#f4f4f0'),
+  red: new THREE.Color('#ff1d1d'),
+  blue: new THREE.Color('#2a5bff'),
+  sign: new THREE.Color('#ffe9a8'),
+};
 
-function glass() {
-  const windscreen = box(1.39, 0.54, 0.025, 0, 0, 0).rotateX(-0.57).translate(0, 1.05, 0.65);
-  const rear = box(1.4, 0.48, 0.025, 0, 0, 0).rotateX(0.62).translate(0, 1.06, -0.91);
-  const side = box(0.024, 0.43, 1.45, -0.72, 1.05, -0.14);
-  return merge([windscreen, rear, side]);
+function paintMaterials(reflections) {
+  if (reflections === 'low') {
+    return {
+      paint: paintedMaterial(THREE.MeshStandardMaterial, { roughness: 0.38, metalness: 0.25, envMapIntensity: 0.8 }),
+      glass: new THREE.MeshStandardMaterial({ color: '#2a3a44', transparent: true, opacity: 0.6, roughness: 0.08, metalness: 0.6, depthWrite: false }),
+    };
+  }
+  const high = reflections === 'high';
+  return {
+    paint: paintedMaterial(THREE.MeshPhysicalMaterial, {
+      roughness: high ? 0.24 : 0.3, metalness: 0.3, clearcoat: high ? 0.9 : 0.55, clearcoatRoughness: high ? 0.08 : 0.18,
+      envMapIntensity: high ? 1.25 : 1,
+    }),
+    glass: new THREE.MeshPhysicalMaterial({
+      color: '#33474f', transparent: true, opacity: 0.42, roughness: 0.04, metalness: 0.15,
+      envMapIntensity: high ? 2.2 : 1.6, specularIntensity: 1, depthWrite: false,
+    }),
+  };
 }
 
 export class CarVisuals {
-  constructor(scene, count, castShadow, random) {
-    this.transform = new THREE.Object3D();
-    this.local = new THREE.Object3D();
+  // cars: the Car objects (each has .type and .colour). quality: the graphics preset.
+  constructor(scene, cars, castShadow, quality = {}) {
+    const detail = quality.vehicleDetail ?? 1;
+    this.cull = (quality.fogFar ?? 240) + 15;
+    this.wheelsVisible = WHEELS_VISIBLE[detail] ?? 55;
+    this.refresh = 1 / (quality.animationHz ?? 30);
+    this.time = 0;
     this.meshes = [];
-    const make = (geometry, material, instances = count, shadows = castShadow) => {
-      const mesh = new THREE.InstancedMesh(geometry, material, instances);
+    this.matrix = new THREE.Matrix4();
+    this.local = new THREE.Object3D();
+    this.temp = new THREE.Matrix4();
+    this.colour = new THREE.Color();
+    const { paint, glass } = paintMaterials(quality.reflections ?? 'medium');
+    const add = (mesh, shadows) => {
       mesh.frustumCulled = false;
       mesh.castShadow = shadows;
-      mesh.receiveShadow = true;
+      mesh.receiveShadow = shadows;
       scene.add(mesh);
       this.meshes.push(mesh);
       return mesh;
     };
-    const paint = new THREE.MeshPhysicalMaterial({ roughness: 0.28, metalness: 0.3, clearcoat: 0.65 });
-    const tintedGlass = new THREE.MeshPhysicalMaterial({ color: '#48636f', transparent: true, opacity: 0.37,
-      roughness: 0.16, metalness: 0.2, depthWrite: false });
-    const trim = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52, metalness: 0.18 });
-    this.body = make(merge([
-      rounded(1.8, 0.49, 4.27, 0.15, 0, 0.53, 0),
-      rounded(1.68, 0.17, 1.14, 0.05, 0, 0.78, 1.37),
-      rounded(1.68, 0.13, 0.91, 0.05, 0, 0.77, -1.57),
-      rounded(1.43, 0.08, 1.45, 0.045, 0, 1.32, -0.18),
-    ]), paint);
-    const bumper = (z) => painted(rounded(1.8, 0.16, 0.13, 0.03, 0, 0.39, z), '#3e4245');
-    this.trim = make(merge([
-      bumper(2.12), bumper(-2.12),
-      painted(box(1.0, 0.16, 0.028, 0, 0.55, 2.15), '#1b2024'),
-      painted(box(0.32, 0.13, 0.03, 0, 0.46, -2.18), '#b2a774'),
-      painted(box(0.16, 0.46, 0.38, 0.4, 0.91, -0.38), '#292929'),
-      painted(box(0.16, 0.46, 0.38, -0.4, 0.91, -0.38), '#292929'),
-      painted(box(1.44, 0.15, 0.33, 0, 0.75, 0.56), '#24292a'),
-      painted(box(0.21, 0.10, 0.13, -0.9, 0.96, 0.55), '#303737'),
-      painted(box(0.045, 0.46, 0.08, -0.73, 1.06, -0.25), '#292e31'),
-    ]), trim);
-    this.glass = make(glass(), tintedGlass, count, false);
-    this.door = make(rounded(0.095, 0.55, 1.39, 0.035, 0, 0.64, -0.695), paint);
-    this.doorGlass = make(box(0.025, 0.44, 1.38, -0.13, 1.06, -0.695), tintedGlass, count, false);
-    this.doorTrim = make(merge([
-      painted(box(0.22, 0.11, 0.16, 0.045, 0.98, -0.04), '#333b3e'),
-      painted(box(0.031, 0.035, 0.15, 0.058, 0.81, -1.19), '#a1a4a3'),
-      painted(box(0.037, 0.45, 0.057, -0.125, 1.05, -1.35), '#313a3e'),
-    ]), trim);
-    const wheel = painted(new THREE.CylinderGeometry(0.33, 0.33, 0.235, 20).rotateZ(Math.PI / 2), '#181a1b');
-    const hub = painted(new THREE.CylinderGeometry(0.19, 0.19, 0.25, 16).rotateZ(Math.PI / 2), '#9b9d99');
-    const lug = painted(new THREE.CylinderGeometry(0.074, 0.074, 0.259, 12).rotateZ(Math.PI / 2), '#46484a');
-    this.wheels = make(merge([wheel, hub, lug]), trim, count * 4);
-    const lamps = (z) => merge([-0.61, 0.61].map((x) => box(0.32, 0.13, 0.031, x, 0.61, z)));
-    this.heads = make(lamps(2.12), new THREE.MeshBasicMaterial(), count, false);
-    this.tails = make(lamps(-2.13), new THREE.MeshBasicMaterial(), count, false);
-    this.colours = [new THREE.Color(), new THREE.Color()];
-    for (let i = 0; i < count; i++) {
-      const colour = new THREE.Color(PAINT[Math.floor(random() * PAINT.length)]);
-      this.body.setColorAt(i, colour);
-      this.door.setColorAt(i, colour);
+
+    this.models = new Map();
+    this.types = new Map(); // type -> {model, body, glass, count}
+    for (const car of cars) {
+      if (!this.types.has(car.type)) this.types.set(car.type, { count: 0 });
+      this.types.get(car.type).count++;
+    }
+    for (const [type, entry] of this.types) {
+      const model = buildVehicleModel(type, detail);
+      entry.model = model;
+      entry.body = add(new THREE.InstancedMesh(model.body, paint, entry.count), castShadow);
+      entry.glass = add(new THREE.InstancedMesh(model.glass, glass, entry.count), false);
+      entry.used = 0;
+    }
+
+    let lampCount = 0;
+    this.slots = new Map(); // car -> where its instances live
+    for (const car of cars) {
+      const entry = this.types.get(car.type);
+      const slot = { entry, index: entry.used++, lampStart: lampCount, wheelStart: 0, clock: Infinity, hidden: false, key: '' };
+      lampCount += entry.model.lamps.length;
+      this.slots.set(car, slot);
+      entry.body.setColorAt(slot.index, this.colour.set(car.colour));
+    }
+    cars.forEach((car, i) => { this.slots.get(car).wheelStart = i * 4; });
+
+    this.wheels = add(new THREE.InstancedMesh(buildWheel(detail),
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.35 }), cars.length * 4), false);
+    this.lamps = add(new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), Math.max(1, lampCount)), false);
+    this.lamps.setColorAt(0, LAMP.headOff);
+    this.door = add(new THREE.InstancedMesh(buildDoor(), paint, 4), castShadow);
+    this.doorGlass = add(new THREE.InstancedMesh(buildDoorGlass(), glass, 4), false);
+    this.door.setColorAt(0, this.colour.set('#ffffff'));
+    this.door.visible = this.doorGlass.visible = false;
+    this.poolMaterial = new THREE.MeshBasicMaterial({
+      map: lightPoolTexture(), color: '#fff0d0', transparent: true, opacity: 0, depthWrite: false,
+      blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3,
+    });
+    this.pools = add(new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.poolMaterial, cars.length), false);
+    for (let i = 0; i < cars.length; i++) this.pools.setMatrixAt(i, ZERO);
+    this.carIndex = new Map(cars.map((car, i) => [car, i]));
+  }
+
+  // nightFactor 0..1; observer: where the camera is looking from (for detail by distance).
+  update(cars, dt, nightFactor, observer = null) {
+    this.time += dt;
+    const blink = this.time % 0.7 < 0.38;
+    const flash = Math.floor(this.time * 7) % 2 === 0;
+    const lightsOn = nightFactor > 0.25;
+    this.poolMaterial.opacity = 0.5 * THREE.MathUtils.smoothstep(nightFactor, 0.25, 0.8);
+    let openDoors = 0;
+    let lampsDirty = false;
+
+    for (const car of cars) {
+      const slot = this.slots.get(car);
+      if (!slot) continue;
+      const { entry } = slot;
+      const model = entry.model;
+      car.wheelSpin = (car.wheelSpin + (car.speed * dt) / model.wheelRadius) % (Math.PI * 2);
+      const distance = observer ? Math.hypot(car.position.x - observer.x, car.position.z - observer.z) : 0;
+      const ci = this.carIndex.get(car);
+
+      if (distance > this.cull) {
+        if (!slot.hidden) {
+          slot.hidden = true;
+          slot.key = '';
+          entry.body.setMatrixAt(slot.index, ZERO);
+          entry.glass.setMatrixAt(slot.index, ZERO);
+          for (let w = 0; w < 4; w++) this.wheels.setMatrixAt(slot.wheelStart + w, ZERO);
+          for (let k = 0; k < model.lamps.length; k++) this.lamps.setMatrixAt(slot.lampStart + k, ZERO);
+          this.pools.setMatrixAt(ci, ZERO);
+          lampsDirty = true;
+        }
+        continue;
+      }
+      slot.clock += dt;
+      if (car.doorSwing) openDoors++;
+      // Distant vehicles refresh at the preset's animation rate; parked ones only on change.
+      if (distance > NEAR && slot.clock < this.refresh && !slot.hidden) continue;
+      const lights = this.lightState(car, lightsOn, blink, flash);
+      const key = car.kerbParked ? `${car.position.x},${car.position.z},${car.heading},${lights.key},${distance > this.wheelsVisible}` : null;
+      if (key !== null && key === slot.key) continue;
+      slot.key = key ?? '';
+      slot.clock = 0;
+      slot.hidden = false;
+      lampsDirty = true;
+
+      const matrix = this.matrix;
+      this.local.position.set(car.position.x, car.position.y + 0.01, car.position.z);
+      this.local.rotation.set(0, car.heading, 0);
+      this.local.scale.set(1, 1, 1);
+      this.local.updateMatrix();
+      matrix.copy(this.local.matrix);
+      entry.body.setMatrixAt(slot.index, matrix);
+      entry.glass.setMatrixAt(slot.index, matrix);
+
+      const r = model.wheelRadius;
+      for (let w = 0; w < 4; w++) {
+        if (distance > this.wheelsVisible) { this.wheels.setMatrixAt(slot.wheelStart + w, ZERO); continue; }
+        const wheel = model.wheels[w];
+        this.local.position.set(wheel.x, r, wheel.z);
+        this.local.rotation.set(car.wheelSpin, wheel.front ? car.frontSteer : 0, 0, 'YXZ');
+        this.local.scale.set(model.tyreWidth, r, r);
+        this.local.updateMatrix();
+        this.wheels.setMatrixAt(slot.wheelStart + w, this.temp.multiplyMatrices(matrix, this.local.matrix));
+      }
+      this.local.scale.set(1, 1, 1);
+
+      model.lamps.forEach((lamp, k) => {
+        this.lamps.setMatrixAt(slot.lampStart + k, this.temp.multiplyMatrices(matrix, lamp.matrix));
+        this.lamps.setColorAt(slot.lampStart + k, this.lampColour(lamp.kind, lights));
+      });
+
+      if (lights.head && distance < POOLS_VISIBLE) {
+        const spec = model.spec;
+        this.local.position.set(0, 0.03, spec.length / 2 + 4.2);
+        this.local.rotation.set(0, 0, 0);
+        this.local.scale.set(spec.width + 1.6, 1, 7.5);
+        this.local.updateMatrix();
+        this.pools.setMatrixAt(ci, this.temp.multiplyMatrices(matrix, this.local.matrix));
+        this.local.scale.set(1, 1, 1);
+      } else {
+        this.pools.setMatrixAt(ci, ZERO);
+      }
+    }
+
+    // The driver's door, only while it is open (the player pulling someone out).
+    if (openDoors) {
+      let n = 0;
+      for (const car of cars) {
+        if (!car.doorSwing || n >= 4) continue;
+        const { door, spec } = this.slots.get(car).entry.model;
+        this.local.position.set(car.position.x, car.position.y + 0.01, car.position.z);
+        this.local.rotation.set(0, car.heading, 0);
+        this.local.updateMatrix();
+        const base = this.temp.copy(this.local.matrix);
+        this.local.position.copy(door.hinge);
+        this.local.rotation.set(0, car.doorSwing, 0);
+        this.local.scale.set(1, door.height, door.length);
+        this.local.updateMatrix();
+        this.door.setMatrixAt(n, this.matrix.multiplyMatrices(base, this.local.matrix));
+        this.door.setColorAt(n, this.colour.set(car.colour));
+        this.local.position.set(door.hinge.x - door.glassInset, spec.belt, door.hinge.z);
+        this.local.scale.set(1, door.glassHeight, door.length * 0.92);
+        this.local.updateMatrix();
+        this.doorGlass.setMatrixAt(n, this.matrix.multiplyMatrices(base, this.local.matrix));
+        this.local.scale.set(1, 1, 1);
+        n++;
+      }
+      this.door.count = this.doorGlass.count = n;
+      this.door.instanceMatrix.needsUpdate = this.doorGlass.instanceMatrix.needsUpdate = true;
+      this.door.instanceColor.needsUpdate = true;
+    }
+    this.door.visible = this.doorGlass.visible = openDoors > 0;
+
+    for (const entry of this.types.values()) {
+      entry.body.instanceMatrix.needsUpdate = true;
+      entry.glass.instanceMatrix.needsUpdate = true;
+    }
+    this.wheels.instanceMatrix.needsUpdate = true;
+    this.pools.instanceMatrix.needsUpdate = true;
+    if (lampsDirty) {
+      this.lamps.instanceMatrix.needsUpdate = true;
+      this.lamps.instanceColor.needsUpdate = true;
     }
   }
 
-  update(cars, dt, nightFactor) {
-    const { transform, local, colours } = this;
-    for (const [i, car] of cars.entries()) {
-      transform.position.copy(car.position);
-      transform.position.y += 0.02;
-      transform.rotation.set(0, car.heading, 0);
-      transform.updateMatrix();
-      for (const mesh of [this.body, this.trim, this.glass, this.heads, this.tails]) mesh.setMatrixAt(i, transform.matrix);
+  // Which lamps are lit on this car right now.
+  lightState(car, lightsOn, blink, flash) {
+    const driven = !car.kerbParked && !car.parked;
+    const hazards = car.parked && !car.kerbParked; // left in the road by the player
+    const head = driven && (lightsOn || car.emergencyActive) || (car.driver === 'player' && lightsOn);
+    const left = (hazards || car.indicator < 0) && blink;
+    const right = (hazards || car.indicator > 0) && blink;
+    const state = {
+      head, tail: head || (car.driver === 'player' && lightsOn), brake: car.braking && !car.kerbParked,
+      left, right, reverse: car.speed < -0.2, beacon: car.emergencyActive ? (flash ? 1 : 2) : 0,
+      sign: car.type === 'taxi' && driven, night: lightsOn,
+    };
+    state.key = `${+state.head}${+state.tail}${+state.brake}${+left}${+right}${+state.reverse}${state.beacon}`;
+    return state;
+  }
 
-      local.position.set(0.87, 0, 0.55);
-      local.rotation.set(0, car.doorSwing, 0);
-      local.updateMatrix();
-      local.matrix.premultiply(transform.matrix);
-      for (const mesh of [this.door, this.doorGlass, this.doorTrim]) mesh.setMatrixAt(i, local.matrix);
-
-      car.wheelSpin = (car.wheelSpin + car.speed * dt / 0.33) % (2 * Math.PI);
-      for (let wheel = 0; wheel < 4; wheel++) {
-        const front = wheel < 2;
-        local.position.set(wheel % 2 ? -0.82 : 0.82, 0.33, front ? 1.35 : -1.35);
-        local.rotation.set(car.wheelSpin, front ? car.frontSteer : 0, 0, 'YXZ');
-        local.updateMatrix();
-        this.wheels.setMatrixAt(i * 4 + wheel, local.matrix.premultiply(transform.matrix));
-      }
-      colours[0].set('#fff1c9').multiplyScalar(0.35 + nightFactor * 2.5);
-      colours[1].set('#f42916').multiplyScalar(car.braking ? 3.4 : 0.5 + nightFactor);
-      this.heads.setColorAt(i, colours[0]);
-      this.tails.setColorAt(i, colours[1]);
+  lampColour(kind, s) {
+    const c = this.colour;
+    switch (kind) {
+      case 'head': return s.head ? c.copy(LAMP.head).multiplyScalar(3.2) : c.copy(LAMP.headOff);
+      case 'tail': return c.copy(LAMP.tail).multiplyScalar(s.brake ? 3.6 : s.tail ? 1.5 : 0.42);
+      case 'indL': return c.copy(LAMP.ind).multiplyScalar(s.left ? 3.4 : 0.38);
+      case 'indR': return c.copy(LAMP.ind).multiplyScalar(s.right ? 3.4 : 0.38);
+      case 'rev': return s.reverse ? c.copy(LAMP.rev).multiplyScalar(3) : c.copy(LAMP.rev).multiplyScalar(0.45);
+      case 'beaconA': return s.beacon === 1 ? c.copy(LAMP.red).multiplyScalar(5) : c.copy(LAMP.red).multiplyScalar(0.3);
+      case 'beaconB': return s.beacon === 2 ? c.copy(LAMP.blue).multiplyScalar(5) : c.copy(LAMP.blue).multiplyScalar(0.3);
+      case 'sign': return c.copy(LAMP.sign).multiplyScalar(s.sign ? (s.night ? 2.4 : 1.1) : 0.5);
+      default: return c.set('#ffffff');
     }
-    for (const mesh of this.meshes) mesh.instanceMatrix.needsUpdate = true;
-    for (const mesh of [this.heads, this.tails]) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
 }

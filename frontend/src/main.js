@@ -132,7 +132,7 @@ async function start() {
   });
   const inspector = new ResidentInspector(director);
   const traffic = new Traffic(scene, layout, settings.carCount, quality.shadows, () => npcs.createTrafficDriver(), 99,
-    { signalPolicy: settings.signalPolicy === 'learned' ? 'actuated' : settings.signalPolicy });
+    { signalPolicy: settings.signalPolicy === 'learned' ? 'actuated' : settings.signalPolicy, parked: settings.parkedCount, quality });
   town.signals = traffic.signals;
   const signalHeads = new SignalVisuals(scene, traffic.signals, city.heightAt);
   // The learned controller loads in the background; until then (or if it's missing) the
@@ -164,6 +164,7 @@ async function start() {
     const url = new URL(location.href);
     url.searchParams.delete('quality');
     url.searchParams.delete('npcs');
+    for (const key of ['traffic', 'cars', 'parked']) url.searchParams.delete(key);
     location.replace(url.href);
   }
   const startScenario = (kind) => {
