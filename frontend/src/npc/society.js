@@ -1,6 +1,7 @@
 import { NavGraph } from '../nav/navGraph.js';
 import { seededRandom } from '../world/random.js';
 import { Neighbourhood, canSee } from './perception.js';
+import { ACTIVITY_ACTION, PLAN_ACTIVITIES, currentSlot, proceduralPlan, reconcile } from './plans.js';
 
 export const ACTIONS = ['Continue', 'Eat', 'Rest', 'Work', 'Go home', 'Socialise', 'Explore', 'Help', 'Seek help', 'Avoid', 'Investigate', 'Shop',
   'Eat elsewhere', 'Inform'];
@@ -15,9 +16,11 @@ export const OBSERVATIONS = [
   // Schema 2 appends these, so the first 51 features are still schema 1.
   'remembered closure: usual meal', 'heard closure: usual meal', 'open alternative distance',
   'nearby resident heading to a known closure',
+  // Schema 3 appends the day plan.
+  ...PLAN_ACTIVITIES.map((activity) => `plan: ${activity}`), 'plan: companion nearby', 'plan: meeting place distance',
 ];
-export const POLICY_SCHEMA = 2;
-export const REWARD_REVISION = 8;
+export const POLICY_SCHEMA = 3;
+export const REWARD_REVISION = 9;
 // A shut café is remembered for hours, not days.
 const MEMORY_DAYS = { closed: 1 / 3, 'closure report': 1 / 3 };
 const KNOWN = 0.3;
@@ -33,7 +36,8 @@ const range = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const eatingAction = (action) => action === ACT.EAT || action === ACT.EAT_ELSEWHERE;
 
 export class Society {
-  constructor(layout, count, seed, { nav = new NavGraph(layout), startMinute = 6 * 60, closures = true } = {}) {
+  // plans: null, 'procedural', or 'external' (set with setPlans, e.g. from the LLM planner).
+  constructor(layout, count, seed, { nav = new NavGraph(layout), startMinute = 6 * 60, closures = true, plans = 'procedural' } = {}) {
     this.layout = layout;
     this.nav = nav;
     this.seed = seed;
@@ -49,6 +53,65 @@ export class Society {
     for (const place of layout.destinations) (this.groups[place.kind] ??= []).push(nav.nodes[place.node]);
     this.map = new Neighbourhood(layout);
     this.residents = Array.from({ length: count }, (_, id) => this.makeResident(id));
+    this.planSource = plans;
+    this.planDay = null;
+    this.planRand = seededRandom(seed * 31 + 7);
+    if (plans) this.makePlans();
+  }
+
+  // ---- Day plans (schema 3) ----
+  planningDay() { return Math.floor((this.minute - 360) / 1440); }
+
+  partnerFor(r) {
+    const ties = Object.entries(r.relationships);
+    if (ties.length) {
+      return Number(ties.reduce((best, cur) => (cur[1].friendship > best[1].friendship
+        || (cur[1].friendship === best[1].friendship && Number(cur[0]) < Number(best[0])) ? cur : best))[0]);
+    }
+    const home = this.nav.nodes[r.home];
+    const others = this.residents.filter((o) => o !== r)
+      .sort((a, b) => range(home, this.nav.nodes[a.home]) - range(home, this.nav.nodes[b.home]) || a.id - b.id);
+    return others.length ? others[Math.floor(this.planRand() * Math.min(3, others.length))].id : null;
+  }
+
+  makePlans() {
+    const plans = new Map(this.residents.map((r) => {
+      const partner = this.partnerFor(r);
+      return [r.id, proceduralPlan(r, this.planRand, partner, r.preferredPark)];
+    }));
+    this.setPlans(plans);
+  }
+
+  // plans: Map(resident id -> plan). Residents missing from the map keep the plan they had.
+  setPlans(plans) {
+    reconcile(plans);
+    for (const r of this.residents) {
+      if (!plans.has(r.id)) continue;
+      r.plan = plans.get(r.id);
+      r.planBy = plans.by?.get(r.id) ?? 'procedural planner';
+      r.metSlots = new Set();
+      r.meetupsPlanned += r.plan.filter((s) => s.activity === 'socialise' && s.with != null).length;
+    }
+    this.planDay = this.planningDay();
+  }
+
+  planSlot(r) { return this.planSource ? currentSlot(r.plan, (this.minute % 1440) / 60) : null; }
+
+  followsPlan(r, action, slot) {
+    const wanted = ACTIVITY_ACTION[slot.activity];
+    const hour = (this.minute % 1440) / 60;
+    if (wanted === ACT.EAT) return eatingAction(action);
+    if (wanted === ACT.WORK) return action === ACT.WORK && hour >= r.shift && hour < r.shift + 8;
+    return action === wanted;
+  }
+
+  planFeatures(r, s, distance) {
+    const slot = this.planSlot(r);
+    return [
+      ...PLAN_ACTIVITIES.map((a) => Number(slot?.activity === a)),
+      Number(Boolean(slot && slot.with != null && s.nearby.some((o) => o.id === slot.with))),
+      slot && slot.place != null ? distance(this.nav.nodes[slot.place]) : 1,
+    ];
   }
 
   makeResident(id) {
@@ -72,6 +135,7 @@ export class Society {
       memories: [], relationships: {}, activitySince: this.minute,
       reached: true, controller: 'Resident rules', decision: null,
       meals: 0, wastedTrips: 0, informs: 0, usefulInforms: 0,
+      plan: null, planMinutes: 0, plannedMinutes: 0, meetups: 0, meetupsPlanned: 0, metSlots: new Set(),
     };
   }
 
@@ -230,13 +294,15 @@ export class Society {
         s.event?.intensity ?? 0, distance(s.event), Number(r.reached), r.workDone, ...ACTIONS.map((_, a) => Number(a === r.action)),
         this.knowsClosed(r, s.food?.id, ['closed']), this.knowsClosed(r, s.food?.id, ['closure report']),
         distance(s.alternative), Number(Boolean(s.informee)),
+        ...this.planFeatures(r, s, distance),
       ];
       return { obs, senses: s };
     });
   }
 
-  // Hand-written controller. With memory off it ignores what it knows about closures.
-  rule(r, row, memory = true) {
+  // Hand-written controller. With memory off it ignores what it knows about closures; with plan
+  // off it ignores the day plan.
+  rule(r, row, memory = true, plan = true) {
     const o = row.obs;
     if (o[35] > 0.4 && (r.fear + 0.38 * (1 - r.traits[5]) + 0.3 * o[24]) > 0.48) return ACT.AVOID;
     if (r.hunger > 0.45) return memory && Math.max(o[53], o[54]) >= KNOWN && row.senses.alternative ? ACT.EAT_ELSEWHERE : ACT.EAT;
@@ -245,6 +311,15 @@ export class Society {
     if (o[29]) return ACT.GO_HOME;
     if (o[23] && r.traits[6] > 0.5) return ACT.HELP;
     if (memory && row.senses.informee && r.traits[6] > 0.45) return ACT.INFORM;
+    const slot = plan ? this.planSlot(r) : null;
+    if (slot) {
+      const wanted = ACTIVITY_ACTION[slot.activity];
+      const sensible = { [ACT.WORK]: o[28] && r.workDone < 0.93, [ACT.EAT]: r.hunger > 0.15, [ACT.REST]: r.fatigue > 0.15 || r.energy < 0.85 };
+      if (sensible[wanted] ?? true) {
+        if (wanted === ACT.EAT && memory && Math.max(o[53], o[54]) >= KNOWN && row.senses.alternative) return ACT.EAT_ELSEWHERE;
+        return wanted;
+      }
+    }
     if (o[28] && r.workDone < 0.93) return ACT.WORK;
     if (r.loneliness > 0.45 - r.traits[2] * 0.15) return ACT.SOCIALISE;
     if (o[35] > 0.4 && r.traits[0] + r.traits[7] > 1.15) return ACT.INVESTIGATE;
@@ -281,7 +356,16 @@ export class Society {
       }
       case ACT.WORK: target = r.work; break;
       case ACT.GO_HOME: target = r.home; break;
-      case ACT.SOCIALISE: target = nearOther(s.friend) ?? s.park?.id; break;
+      case ACT.SOCIALISE: {
+        const slot = this.planSlot(r);
+        if (slot?.activity === 'socialise' && slot.place != null) {
+          const partner = s.nearby.find((o) => o.id === slot.with);
+          target = partner && range(r, partner) < 8 ? nearOther(partner) : slot.place;
+        } else {
+          target = nearOther(s.friend) ?? s.park?.id;
+        }
+        break;
+      }
       case ACT.EXPLORE: target = s.park?.id; break;
       case ACT.HELP: target = nearOther(s.needsHelp) ?? r.goal; break;
       case ACT.SEEK_HELP: target = nearOther(s.nearby.find((other) => other.traits[6] > 0.42)) ?? s.nearest('community', 'police')?.id; break;
@@ -319,6 +403,7 @@ export class Society {
       this.event(resident.x + 4, resident.z, 'disturbance', 0.45 + this.rand() * 0.45);
       this.eventDue = this.minute + 65 + this.rand() * 35;
     }
+    if (this.planSource === 'procedural' && this.planningDay() !== this.planDay) this.makePlans();
     for (const r of this.residents) {
       if (Math.floor(this.minute / 1440) > fromDay) r.workDone = 0;
       const atGoal = range(r, this.nav.nodes[r.goal]) <= REACH;
@@ -349,6 +434,11 @@ export class Society {
       r.fatigue = clip(r.fatigue + minutes * (resting ? -0.019 * restQuality : 0.00135));
       r.health = clip(r.health + minutes * (r.hunger > 0.88 || r.fatigue > 0.94 ? -0.002 : resting ? 0.0032 : 0.00055));
       r.loneliness = clip(r.loneliness + minutes * (0.0007 + r.traits[2] * 0.00055));
+      const slot = this.planSlot(r);
+      if (slot && !r.unavailable) {
+        r.plannedMinutes += minutes;
+        if (this.followsPlan(r, r.action, slot)) r.planMinutes += minutes;
+      }
       const working = active === ACT.WORK && hour >= r.shift && hour < r.shift + 8;
       if (working) {
         r.workDone = Math.min(1, r.workDone + minutes / 130);
@@ -396,6 +486,13 @@ export class Society {
         if (help <= 0) continue;
         other.health += help;
       } else {
+        for (const [a, b] of [[r, other], [other, r]]) {
+          const slot = this.planSlot(a);
+          if (slot && slot.with === b.id && !a.metSlots.has(slot.start)) {
+            a.metSlots.add(slot.start);
+            a.meetups++;
+          }
+        }
         for (const participant of [r, other]) {
           participant.loneliness = Math.max(0, participant.loneliness - minutes * 0.026);
         }

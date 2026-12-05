@@ -23,6 +23,7 @@ import { Fights } from './combat/fights.js';
 import { Traffic } from './traffic/traffic.js';
 import { learnedPolicy } from './traffic/signals.js';
 import { SignalVisuals } from './traffic/signalVisuals.js';
+import { DemoTour } from './ui/demoTour.js';
 import { Driving } from './traffic/driving.js';
 import { PostFx } from './world/postfx.js';
 import { StreetLights } from './world/streetLights.js';
@@ -291,6 +292,18 @@ async function start() {
     }
   });
 
+  // The hands-free tour for visitors (?demo or the "Watch the AI" button).
+  const demo = new DemoTour({ inspector, director, traffic, view });
+  const demoButton = document.getElementById('demo-start');
+  demoButton.addEventListener('click', () => { demo.start(); sounds.unlock(); });
+  if (new URLSearchParams(location.search).has('demo')) demo.start();
+  const endDemo = (event) => {
+    if (!demo.active || event.target === demoButton) return;
+    demo.end();
+  };
+  window.addEventListener('keydown', endDemo, true);
+  window.addEventListener('pointerdown', endDemo, true);
+
   hud.button.addEventListener('click', () => {
     started = true;
     hud.start.classList.add('hidden');
@@ -332,9 +345,11 @@ async function start() {
     const carPrompt = playing ? driving.update(dt) : null;
     const inCar = driving.driving && !driving.takeover;
     view.setDriving(inCar && !inspector.following);
-    const focus = inspector.following ? inspector.person.position
-      : (inCar ? driving.car.position : player.position);
+    demo.update(dt);
+    const focus = demo.focus ?? (inspector.following ? inspector.person.position
+      : (inCar ? driving.car.position : player.position));
     view.update(dt, focus);
+    director.planFocus = focus;
 
     if (!started || playing) {
       director.update(dt, dayNight.hours);

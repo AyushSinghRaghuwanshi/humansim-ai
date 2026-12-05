@@ -1,0 +1,12 @@
+9501:0  23.0s usable=False {'slots': 0, 'kept': 0, 'bad_activity': 0, 'bad_time': 0, 'unknown_person': 0, 'overlap': 0, 'not_json': 1}
+9501:1  24.8s usable=False {'slots': 0, 'kept': 0, 'bad_activity': 0, 'bad_time': 0, 'unknown_person': 0, 'overlap': 0, 'not_json': 1}
+9501:3  12.5s usable=True {'slots': 13, 'kept': 13, 'bad_activity': 0, 'bad_time': 0, 'unknown_person': 0, 'overlap': 0, 'not_json': 0}
+9501:7  17.7s usable=True {'slots': 19, 'kept': 19, 'bad_activity': 0, 'bad_time': 0, 'unknown_person': 0, 'overlap': 0, 'not_json': 0}
+9501:11  24.4s usable=False {'slots': 0, 'kept': 0, 'bad_activity': 0, 'bad_time': 0, 'unknown_person': 0, 'overlap': 0, 'not_json': 1}
+9502:1  11.9s usable=True {'slots': 13, 'kept': 13, 'bad_activity': 0, 'bad_time': 0, 'unknown_person': 0, 'overlap': 0, 'not_json': 0}
+9502:2  11.1s usable=True {'slots': 12, 'kept': 12, 'bad_activity': 0, 'bad_time': 0, 'unknown_person': 0, 'overlap': 0, 'not_json': 0}
+9502:11  18.2s usable=True {'slots': 22, 'kept': 22, 'bad_activity': 0, 'bad_time': 0, 'unknown_person': 0, 'overlap': 0, 'not_json': 0}
+9503:1  15.5s usable=True {'slots': 16, 'kept': 16, 'bad_activity': 0, 'bad_time': 0, 'unknown_person': 0, 'overlap': 0, 'not_json': 0}
+9503:2  22.9s usable=True {'slots': 26, 'kept': 22, 'bad_activity': 4, 'bad_time': 0, 'unknown_person': 0, 'overlap': 0, 'not_json': 0}
+9503:3   8.3s usable=True {'slots': 8, 'kept': 8, 'bad_activity': 0, 'bad_time': 0, 'unknown_person': 0, 'overlap': 0, 'not_json': 0}
+9503:9  17.7s usable=True {'slots': 20, 'kept': 20, 'bad_activity': 0, 'bad_time': 0, 'unknown_person': 0, 'overlap': 0, 'not_json': 0}

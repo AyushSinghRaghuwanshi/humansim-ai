@@ -1,0 +1,1898 @@
+{
+"0": [
+{
+"start": 6.0,
+"end": 6.882,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "morning at home"
+},
+{
+"start": 6.882,
+"end": 7.482,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 7.952,
+"end": 10.419,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "the day's work"
+},
+{
+"start": 10.419,
+"end": 11.541,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 11.541,
+"end": 12.041,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 12.041,
+"end": 12.791,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 12.791,
+"end": 13.591,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 13.591,
+"end": 14.713,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 14.713,
+"end": 15.213,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 15.213,
+"end": 15.499,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 15.499,
+"end": 17.023,
+"activity": "socialise",
+"with": 4,
+"place": 244,
+"note": "meeting Marco Lindqvist"
+},
+{
+"start": 17.023,
+"end": 17.135,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 17.135,
+"end": 17.635,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 17.635,
+"end": 18.435,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 18.435,
+"end": 19.185,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 19.185,
+"end": 20.307,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 20.307,
+"end": 20.807,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 20.807,
+"end": 20.982,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 20.982,
+"end": 21.886,
+"activity": "socialise",
+"with": 4,
+"place": 244,
+"note": "meeting Marco Lindqvist"
+},
+{
+"start": 21.886,
+"end": 22.729,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 22.729,
+"end": 23.229,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 23.229,
+"end": 23.677,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 23.677,
+"end": 23.877,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "evening at home"
+},
+{
+"start": 23.877,
+"end": 24.0,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "sleep"
+}
+],
+"1": [
+{
+"start": 6.0,
+"end": 7.612,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "morning at home"
+},
+{
+"start": 7.612,
+"end": 8.212,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 9.362,
+"end": 11.828,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "the day's work"
+},
+{
+"start": 11.828,
+"end": 12.578,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 12.578,
+"end": 14.088,
+"activity": "socialise",
+"with": null,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 14.088,
+"end": 15.093,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 15.093,
+"end": 15.593,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 15.593,
+"end": 16.393,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 16.393,
+"end": 17.903,
+"activity": "socialise",
+"with": null,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 17.903,
+"end": 18.745,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 18.745,
+"end": 19.495,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 19.495,
+"end": 19.995,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 19.995,
+"end": 20.795,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 20.795,
+"end": 22.304,
+"activity": "socialise",
+"with": null,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 22.304,
+"end": 22.599,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 22.599,
+"end": 23.244,
+"activity": "socialise",
+"with": 3,
+"place": 626,
+"note": "meeting Mei de Vries"
+},
+{
+"start": 23.244,
+"end": 23.257,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 23.257,
+"end": 23.457,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "evening at home"
+},
+{
+"start": 23.457,
+"end": 24.0,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "sleep"
+}
+],
+"2": [
+{
+"start": 6.0,
+"end": 7.451,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "morning at home"
+},
+{
+"start": 7.451,
+"end": 8.051,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 8.874,
+"end": 11.341,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "the day's work"
+},
+{
+"start": 11.341,
+"end": 12.123,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 12.123,
+"end": 12.873,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 12.873,
+"end": 13.373,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 13.373,
+"end": 14.173,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 14.173,
+"end": 15.049,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 15.049,
+"end": 15.549,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 15.549,
+"end": 16.349,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 16.349,
+"end": 17.225,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 17.225,
+"end": 17.725,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 17.725,
+"end": 18.525,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 18.525,
+"end": 18.819,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 18.819,
+"end": 19.569,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 19.569,
+"end": 20.069,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 20.069,
+"end": 20.869,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 20.869,
+"end": 21.745,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 21.745,
+"end": 22.173,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "evening at home"
+},
+{
+"start": 22.173,
+"end": 24.0,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "sleep"
+}
+],
+"3": [
+{
+"start": 6.0,
+"end": 6.577,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "morning at home"
+},
+{
+"start": 6.577,
+"end": 7.177,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 8.006,
+"end": 10.473,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "the day's work"
+},
+{
+"start": 10.473,
+"end": 11.937,
+"activity": "socialise",
+"with": null,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 11.937,
+"end": 12.014,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 12.014,
+"end": 12.506,
+"activity": "socialise",
+"with": 6,
+"place": 244,
+"note": "meeting Bram Haddad"
+},
+{
+"start": 12.506,
+"end": 12.808,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 12.808,
+"end": 13.558,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 13.558,
+"end": 15.022,
+"activity": "socialise",
+"with": null,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 15.022,
+"end": 15.522,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 15.522,
+"end": 16.322,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 16.322,
+"end": 17.785,
+"activity": "socialise",
+"with": null,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 17.785,
+"end": 18.285,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 18.285,
+"end": 19.085,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 19.085,
+"end": 19.835,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 19.835,
+"end": 21.299,
+"activity": "socialise",
+"with": null,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 21.299,
+"end": 21.799,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 21.799,
+"end": 22.599,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 22.599,
+"end": 23.244,
+"activity": "socialise",
+"with": 1,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 23.244,
+"end": 23.444,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "evening at home"
+},
+{
+"start": 23.444,
+"end": 24.0,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "sleep"
+}
+],
+"4": [
+{
+"start": 6.0,
+"end": 8.413,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "morning at home"
+},
+{
+"start": 8.413,
+"end": 9.013,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 9.458,
+"end": 11.924,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "the day's work"
+},
+{
+"start": 11.924,
+"end": 12.674,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 12.674,
+"end": 14.199,
+"activity": "socialise",
+"with": null,
+"place": 244,
+"note": "meeting a friend"
+},
+{
+"start": 14.199,
+"end": 14.699,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 14.699,
+"end": 15.499,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 15.499,
+"end": 17.023,
+"activity": "socialise",
+"with": 0,
+"place": 244,
+"note": "meeting a friend"
+},
+{
+"start": 17.023,
+"end": 17.523,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 17.523,
+"end": 18.323,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 18.323,
+"end": 18.932,
+"activity": "socialise",
+"with": null,
+"place": 244,
+"note": "meeting a friend"
+},
+{
+"start": 18.932,
+"end": 19.682,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 19.682,
+"end": 20.182,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 20.182,
+"end": 20.982,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 20.982,
+"end": 21.886,
+"activity": "socialise",
+"with": 0,
+"place": 244,
+"note": "meeting a friend"
+},
+{
+"start": 21.886,
+"end": 22.086,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "evening at home"
+},
+{
+"start": 22.086,
+"end": 24.0,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "sleep"
+}
+],
+"5": [
+{
+"start": 6.0,
+"end": 6.781,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "morning at home"
+},
+{
+"start": 6.781,
+"end": 7.381,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 8.211,
+"end": 10.677,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "the day's work"
+},
+{
+"start": 10.677,
+"end": 12.191,
+"activity": "socialise",
+"with": 10,
+"place": 244,
+"note": "meeting a friend"
+},
+{
+"start": 12.191,
+"end": 12.941,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 12.941,
+"end": 14.109,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 14.109,
+"end": 14.609,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 14.609,
+"end": 15.409,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 15.409,
+"end": 16.923,
+"activity": "socialise",
+"with": 10,
+"place": 244,
+"note": "meeting a friend"
+},
+{
+"start": 16.923,
+"end": 18.091,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 18.091,
+"end": 18.591,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 18.591,
+"end": 19.341,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 19.341,
+"end": 20.141,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 20.141,
+"end": 21.655,
+"activity": "socialise",
+"with": 10,
+"place": 244,
+"note": "meeting a friend"
+},
+{
+"start": 21.655,
+"end": 22.741,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 22.741,
+"end": 22.941,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "evening at home"
+},
+{
+"start": 22.941,
+"end": 24.0,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "sleep"
+}
+],
+"6": [
+{
+"start": 6.0,
+"end": 8.041,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "morning at home"
+},
+{
+"start": 8.041,
+"end": 8.641,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 9.547,
+"end": 12.014,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "the day's work"
+},
+{
+"start": 12.014,
+"end": 12.506,
+"activity": "socialise",
+"with": 3,
+"place": 244,
+"note": "meeting a friend"
+},
+{
+"start": 12.506,
+"end": 13.256,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 13.256,
+"end": 14.42,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 14.42,
+"end": 14.92,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 14.92,
+"end": 15.72,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 15.72,
+"end": 17.392,
+"activity": "socialise",
+"with": null,
+"place": 244,
+"note": "meeting a friend"
+},
+{
+"start": 17.392,
+"end": 18.555,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 18.555,
+"end": 19.305,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 19.305,
+"end": 19.805,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 19.805,
+"end": 20.605,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 20.605,
+"end": 22.277,
+"activity": "socialise",
+"with": null,
+"place": 244,
+"note": "meeting a friend"
+},
+{
+"start": 22.277,
+"end": 22.864,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 22.864,
+"end": 23.064,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "evening at home"
+},
+{
+"start": 23.064,
+"end": 24.0,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "sleep"
+}
+],
+"7": [
+{
+"start": 6.0,
+"end": 6.53,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "morning at home"
+},
+{
+"start": 6.53,
+"end": 7.13,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 7.721,
+"end": 10.188,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "the day's work"
+},
+{
+"start": 10.188,
+"end": 10.688,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 10.688,
+"end": 11.488,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 11.488,
+"end": 11.988,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 11.988,
+"end": 12.31,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 12.31,
+"end": 13.06,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 13.06,
+"end": 13.56,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 13.56,
+"end": 14.36,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 14.36,
+"end": 14.86,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 14.86,
+"end": 15.66,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 15.66,
+"end": 16.16,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 16.16,
+"end": 16.96,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 16.96,
+"end": 17.46,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 17.46,
+"end": 18.26,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 18.26,
+"end": 18.76,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 18.76,
+"end": 19.51,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 19.51,
+"end": 20.31,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 20.31,
+"end": 20.81,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 20.81,
+"end": 21.61,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 21.61,
+"end": 22.068,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "evening at home"
+},
+{
+"start": 22.068,
+"end": 24.0,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "sleep"
+}
+],
+"8": [
+{
+"start": 6.0,
+"end": 7.109,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "morning at home"
+},
+{
+"start": 7.109,
+"end": 7.709,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 8.293,
+"end": 10.759,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "the day's work"
+},
+{
+"start": 10.759,
+"end": 12.22,
+"activity": "socialise",
+"with": null,
+"place": 244,
+"note": "meeting a friend"
+},
+{
+"start": 12.22,
+"end": 12.931,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 12.931,
+"end": 13.681,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 13.681,
+"end": 14.181,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 14.181,
+"end": 14.981,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 14.981,
+"end": 16.442,
+"activity": "socialise",
+"with": null,
+"place": 244,
+"note": "meeting a friend"
+},
+{
+"start": 16.442,
+"end": 17.415,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 17.415,
+"end": 17.915,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 17.915,
+"end": 18.571,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 18.571,
+"end": 19.321,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 19.321,
+"end": 20.782,
+"activity": "socialise",
+"with": null,
+"place": 244,
+"note": "meeting a friend"
+},
+{
+"start": 20.782,
+"end": 21.756,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 21.756,
+"end": 22.256,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 22.256,
+"end": 23.056,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 23.056,
+"end": 23.704,
+"activity": "socialise",
+"with": null,
+"place": 244,
+"note": "meeting a friend"
+},
+{
+"start": 23.704,
+"end": 23.904,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "evening at home"
+},
+{
+"start": 23.904,
+"end": 24.0,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "sleep"
+}
+],
+"9": [
+{
+"start": 6.0,
+"end": 6.864,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "morning at home"
+},
+{
+"start": 6.864,
+"end": 7.464,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 8.354,
+"end": 10.821,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "the day's work"
+},
+{
+"start": 10.821,
+"end": 12.505,
+"activity": "socialise",
+"with": null,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 12.505,
+"end": 13.255,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 13.255,
+"end": 13.755,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 13.755,
+"end": 14.555,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 14.555,
+"end": 16.24,
+"activity": "socialise",
+"with": null,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 16.24,
+"end": 16.74,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 16.74,
+"end": 17.54,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 17.54,
+"end": 19.118,
+"activity": "socialise",
+"with": null,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 19.118,
+"end": 19.868,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 19.868,
+"end": 20.368,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 20.368,
+"end": 21.168,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 21.168,
+"end": 22.756,
+"activity": "socialise",
+"with": null,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 22.756,
+"end": 22.956,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "evening at home"
+},
+{
+"start": 22.956,
+"end": 24.0,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "sleep"
+}
+],
+"10": [
+{
+"start": 6.0,
+"end": 6.449,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "morning at home"
+},
+{
+"start": 6.449,
+"end": 7.049,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 8.106,
+"end": 10.573,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "the day's work"
+},
+{
+"start": 10.573,
+"end": 10.677,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 10.677,
+"end": 12.191,
+"activity": "socialise",
+"with": 5,
+"place": 244,
+"note": "meeting Marisol Vega"
+},
+{
+"start": 12.191,
+"end": 12.886,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 12.886,
+"end": 13.636,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 13.636,
+"end": 14.706,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 14.706,
+"end": 15.206,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 15.206,
+"end": 15.409,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 15.409,
+"end": 16.923,
+"activity": "socialise",
+"with": 5,
+"place": 244,
+"note": "meeting Marisol Vega"
+},
+{
+"start": 16.923,
+"end": 17.077,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 17.077,
+"end": 17.577,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 17.577,
+"end": 18.377,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 18.377,
+"end": 18.956,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 18.956,
+"end": 19.706,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 19.706,
+"end": 20.141,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 20.141,
+"end": 21.655,
+"activity": "socialise",
+"with": 5,
+"place": 244,
+"note": "meeting Marisol Vega"
+},
+{
+"start": 21.655,
+"end": 21.727,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 21.727,
+"end": 21.927,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "evening at home"
+},
+{
+"start": 21.927,
+"end": 24.0,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "sleep"
+}
+],
+"11": [
+{
+"start": 6.0,
+"end": 7.793,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "morning at home"
+},
+{
+"start": 7.793,
+"end": 8.393,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 9.136,
+"end": 11.603,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "the day's work"
+},
+{
+"start": 11.603,
+"end": 12.381,
+"activity": "socialise",
+"with": null,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 12.381,
+"end": 13.131,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 13.131,
+"end": 14.177,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 14.177,
+"end": 14.677,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 14.677,
+"end": 15.477,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 15.477,
+"end": 17.073,
+"activity": "socialise",
+"with": null,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 17.073,
+"end": 18.119,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 18.119,
+"end": 18.619,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 18.619,
+"end": 18.984,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "a quiet hour"
+},
+{
+"start": 18.984,
+"end": 19.734,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 19.734,
+"end": 21.331,
+"activity": "socialise",
+"with": null,
+"place": 626,
+"note": "meeting a friend"
+},
+{
+"start": 21.331,
+"end": 22.376,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "somewhere new"
+},
+{
+"start": 22.376,
+"end": 22.876,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "errands"
+},
+{
+"start": 22.876,
+"end": 23.217,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "evening at home"
+},
+{
+"start": 23.217,
+"end": 24.0,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "sleep"
+}
+]
+}

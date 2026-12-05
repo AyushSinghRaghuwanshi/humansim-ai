@@ -1,0 +1,163 @@
+{
+ "training_steps": 300000,
+ "training_seconds": {
+  "7": 101.0,
+  "21": 179.6,
+  "43": 161.0
+ },
+ "test_seeds": [
+  50000,
+  50059
+ ],
+ "summary": {
+  "fixed 20 s": {
+   "person_seconds_waiting": 3409.016666666667,
+   "car_wait_per_car": 41.76189201694805,
+   "walker_wait_per_walker": 9.643244162574115,
+   "served": 64.36666666666666,
+   "switches": 24.0
+  },
+  "max pressure": {
+   "person_seconds_waiting": 1838.1333333333334,
+   "car_wait_per_car": 19.702872895468726,
+   "walker_wait_per_walker": 6.177968049250477,
+   "served": 68.73333333333333,
+   "switches": 25.833333333333332
+  },
+  "PPO": {
+   "person_seconds_waiting": 3280.7611111111114,
+   "car_wait_per_car": 40.75907832756116,
+   "walker_wait_per_walker": 7.078244826560743,
+   "served": 64.73333333333333,
+   "switches": 51.222222222222236
+  }
+ },
+ "paired_tests": {
+  "PPO minus fixed 20 s": {
+   "person_seconds_waiting": {
+    "mean_difference": -128.2555555555556,
+    "ci95": [
+     -475.1783333333333,
+     188.29097222222222
+    ],
+    "p_permutation": 0.4537546245375462,
+    "cohens_dz": -0.09850521946665937,
+    "episodes": 60
+   },
+   "car_wait_per_car": {
+    "mean_difference": -1.0028136893868882,
+    "ci95": [
+     -5.593080032045866,
+     3.1698057865129132
+    ],
+    "p_permutation": 0.668033196680332,
+    "cohens_dz": -0.057715452389182964,
+    "episodes": 60
+   },
+   "walker_wait_per_walker": {
+    "mean_difference": -2.5649993360133694,
+    "ci95": [
+     -3.252231120168386,
+     -1.8559814452858223
+    ],
+    "p_permutation": 9.999000099990002e-05,
+    "cohens_dz": -0.9072642125932211,
+    "episodes": 60
+   },
+   "served": {
+    "mean_difference": 0.3666666666666669,
+    "ci95": [
+     -0.6999999999999997,
+     1.555555555555556
+    ],
+    "p_permutation": 0.547045295470453,
+    "cohens_dz": 0.08073172220453212,
+    "episodes": 60
+   },
+   "switches": {
+    "mean_difference": 27.222222222222218,
+    "ci95": [
+     26.044444444444444,
+     28.283333333333335
+    ],
+    "p_permutation": 9.999000099990002e-05,
+    "cohens_dz": 6.0958816373948315,
+    "episodes": 60
+   }
+  },
+  "PPO minus max pressure": {
+   "person_seconds_waiting": {
+    "mean_difference": 1442.6277777777775,
+    "ci95": [
+     1098.7688888888888,
+     1814.2122222222222
+    ],
+    "p_permutation": 9.999000099990002e-05,
+    "cohens_dz": 0.9959401759035501,
+    "episodes": 60
+   },
+   "car_wait_per_car": {
+    "mean_difference": 21.05620543209244,
+    "ci95": [
+     16.769465667829717,
+     25.6719721035317
+    ],
+    "p_permutation": 9.999000099990002e-05,
+    "cohens_dz": 1.174343841822,
+    "episodes": 60
+   },
+   "walker_wait_per_walker": {
+    "mean_difference": 0.9002767773102669,
+    "ci95": [
+     0.3295288238519537,
+     1.4429533908974481
+    ],
+    "p_permutation": 0.0031996800319968005,
+    "cohens_dz": 0.40701358433883594,
+    "episodes": 60
+   },
+   "served": {
+    "mean_difference": -4.0,
+    "ci95": [
+     -5.311111111111112,
+     -2.833194444444446
+    ],
+    "p_permutation": 9.999000099990002e-05,
+    "cohens_dz": -0.8093516637726171,
+    "episodes": 60
+   },
+   "switches": {
+    "mean_difference": 25.38888888888889,
+    "ci95": [
+     23.594305555555554,
+     27.188888888888886
+    ],
+    "p_permutation": 9.999000099990002e-05,
+    "cohens_dz": 3.5733227854063565,
+    "episodes": 60
+   }
+  }
+ },
+ "person_seconds_by_demand": {
+  "light (<0.08 cars/s)": {
+   "fixed 20 s": 1033.111111111111,
+   "max pressure": 552.4444444444445,
+   "PPO": 977.4814814814813
+  },
+  "medium": {
+   "fixed 20 s": 2384.2727272727275,
+   "max pressure": 1101.4545454545455,
+   "PPO": 2224.348484848485
+  },
+  "heavy (>=0.15)": {
+   "fixed 20 s": 6674.55,
+   "max pressure": 3805.6,
+   "PPO": 6515.766666666666
+  }
+ },
+ "ppo_by_training_seed": {
+  "7": 2692.7833333333333,
+  "21": 2842.133333333333,
+  "43": 4307.366666666667
+ }
+}

@@ -23,6 +23,7 @@ GROUPS = {
     "emotions": tuple(range(12, 20)),
     "social": (20, 21, 22, 23, 56),
     "memory": (24, 25, 53, 54),
+    "plan": tuple(range(57, 66)),
 }
 VARIANTS = ("conditioned", "basic", "no-memory")
 
@@ -99,6 +100,7 @@ def export_actor(model, schema, variant, destination, steps, seed):
         "assistance_credit": getattr(model, "resident_assistance_credit", 0),
         "team_weight": getattr(model, "resident_team_weight", 0),
         "personal_rewards": getattr(model, "resident_personal_rewards", False),
+        "plans": getattr(model, "resident_plans", False),
         "mask": mask_for(variant), "layers": dense, "parity": {"observation": sample.tolist(), "probabilities": probs.tolist()},
     }
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -117,6 +119,7 @@ def main():
                         help="Behaviour-clone this many rule decisions before PPO (0 = off)")
     parser.add_argument("--personal-rewards", action="store_true",
                         help="Weight social, work and novelty rewards by each resident's personality")
+    parser.add_argument("--plans", action="store_true", help="Give residents procedural day plans (schema 3, reward revision 9)")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--steps", type=int)
     parser.add_argument("--layout", type=Path)
@@ -137,12 +140,13 @@ def main():
         default_dir = Path("experiments/runs")
     else:
         default_dir = Path("experiments/runs") / ("assistance-curriculum" if args.assistance_credit else "assistance")
-    team = (f"-team{args.team_weight:g}" if args.team_weight else "") + ("-personal" if args.personal_rewards else "") + ("-bc" if args.imitate else "")
+    team = (f"-team{args.team_weight:g}" if args.team_weight else "") + ("-personal" if args.personal_rewards else "") + ("-bc" if args.imitate else "") + ("-plans" if args.plans else "")
     run = (args.run_dir or default_dir) / f"{args.variant}{team}-{args.seed}"
     run.mkdir(parents=True, exist_ok=True)
     town = ResidentTown(count, horizon=ASSISTANCE_HORIZON if args.scenario == "assistance" else 360,
                         layout=args.layout, scenario=args.scenario, assistance_credit=args.assistance_credit,
-                        team_weight=args.team_weight, personal_rewards=args.personal_rewards)
+                        team_weight=args.team_weight, personal_rewards=args.personal_rewards,
+                        plans="procedural" if args.plans else None)
     env = SharedVecEnv(town, mask_for(args.variant))
     checkpoint = CheckpointCallback(save_freq=max(rollout, math.ceil(steps / count / 4)), save_path=str(run),
                                     name_prefix=f"ppo_{args.variant}")
@@ -167,9 +171,11 @@ def main():
             model.resident_assistance_credit = args.assistance_credit
             model.resident_team_weight = args.team_weight
             model.resident_personal_rewards = args.personal_rewards
+            model.resident_plans = args.plans
         imitation = None
         if args.imitate and not args.resume:
-            imitation = imitate_rules(model, ResidentTown(count, horizon=360, layout=args.layout, personal_rewards=args.personal_rewards),
+            imitation = imitate_rules(model, ResidentTown(count, horizon=360, layout=args.layout, personal_rewards=args.personal_rewards,
+                                                   plans="procedural" if args.plans else None),
                                       mask_for(args.variant), args.imitate, args.seed)
             export_actor(model, town.schema, args.variant, run / "actor-bc.json", 1, args.seed)  # 1 step: an imitation-only actor
             print(json.dumps({"imitation": imitation}), flush=True)
@@ -182,7 +188,7 @@ def main():
         model.save(run / "checkpoint")
         artifact = args.export or run / "actor.json"
         export_actor(model, town.schema, args.variant, artifact, model.num_timesteps, args.seed)
-        results = {"imitation": imitation, "variant": args.variant, "team_weight": args.team_weight, "personal_rewards": args.personal_rewards, "scenario": args.scenario, "assistance_credit": args.assistance_credit,
+        results = {"imitation": imitation, "variant": args.variant, "team_weight": args.team_weight, "personal_rewards": args.personal_rewards, "plans": args.plans, "scenario": args.scenario, "assistance_credit": args.assistance_credit,
                    "seed": args.seed, "residents": count, "steps": model.num_timesteps,
                    "trained_steps": trained, "seconds": round(seconds, 3), "samples_per_second": round(trained / seconds, 1),
                    "town_steps_per_second": round(trained / count / seconds, 1)}

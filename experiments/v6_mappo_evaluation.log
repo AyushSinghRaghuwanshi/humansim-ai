@@ -1,0 +1,30 @@
+
+training layout
+  MAPPO (central critic)   meetups=0.120 meetups_planned=1.139 plan_adherence=0.653 informs=0.000 useful_informs=0.000 social=0.256 hunger=0.283 fatigue=0.134 team_return=-4.922
+  IPPO (local critic)      meetups=0.093 meetups_planned=1.139 plan_adherence=0.652 informs=0.000 useful_informs=0.000 social=0.299 hunger=0.285 fatigue=0.134 team_return=-4.282
+  imitation start          meetups=0.125 meetups_planned=1.139 plan_adherence=0.646 informs=0.000 useful_informs=0.000 social=0.309 hunger=0.310 fatigue=0.112 team_return=-6.805
+  SB3 PPO v5               meetups=0.000 meetups_planned=1.139 plan_adherence=0.304 informs=0.002 useful_informs=0.002 social=0.000 hunger=0.096 fatigue=0.095 team_return=-3.513
+    MAPPO-IPPO meetups          +0.028 CI [-0.019, +0.079] p=0.4192
+    MAPPO-IPPO meetups_planned  +0.000 CI [+0.000, +0.000] p=1.0000
+    MAPPO-IPPO plan_adherence   +0.002 CI [-0.003, +0.007] p=0.5565
+    MAPPO-IPPO informs          +0.000 CI [+0.000, +0.000] p=1.0000
+    MAPPO-IPPO useful_informs   +0.000 CI [+0.000, +0.000] p=1.0000
+    MAPPO-IPPO social           -0.043 CI [-0.089, +0.005] p=0.1177
+    MAPPO-IPPO hunger           -0.002 CI [-0.016, +0.012] p=0.7437
+    MAPPO-IPPO fatigue          -0.001 CI [-0.014, +0.014] p=0.9384
+    MAPPO-IPPO team_return      -0.640 CI [-1.458, +0.192] p=0.1814
+
+unseen layout (seed 42)
+  MAPPO (central critic)   meetups=0.062 meetups_planned=1.160 plan_adherence=0.655 informs=0.000 useful_informs=0.000 social=0.248 hunger=0.293 fatigue=0.182 team_return=-5.390
+  IPPO (local critic)      meetups=0.065 meetups_planned=1.160 plan_adherence=0.652 informs=0.000 useful_informs=0.000 social=0.248 hunger=0.291 fatigue=0.183 team_return=-5.589
+  imitation start          meetups=0.097 meetups_planned=1.160 plan_adherence=0.638 informs=0.000 useful_informs=0.000 social=0.335 hunger=0.320 fatigue=0.177 team_return=-7.424
+  SB3 PPO v5               meetups=0.000 meetups_planned=1.160 plan_adherence=0.296 informs=0.005 useful_informs=0.005 social=0.000 hunger=0.109 fatigue=0.093 team_return=-3.714
+    MAPPO-IPPO meetups          -0.002 CI [-0.028, +0.021] p=1.0000
+    MAPPO-IPPO meetups_planned  +0.000 CI [+0.000, +0.000] p=1.0000
+    MAPPO-IPPO plan_adherence   +0.003 CI [-0.004, +0.009] p=0.4234
+    MAPPO-IPPO informs          +0.000 CI [+0.000, +0.000] p=1.0000
+    MAPPO-IPPO useful_informs   +0.000 CI [+0.000, +0.000] p=1.0000
+    MAPPO-IPPO social           +0.000 CI [-0.034, +0.036] p=0.9854
+    MAPPO-IPPO hunger           +0.001 CI [-0.008, +0.011] p=0.8397
+    MAPPO-IPPO fatigue          -0.001 CI [-0.012, +0.010] p=0.8514
+    MAPPO-IPPO team_return      +0.199 CI [-0.319, +0.787] p=0.5712
