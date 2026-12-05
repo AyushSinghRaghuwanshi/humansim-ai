@@ -1,0 +1,79 @@
+{
+ "residents": 600,
+ "dilemmas": {
+  "lost property": {
+   "prosocial_rate": 0.9177083333333333,
+   "residents_always_prosocial": 0.25333333333333335,
+   "residents_never_prosocial": 0.0,
+   "between_resident_sd": 0.11096072722414499,
+   "retest_agreement": 0.8861111111111112,
+   "chance_agreement": 0.8735850694444446,
+   "retest_kappa": 0.0990867266359949,
+   "rho honesty weight - prosocial rate": 0.4490922474784652
+  },
+  "share food": {
+   "prosocial_rate": 0.8013020833333333,
+   "residents_always_prosocial": 0.14,
+   "residents_never_prosocial": 0.0,
+   "between_resident_sd": 0.1899491019979468,
+   "retest_agreement": 0.8346875,
+   "chance_agreement": 0.7537272135416667,
+   "retest_kappa": 0.3287423170973498,
+   "rho empathy weight - prosocial rate": 0.4233228981191614
+  },
+  "keep a promise": {
+   "prosocial_rate": 0.9034027777777777,
+   "residents_always_prosocial": 0.48333333333333334,
+   "residents_never_prosocial": 0.0,
+   "between_resident_sd": 0.15962737219927825,
+   "retest_agreement": 0.9073611111111113,
+   "chance_agreement": 0.8764293981481482,
+   "retest_kappa": 0.2503161148316404,
+   "rho promises weight - prosocial rate": 0.3178768274356317
+  },
+  "help or work": {
+   "prosocial_rate": 0.28658854166666664,
+   "residents_always_prosocial": 0.0,
+   "residents_never_prosocial": 0.008333333333333333,
+   "between_resident_sd": 0.20523043285982612,
+   "retest_agreement": 0.8175520833333333,
+   "chance_agreement": 0.6753279622395834,
+   "retest_kappa": 0.43805472770248405,
+   "rho empathy weight - prosocial rate": 0.4103680843557898
+  }
+ },
+ "cross_dilemma_rho": {
+  "lost property ~ share food": 0.6511368087133574,
+  "lost property ~ keep a promise": 0.6299921944227622,
+  "lost property ~ help or work": 0.5443239008997247,
+  "share food ~ keep a promise": 0.5925467015186152,
+  "share food ~ help or work": 0.8603280564668234,
+  "keep a promise ~ help or work": 0.4955449320692557
+ },
+ "trait_rho": {
+  "lost property": {
+   "agreeableness": 0.45128580912724753,
+   "conscientiousness": 0.2918494773596593,
+   "empathy": 0.08788318856441267,
+   "neuroticism": -0.31546482073561316
+  },
+  "share food": {
+   "agreeableness": 0.47869499637498986,
+   "conscientiousness": -0.02781818838385662,
+   "empathy": 0.34813307814743927,
+   "neuroticism": -0.3997884994124984
+  },
+  "keep a promise": {
+   "agreeableness": 0.32174644929569246,
+   "conscientiousness": 0.246392851091253,
+   "empathy": 0.01773877149658749,
+   "neuroticism": -0.285440515112542
+  },
+  "help or work": {
+   "agreeableness": 0.5010361695449154,
+   "conscientiousness": -0.2859522943119286,
+   "empathy": 0.34796446656796265,
+   "neuroticism": -0.37314964763791003
+  }
+ }
+}

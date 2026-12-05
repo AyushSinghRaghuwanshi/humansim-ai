@@ -24,3 +24,4 @@ Thumbs.db
 .idea/
 
 # Local tool config
+experiments/runs/*/demonstrations-*.npz
