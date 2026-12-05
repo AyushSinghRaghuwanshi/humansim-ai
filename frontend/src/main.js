@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './styles.css';
-import { loadSettings, saveSettings, QUALITY_PRESETS } from './config.js';
+import { loadSettings, saveSettings, QUALITY_PRESETS, RESIDENT_MODELS } from './config.js';
+import { Rain } from './world/rain.js';
 import { setAnisotropy, seededRandom } from './world/textures.js';
 import { buildCity } from './world/city.js';
 import { DayNight } from './world/dayNight.js';
@@ -24,6 +25,7 @@ import { Traffic } from './traffic/traffic.js';
 import { learnedPolicy } from './traffic/signals.js';
 import { SignalVisuals } from './traffic/signalVisuals.js';
 import { DemoTour } from './ui/demoTour.js';
+import { Benchmark } from './ui/benchmark.js';
 import { Driving } from './traffic/driving.js';
 import { PostFx } from './world/postfx.js';
 import { StreetLights } from './world/streetLights.js';
@@ -111,7 +113,9 @@ async function start() {
   const npcs = new Wanderers(town, npcOutfits, quality.shadows);
   const director = new ResidentDirector(town, npcs.people, settings, dayNight);
   town.residentDirector = director;
-  await director.loadPolicy(`${import.meta.env.BASE_URL}models/residents-ppo.json`);
+  const modelUrl = (key) => `${import.meta.env.BASE_URL}models/${RESIDENT_MODELS[key].file}`;
+  let loadedModel = settings.residentModel;
+  await director.loadPolicy(modelUrl(loadedModel), RESIDENT_MODELS[loadedModel].label);
   director.update(0, dayNight.hours);
 
   const cafe = layout.destinations.find((d) => d.name.includes('Café')) ?? layout.destinations[0];
@@ -143,8 +147,14 @@ async function start() {
   const view = new ThirdPersonCamera(camera, city.cameraBlockers, city.heightAt, settings);
   view.yaw = opening.yaw;
   const sounds = new Sounds();
+  let applyServices = () => {}; // set once the police exist
   const applyLiveSettings = () => {
     applySignalPolicy();
+    applyServices();
+    if (settings.residentModel !== loadedModel) {
+      loadedModel = settings.residentModel;
+      director.loadPolicy(modelUrl(loadedModel), RESIDENT_MODELS[loadedModel].label);
+    }
     sounds.setVolume(settings.audioVolume);
     hud.stats.classList.toggle('hidden', !settings.showFps);
   };
@@ -156,7 +166,12 @@ async function start() {
     url.searchParams.delete('npcs');
     location.replace(url.href);
   }
-  const pauseMenu = new PauseMenu(settings, { resume: () => input.capture(), applyLive: applyLiveSettings, reload: reloadSettings });
+  const startScenario = (kind) => {
+    if (settings.residentController === 'legacy') return null;
+    const entry = kind === 'gathering' ? director.events.startGathering({ soon: true }) : director.events.trigger(kind);
+    return entry?.text ?? null;
+  };
+  const pauseMenu = new PauseMenu(settings, { resume: () => input.capture(), applyLive: applyLiveSettings, reload: reloadSettings, scenario: startScenario });
   applyLiveSettings();
   const fights = new Fights(player, npcs, hud, sounds);
   const minimap = new Minimap(document.querySelector('#minimap canvas'), layout, document.querySelector('#minimap .north'));
@@ -169,6 +184,11 @@ async function start() {
   const police = new Police({
     town, npcs, player, fights, hud, sounds, driving, wallet, count: OFFICERS, castShadow: quality.shadows, rand,
   });
+  police.incidents = () => (settings.residentController === 'legacy' ? [] : director.events.incidents());
+  applyServices = () => { police.strategy = settings.dispatchStrategy; };
+  inspector.police = police;
+  applyServices();
+  const rain = new Rain(scene, quality);
   fights.onRespawn = () => {
     police.wanted = false;
     police.standDown();
@@ -222,6 +242,9 @@ async function start() {
         break;
       case 'KeyV':
         inspector.follow();
+        break;
+      case 'KeyU':
+        inspector.nextTab();
         break;
       case 'PageUp':
       case 'PageDown':
@@ -297,6 +320,10 @@ async function start() {
   const demoButton = document.getElementById('demo-start');
   demoButton.addEventListener('click', () => { demo.start(); sounds.unlock(); });
   if (new URLSearchParams(location.search).has('demo')) demo.start();
+  // ?bench: fixed camera, hands-free performance measurement (ui/benchmark.js).
+  const benchParams = new URLSearchParams(location.search);
+  const bench = benchParams.has('bench') ? new Benchmark({ settings, director, renderer, params: benchParams }) : null;
+  const benchFocus = bench ? player.position.clone() : null;
   const endDemo = (event) => {
     if (!demo.active || event.target === demoButton) return;
     demo.end();
@@ -331,7 +358,7 @@ async function start() {
   };
 
   // Development only: a handle for debugging and screenshots from the console.
-  if (import.meta.env.DEV) window.humansim = { traffic, player, view, director, camera, npcs };
+  if (import.meta.env.DEV) window.humansim = { traffic, player, view, director, camera, npcs, police, renderer, scene, settings };
   renderer.setAnimationLoop((now) => {
     renderer.info.reset();
     const elapsed = lastFrame == null ? 0 : (now - lastFrame) / 1000;
@@ -346,11 +373,13 @@ async function start() {
     const inCar = driving.driving && !driving.takeover;
     view.setDriving(inCar && !inspector.following);
     demo.update(dt);
-    const focus = demo.focus ?? (inspector.following ? inspector.person.position
+    if (bench) view.yaw += dt * 0.1;
+    const focus = benchFocus ?? demo.focus ?? (inspector.following ? inspector.person.position
       : (inCar ? driving.car.position : player.position));
     view.update(dt, focus);
     director.planFocus = focus;
 
+    const simStart = performance.now();
     if (!started || playing) {
       director.update(dt, dayNight.hours);
       npcs.update(dt, player, camera, quality.fogFar, focus);
@@ -366,9 +395,11 @@ async function start() {
       dayNight.update(dt, player.position, city);
       streetLights.update(dt, player.position, dayNight.nightFactor);
       signalHeads.update();
+      rain.update(dt, director.events.raining, camera.position);
       hud.update(dt);
     }
 
+    const simMs = performance.now() - simStart;
     const near = playing ? nearbyTalker() : null;
     hud.setPrompt(jobPrompt ?? (near && playing ? `E  talk to ${near.name}` : carPrompt));
     inspector.update(dt);
@@ -382,7 +413,15 @@ async function start() {
       district = here;
       if (playing) hud.showArea(here);
     }
+    const renderStart = performance.now();
     postFx.render(dayNight.nightFactor);
+    bench?.frame(elapsed, simMs, performance.now() - renderStart);
+    // Dev only: window.__capture = 'name.jpg' saves this frame to docs/media (see vite.config.js).
+    if (import.meta.env.DEV && window.__capture) {
+      const name = window.__capture;
+      window.__capture = null;
+      renderer.domElement.toBlob((blob) => fetch(`/__capture?name=${name}`, { method: 'POST', body: blob }), 'image/jpeg', 0.86);
+    }
 
     if (elapsed > 0 && elapsed < 1 && hud.tickFps(elapsed, renderer.info.render)) {
       Object.assign(stats, {

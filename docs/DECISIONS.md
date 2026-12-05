@@ -225,3 +225,28 @@ without it. This keeps the slow, unreliable component off the 4-second decision 
 critic. `training/mappo.py` is a compact PPO in PyTorch, used for both MAPPO and IPPO, so the
 comparison differs only in the critic's inputs. The actor format is unchanged, so either
 result runs in the browser.
+
+**D-030 · 2026-12-05 · Coordinated police dispatch is the default.** In the headless
+benchmark (20 paired seeds) the coordinated planner beat the nearest-officer rule on response
+time and on-time share under heavy load, and the original 180 m broadcast was worst on every
+measure. The planner is exact branch and bound over at most 8 officers, so it stays cheap; it
+runs once a second and only when the player isn't wanted. Broadcast and nearest stay
+selectable for comparison.
+
+**D-031 · 2026-12-05 · The round 6 MAPPO actor stays the shipped default.** The curriculum
+and randomised actors were only marginally better on unseen layouts (≤ +0.010 plan
+adherence), the randomised one left residents hungrier at home (H19), and neither learned
+to help ill residents. The game's town is the training layout, so there is no case for
+switching. Both new actors ship as options in the pause menu.
+
+**D-032 · 2026-12-05 · LLM dialogue must be grounded to be shown.** The dialogue benchmark
+showed the 1.5B model dropped the key fact (a shut café, recent trouble) from most replies.
+The validator now requires the closed café's name and a danger word when those facts exist;
+otherwise the procedural line is used. Fewer lines are model-voiced (46.9%), but 95% of what
+players see is grounded. Accuracy over flavour.
+
+**D-033 · 2026-12-05 · Town events act through perception only.** Gatherings become plan
+slots, illness lowers health so the existing "need for help nearby" input fires, shift
+changes trigger a replan. No event adds an observation feature, so every trained actor
+(schema 3) still loads, and the events double as a test of whether policies react to
+situations they didn't see in training.

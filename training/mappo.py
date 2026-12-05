@@ -70,6 +70,73 @@ def critic_inputs(world, obs: np.ndarray, central: bool) -> np.ndarray:
     return np.concatenate([obs, mean, partner, flag], axis=1)
 
 
+GAMMA, LAMBDA, CLIP, EPOCHS, MINIBATCH, ENTROPY = 0.995, 0.95, 0.2, 4, 1024, 0.005
+
+
+def collect(make_town, actor, value, central: bool, rng, episodes: int):
+    """Play `episodes` episodes (each from make_town()) and return a PPO batch with GAE."""
+    batch = {k: [] for k in ("obs", "cin", "act", "logp", "adv", "ret")}
+    stats = {"reward": 0.0, "meetups": 0.0, "informs": 0.0}
+    for _ in range(episodes):
+        town = make_town()
+        obs_dict, _ = town.reset(seed=int(rng.integers(1 << 30)))
+        agents = town.possible_agents
+        O, C, A, L, R, V = [], [], [], [], [], []
+        obs = np.stack([obs_dict[a] for a in agents])
+        while town.agents:
+            cin = critic_inputs(town.world, obs, central)
+            with torch.no_grad():
+                logits = actor(torch.as_tensor(obs))
+                dist = torch.distributions.Categorical(logits=logits)
+                action = dist.sample()
+                v = value(torch.as_tensor(cin, dtype=torch.float32)).squeeze(-1)
+            obs_dict, rewards, *_ = town.step(dict(zip(agents, action.tolist(), strict=True)))
+            O.append(obs); C.append(cin); A.append(action.numpy()); L.append(dist.log_prob(action).numpy())
+            R.append(np.array([rewards[a] for a in agents], np.float32)); V.append(v.numpy())
+            obs = np.stack([obs_dict[a] for a in agents])
+        with torch.no_grad():  # the episode is cut by the horizon, not ended: bootstrap
+            last = value(torch.as_tensor(critic_inputs(town.world, obs, central), dtype=torch.float32)).squeeze(-1).numpy()
+        R, V = np.array(R), np.array(V)
+        adv = np.zeros_like(R)
+        gae = np.zeros(R.shape[1], np.float32)
+        for t in reversed(range(len(R))):
+            nxt = V[t + 1] if t + 1 < len(R) else last
+            gae = R[t] + GAMMA * nxt - V[t] + GAMMA * LAMBDA * gae
+            adv[t] = gae
+        # Flatten per episode: towns in one batch may have different populations.
+        batch["obs"].append(np.concatenate(O)); batch["cin"].append(np.concatenate(C)); batch["act"].append(np.concatenate(A))
+        batch["logp"].append(np.concatenate(L)); batch["adv"].append(adv.reshape(-1)); batch["ret"].append((adv + V).reshape(-1))
+        metrics = town.metrics()
+        stats["reward"] += float(R.sum(0).mean()) / episodes
+        stats["meetups"] += float(np.mean([m["meetups"] for m in metrics])) / episodes
+        stats["informs"] += float(np.mean([m["informs"] for m in metrics])) / episodes
+    return batch, stats
+
+
+def ppo_update(actor, value, actor_opt, critic_opt, batch, train_actor: bool) -> int:
+    """Clipped PPO on one batch. Returns the number of samples; stores the last value loss in batch."""
+    obs_t = torch.as_tensor(np.concatenate(batch["obs"]))
+    cin_t = torch.as_tensor(np.concatenate(batch["cin"]), dtype=torch.float32)
+    act_t = torch.as_tensor(np.concatenate(batch["act"]))
+    logp_t = torch.as_tensor(np.concatenate(batch["logp"]))
+    adv_t = torch.as_tensor(np.concatenate(batch["adv"]))
+    ret_t = torch.as_tensor(np.concatenate(batch["ret"]))
+    adv_t = (adv_t - adv_t.mean()) / (adv_t.std() + 1e-8)
+    # The first update only fits the critic, so a random critic can't wreck the cloned actor.
+    for _ in range(EPOCHS):
+        for idx in torch.randperm(len(obs_t)).split(MINIBATCH):
+            v_loss = ((value(cin_t[idx]).squeeze(-1) - ret_t[idx]) ** 2).mean()
+            critic_opt.zero_grad(); v_loss.backward(); critic_opt.step()
+            if train_actor:
+                dist = torch.distributions.Categorical(logits=actor(obs_t[idx]))
+                ratio = torch.exp(dist.log_prob(act_t[idx]) - logp_t[idx])
+                a = adv_t[idx]
+                loss = -torch.min(ratio * a, torch.clamp(ratio, 1 - CLIP, 1 + CLIP) * a).mean() - ENTROPY * dist.entropy().mean()
+                actor_opt.zero_grad(); loss.backward(); actor_opt.step()
+    batch["v_loss"] = float(v_loss.detach())
+    return len(obs_t)
+
+
 def export(actor: nn.Sequential, path: Path, central: bool, steps: int, seed: int):
     linears = [m for m in actor if isinstance(m, nn.Linear)]
     layers = [{"weights": m.weight.detach().tolist(), "bias": m.bias.detach().tolist(),
@@ -106,66 +173,14 @@ def main():
     value = critic(n_features * 3 + 1 if central else n_features)
     actor_opt = torch.optim.Adam(actor.parameters(), lr=1e-4)
     critic_opt = torch.optim.Adam(value.parameters(), lr=5e-4)
-    gamma, lam, clip, epochs, minibatch, entropy_coef = 0.995, 0.95, 0.2, 4, 1024, 0.005
     run = args.run_dir / f"{args.critic}-{args.seed}"
     run.mkdir(parents=True, exist_ok=True)
     log, done_steps, update, started = [], 0, 0, time.perf_counter()
     while done_steps < args.steps:
-        batch = {k: [] for k in ("obs", "cin", "act", "logp", "adv", "ret")}
-        stats = {"reward": 0.0, "meetups": 0.0, "informs": 0.0}
-        for _ in range(args.episodes_per_update):
-            obs_dict, _ = town.reset(seed=int(rng.integers(1 << 30)))
-            agents = town.possible_agents
-            O, C, A, L, R, V = [], [], [], [], [], []
-            obs = np.stack([obs_dict[a] for a in agents])
-            while town.agents:
-                cin = critic_inputs(town.world, obs, central)
-                with torch.no_grad():
-                    logits = actor(torch.as_tensor(obs))
-                    dist = torch.distributions.Categorical(logits=logits)
-                    action = dist.sample()
-                    v = value(torch.as_tensor(cin, dtype=torch.float32)).squeeze(-1)
-                obs_dict, rewards, *_ = town.step(dict(zip(agents, action.tolist(), strict=True)))
-                O.append(obs); C.append(cin); A.append(action.numpy()); L.append(dist.log_prob(action).numpy())
-                R.append(np.array([rewards[a] for a in agents], np.float32)); V.append(v.numpy())
-                obs = np.stack([obs_dict[a] for a in agents])
-            with torch.no_grad():  # the episode is cut by the horizon, not ended: bootstrap
-                last = value(torch.as_tensor(critic_inputs(town.world, obs, central), dtype=torch.float32)).squeeze(-1).numpy()
-            R, V = np.array(R), np.array(V)
-            adv = np.zeros_like(R)
-            gae = np.zeros(R.shape[1], np.float32)
-            for t in reversed(range(len(R))):
-                nxt = V[t + 1] if t + 1 < len(R) else last
-                gae = R[t] + gamma * nxt - V[t] + gamma * lam * gae
-                adv[t] = gae
-            batch["obs"] += O; batch["cin"] += C; batch["act"] += A; batch["logp"] += L
-            batch["adv"].append(adv); batch["ret"].append(adv + V)
-            metrics = town.metrics()
-            stats["reward"] += float(R.sum(0).mean()) / args.episodes_per_update
-            stats["meetups"] += float(np.mean([m["meetups"] for m in metrics])) / args.episodes_per_update
-            stats["informs"] += float(np.mean([m["informs"] for m in metrics])) / args.episodes_per_update
-        obs_t = torch.as_tensor(np.concatenate(batch["obs"]))
-        cin_t = torch.as_tensor(np.concatenate(batch["cin"]), dtype=torch.float32)
-        act_t = torch.as_tensor(np.concatenate(batch["act"]))
-        logp_t = torch.as_tensor(np.concatenate(batch["logp"]))
-        adv_t = torch.as_tensor(np.concatenate([a.reshape(-1) for a in batch["adv"]]))
-        ret_t = torch.as_tensor(np.concatenate([r.reshape(-1) for r in batch["ret"]]))
-        adv_t = (adv_t - adv_t.mean()) / (adv_t.std() + 1e-8)
-        # The first update only fits the critic, so a random critic can't wreck the cloned actor.
-        train_actor = update > 0
-        for _ in range(epochs):
-            for idx in torch.randperm(len(obs_t)).split(minibatch):
-                v_loss = ((value(cin_t[idx]).squeeze(-1) - ret_t[idx]) ** 2).mean()
-                critic_opt.zero_grad(); v_loss.backward(); critic_opt.step()
-                if train_actor:
-                    dist = torch.distributions.Categorical(logits=actor(obs_t[idx]))
-                    ratio = torch.exp(dist.log_prob(act_t[idx]) - logp_t[idx])
-                    a = adv_t[idx]
-                    loss = -torch.min(ratio * a, torch.clamp(ratio, 1 - clip, 1 + clip) * a).mean() - entropy_coef * dist.entropy().mean()
-                    actor_opt.zero_grad(); loss.backward(); actor_opt.step()
-        done_steps += len(obs_t)
+        batch, stats = collect(lambda: town, actor, value, central, rng, args.episodes_per_update)
+        done_steps += ppo_update(actor, value, actor_opt, critic_opt, batch, train_actor=update > 0)
         update += 1
-        log.append({"update": update, "steps": done_steps, **{k: round(v, 4) for k, v in stats.items()}, "value_loss": round(float(v_loss.detach()), 4)})
+        log.append({"update": update, "steps": done_steps, **{k: round(v, 4) for k, v in stats.items()}, "value_loss": round(batch["v_loss"], 4)})
         print(json.dumps(log[-1]), flush=True)
     export(actor, run / "actor.json", central, done_steps, args.seed)
     (run / "training.json").write_text(json.dumps({"critic": args.critic, "seed": args.seed, "steps": done_steps,

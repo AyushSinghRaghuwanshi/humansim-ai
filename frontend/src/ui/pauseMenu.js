@@ -1,12 +1,13 @@
 import { QUALITY_PRESETS, saveSettings } from '../config.js';
 
 export class PauseMenu {
-  constructor(settings, { resume, applyLive, reload }) {
+  constructor(settings, { resume, applyLive, reload, scenario }) {
     this.dialog = document.getElementById('pause-menu');
     this.message = document.getElementById('capture-message');
     this.resumeButton = document.getElementById('resume-game');
     this.form = this.dialog.querySelector('form');
-    const live = ['sensitivityX', 'sensitivityY', 'cameraDistance', 'audioVolume', 'invertY', 'showFps', 'residentController', 'signalPolicy', 'decisionSeconds'];
+    const live = ['sensitivityX', 'sensitivityY', 'cameraDistance', 'audioVolume', 'invertY', 'showFps', 'residentController', 'signalPolicy', 'decisionSeconds',
+      'residentModel', 'dispatchStrategy', 'townEvents'];
     for (const key of [...live, 'quality', 'npcCount']) {
       const input = this.form.elements[key];
       if (input.type === 'checkbox') input.checked = settings[key];
@@ -32,7 +33,7 @@ export class PauseMenu {
       const input = event.target;
       if (!live.includes(input.name)) return;
       if (input.type === 'checkbox') settings[input.name] = input.checked;
-      else if (input.name === 'residentController' || input.name === 'signalPolicy') settings[input.name] = input.value;
+      else if (input.tagName === 'SELECT') settings[input.name] = input.value;
       else settings[input.name] = input.valueAsNumber;
       saveSettings(settings);
       applyLive();
@@ -48,6 +49,13 @@ export class PauseMenu {
       resume();
     });
     this.dialog.addEventListener('cancel', (event) => event.preventDefault());
+    // Scenario buttons start a town event now (the inspector's timeline shows how it plays out).
+    for (const button of this.dialog.querySelectorAll('[data-scenario]')) {
+      button.addEventListener('click', () => {
+        const result = scenario?.(button.dataset.scenario);
+        this.message.textContent = result ? `Started: ${result}. Resume and press I to watch it in the timeline.` : 'That event cannot start right now (e.g. a gathering at night).';
+      });
+    }
   }
 
   show(message = '') {

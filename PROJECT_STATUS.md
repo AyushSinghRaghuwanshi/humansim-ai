@@ -1,5 +1,20 @@
 # Project status
 
+## 5 December 2026, round 7: generalisation, events, dispatch, explainability, benchmarks
+
+| Feature (brief section) | Status |
+|---|---|
+| Curriculum and domain randomisation (19) | Implemented and evaluated on unseen layouts (seeds 42, 77) with 20 residents. H15 supported (randomised +0.010 plan adherence, p = 0.0005); H16 reversed (curriculum −0.004 vs randomised, p = 0.04); H17 not supported; H18 inconclusive (p = 0.064); H19 supported for randomised only. A first run had a duplicate-organiser bug; it was fixed, retrained and both runs are reported. Shipped default stays the round 6 MAPPO actor; curriculum and randomised actors are selectable |
+| Town events (23): gatherings, illness, shift changes, closures, rain | Implemented in Python and the browser, acting only through existing perceptions. Tested (5 Python, 5 JS). Rain is browser-only presentation. Pause-menu buttons trigger each event |
+| Learned helping of ill residents | **Did not emerge:** rules help 27% of the time, learned policies ≈ 0% |
+| Public-service agents (22): coordinated police dispatch | Implemented (zones + exact assignment over walking distance) and benchmarked: H20 and H21 supported. Coordinated is the in-game default; broadcast and nearest are selectable. Officers respond to welfare checks and community events |
+| Inspector and explainability (26, 27) | Implemented and checked live: Resident, Decision (reason, grouped ablations incl. day plan, input sweeps), Ties (relationship graph) and Town (event timeline) tabs, **U** cycles tabs. Rule-controlled residents show the rule's reason. Value estimate is unavailable (actor-only export) and labelled as such |
+| Conversation quality (29) | 48-scenario benchmark with automatic scoring. Raw LLM grounded 16.7%; as shipped, after the validator grounding fix, 95.0%. Model-voiced share fell to 46.9% because ungrounded LLM lines now fall back to procedural ones |
+| Realistic browser benchmark (32) | Done in the embedded browser pane on an integrated GPU: 120 residents at 45 FPS, policy 0.81 ms per frame. One run per configuration, small viewport; a dedicated full-screen run on other hardware is still to do |
+| CV and interview material (37) | `docs/CV_AND_INTERVIEW.md`, every number tied to `experiments/` |
+| README visuals | One in-game screenshot added. A GIF and an inspector screenshot are still to do (the inspector is an HTML overlay that canvas capture doesn't include) |
+| Desktop play-through of falls, controls and the new events | Still needs a manual session (see Desktop acceptance) |
+
 ## 5 December 2026, rounds 5–6: plans, LLM, MAPPO, traffic lights, public demo
 
 | Feature | Status |
@@ -94,7 +109,7 @@ The browser-control host was unavailable. HTTP delivery and the automated client
 2. Walk near walls and awnings, then turn the camera in both directions. Check wall clearance, follow smoothness and recapture after **Escape** and a window switch. Try separate mouse-axis sensitivity, inverted Y and zoom.
 3. Use **G** near an occupied car and watch its seated driver move through the open door. Test braking, reversing and orbiting while driving, then exit. On foot, trade punches with an officer and check that cuffs follow at least three landed hits and a lead in that exchange. Smoke-test a greeting, cash and a job marker.
 4. Press **I** to open the inspector, **J/K** to select a resident and **V** to follow. Try **Compare PPO and rules** in the pause menu. Revisit a resident after a reload to check persistence.
-5. Record FPS and draw calls at the same town location, graphics preset, population and car count before and after a change. The HUD averages whole-frame draw counts across rendering passes. Browser rendering performance remains unmeasured.
+5. Record FPS and draw calls at the same town location, graphics preset, population and car count before and after a change. The HUD averages whole-frame draw counts across rendering passes. Browser rendering performance has now been measured in the embedded pane (AI_RESEARCH.md, "Browser performance"); a full-screen run in a normal browser tab is still open.
 
 The headless task uses simplified navigation motion and scheduled local disturbances. The live town adds Three.js movement and collision, player encounters, traffic, and specialised police and mission behaviour. Model quality and measured limitations are documented in [AI_RESEARCH.md](AI_RESEARCH.md).
 

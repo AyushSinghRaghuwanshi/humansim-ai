@@ -99,7 +99,36 @@
               <option value="fixed">Fixed timer</option>
             </select>
           </label>
+          <label>Resident model
+            <select name="residentModel">
+              <option value="default">Default: shipped actor</option>
+              <option value="mappo">MAPPO, one layout (round 6)</option>
+              <option value="curriculum">MAPPO, curriculum (round 7)</option>
+              <option value="randomised">MAPPO, domain randomised (round 7)</option>
+              <option value="v4">SB3 PPO, personality (round 4)</option>
+              <option value="memory">SB3 PPO, memory (round 3)</option>
+            </select>
+          </label>
+          <label>Police dispatch
+            <select name="dispatchStrategy">
+              <option value="coordinated">Coordinated planner (zones + assignment)</option>
+              <option value="nearest">Nearest officer (rule)</option>
+              <option value="broadcast">Everyone nearby (original rule)</option>
+            </select>
+          </label>
           <label>Decision interval <output for="decisionSeconds"></output><input id="decisionSeconds" name="decisionSeconds" type="range" min="1" max="12" step="1"></label>
+        </fieldset>
+        <fieldset class="scenarios">
+          <legend>Town events</legend>
+          <label class="check"><input name="townEvents" type="checkbox"> Random town events</label>
+          <p>Start one now:</p>
+          <div class="scenario-buttons">
+            <button type="button" data-scenario="gathering">Community gathering</button>
+            <button type="button" data-scenario="illness">Someone feels unwell</button>
+            <button type="button" data-scenario="closure">Café closes</button>
+            <button type="button" data-scenario="shift">Move a shift</button>
+            <button type="button" data-scenario="rain">Rain shower</button>
+          </div>
         </fieldset>
         <fieldset>
           <legend>Town and graphics</legend>
@@ -125,7 +154,14 @@
     </dialog>
     <aside id="resident-inspector" class="hidden" aria-label="Resident inspector">
       <h2>Residents</h2>
-      <p>I close · J / K select · V follow · Page Up / Down scroll</p>
+      <p>I close · J / K select · V follow · U next tab · Page Up / Down scroll</p>
+      <nav class="inspector-tabs" aria-label="Inspector tabs">
+        <button type="button" data-tab="Resident" class="active">Resident</button>
+        <button type="button" data-tab="Decision">Decision</button>
+        <button type="button" data-tab="Ties">Ties</button>
+        <button type="button" data-tab="Town">Town</button>
+      </nav>
+      <canvas class="relationship-graph" width="300" height="210" hidden aria-label="Relationship graph"></canvas>
       <div class="resident-scroll">
         <section class="resident-policy-summary" aria-label="Latest policy decision" hidden>
           <div class="resident-policy-heading">

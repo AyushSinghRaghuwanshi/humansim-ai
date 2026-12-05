@@ -153,6 +153,12 @@ export function validateModelReply(raw, facts) {
   if (!INTENTS.includes(reply.intent)) return null;
   // It may not invent closures: any "closed/shut" claim needs a closure fact behind it.
   if (/\b(closed|shut)\b/i.test(line) && !facts.some((f) => f.kind === 'closure')) return null;
+  // And it may not drop what matters (evaluation/evaluate_dialogue.mjs: the 1.5B model left the
+  // key fact out of most replies). A known closure must name the café; recent trouble must be
+  // mentioned. Otherwise the procedural line, which always includes them, is used.
+  const closure = facts.find((f) => f.kind === 'closure');
+  if (closure && !line.toLowerCase().includes(closure.place.toLowerCase().replace(/ \d+$/, ''))) return null;
+  if (facts.some((f) => f.kind === 'danger') && !/\b(trouble|careful|watch|danger|safe)\b/i.test(line)) return null;
   return { line, intent: reply.intent };
 }
 

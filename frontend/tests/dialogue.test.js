@@ -74,3 +74,12 @@ test('a town of residents produces many different greetings, not one script', ()
   seededRandom(i)).text));
   assert.ok(lines.size >= 20, `only ${lines.size} distinct lines from 30 residents`);
 });
+
+test('model replies must keep the key fact: a known closure names the café, trouble is mentioned', () => {
+  const closure = [{ kind: 'closure', place: 'Coral Bean Café 6', source: 'self' }];
+  assert.equal(validateModelReply(JSON.stringify({ line: 'Lovely day for a walk!', intent: 'chat' }), closure), null);
+  assert.ok(validateModelReply(JSON.stringify({ line: "Skip Coral Bean Café, it's shut today.", intent: 'warn' }), closure));
+  const danger = [{ kind: 'danger', source: 'self' }];
+  assert.equal(validateModelReply(JSON.stringify({ line: 'Hello there.', intent: 'chat' }), danger), null);
+  assert.ok(validateModelReply(JSON.stringify({ line: 'Be careful round here.', intent: 'warn' }), danger));
+});

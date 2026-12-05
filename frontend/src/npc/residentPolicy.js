@@ -5,7 +5,16 @@ export const EXPLANATION_GROUPS = {
   Emotions: Array.from({ length: 8 }, (_, i) => i + 12),
   'Social context': [20, 21, 22, 23, 56],
   Memory: [24, 25, 53, 54],
+  'Day plan': Array.from({ length: 9 }, (_, i) => i + 57),
 };
+// Sensitivity sweeps the inspector shows: one input varied, everything else held at its current value.
+export const SWEEPS = [
+  { feature: 'fatigue', action: 'Rest' },
+  { feature: 'hunger', action: 'Eat' },
+  { feature: 'loneliness', action: 'Socialise' },
+  { feature: 'fear', action: 'Avoid' },
+];
+export const SWEEP_VALUES = [0, 0.25, 0.5, 0.75, 1];
 const prefix = (actual, expected) => Array.isArray(actual) && actual.length > 0 && actual.length <= expected.length &&
   actual.every((value, i) => value === expected[i]);
 
@@ -74,7 +83,22 @@ export class ResidentPolicy {
       return input;
     });
     const [before, lowFatigue, highFatigue, ...ablations] = this.batch([observation, rested, tired, ...perturbations]);
-    return { before, lowFatigue, highFatigue, ablations: labels.map((label, i) => ({ label, probabilities: ablations[i] })) };
+    return { before, lowFatigue, highFatigue,
+      ablations: labels.filter((label) => EXPLANATION_GROUPS[label].some((i) => i < this.inputs))
+        .map((label) => ({ label, probabilities: ablations[labels.indexOf(label)] })) };
+  }
+
+  // Probability of `action` as one input is varied over SWEEP_VALUES, others held fixed.
+  sweep(observation, feature, action) {
+    const index = OBSERVATIONS.indexOf(feature);
+    const a = ACTIONS.indexOf(action);
+    if (index < 0 || index >= this.inputs || a < 0 || a >= this.outputs) return null;
+    const rows = SWEEP_VALUES.map((value) => {
+      const input = observation.slice();
+      input[index] = value;
+      return input;
+    });
+    return this.batch(rows).map((p) => p[a]);
   }
 }
 

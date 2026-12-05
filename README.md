@@ -7,6 +7,8 @@ LLM planner and learned traffic signals, all running in the browser.**
 **[watch the hands-free AI tour](https://ayushsinghraghuwanshi.github.io/humansim-ai/?demo)**.
 No install is needed; the policies are small networks run in plain JavaScript.
 
+![Evening in the town: a resident walks past a café on a palm-lined street](docs/media/town-evening.jpg)
+
 ## What the AI does
 
 | Layer | Method | Where |
@@ -16,7 +18,11 @@ No install is needed; the policies are small networks run in plain JavaScript.
 | Cooperation | From-scratch PPO in PyTorch with a centralised (MAPPO) or local (IPPO) critic | `training/mappo.py` |
 | Memory | Residents remember shut cafés, first-hand or by word of mouth, with trust and decay | `simulation/residents.py` |
 | Traffic lights | Per-junction controller: fixed timer, max-pressure, or PPO trained in a calibrated queueing model and tested inside the real game traffic | `environments/junction.py`, `frontend/src/traffic/signals.js` |
-| Dialogue | Grounded lines from the resident's own state; optional LLM rephrasing, validated | `frontend/src/npc/dialogue.js` |
+| Dialogue | Grounded lines from the resident's own state; optional LLM rephrasing, validated for grounding against a 48-scenario benchmark | `frontend/src/npc/dialogue.js`, `evaluation/evaluate_dialogue.mjs` |
+| Generalisation | Curriculum and domain randomisation over random layouts, populations, closures and events | `training/curriculum.py`, `simulation/events.py` |
+| Town events | Community gatherings, illness, shift changes, café closures and rain, acting only through what residents can perceive | `simulation/events.py`, `frontend/src/npc/townEvents.js` |
+| Police dispatch | Coordinated planner: k-medoids patrol zones and exact officer–incident assignment over walking distance | `frontend/src/police/dispatch.js` |
+| Explainability | Inspector with decision reasons, feature-group ablations, input sweeps, relationship graph and town timeline | `frontend/src/ui/residentInspector.js` |
 
 Cars stop on red and decide on amber by stopping distance. Pedestrians wait for the walk
 phase. The safety timings sit outside every policy, so no controller can show two greens.
@@ -35,6 +41,10 @@ Every number below is in `experiments/`. Hypotheses were written in
 | Does a centralised critic help coordination? (H13) | **No.** MAPPO and IPPO tied on planned meetups (p = 0.42 training layout, p = 1.0 unseen) |
 | What does fine-tuning do to imitation? | Library PPO (SB3) dropped plan adherence from 0.65 to 0.30 and stopped socialising; conservative from-scratch PPO kept 0.65 and improved team return |
 | Traffic lights in the real game traffic | Max-pressure cut delay per junction from 5.7–7.8 s (fixed timer) to 2.5–4.2 s, with zero red-light entries. A PPO controller (imitation, then RL) matched max-pressure (p = 0.21) and transferred to the game with no loss, but didn't beat it |
+| Do domain randomisation and a curriculum help on unseen towns? (round 7) | Randomisation raised plan adherence on unseen layouts by +0.010 (p = 0.0005); the curriculum was slightly *worse* than plain randomisation (−0.004, p = 0.04). Gains are small because the fixed-layout policy already generalised. Helping ill residents did not emerge (rules 27%, learned ≈ 0%) |
+| Does coordinated police dispatch beat nearest-officer? (round 7b) | Yes, under heavy load: responses 76 s faster [55, 99] and 33 points more incidents reached within 4 minutes (20 paired seeds, p = 0.0001) |
+| Is LLM dialogue grounded? | Raw 1.5B replies kept the key fact only 16.7% of the time. With the grounding validator, 95% of what players see is grounded (median latency 766 ms) |
+| Browser performance | 120 residents at 45 FPS on an integrated GPU; the policy batch costs 0.81 ms per frame. Rendering, not AI, sets the frame time (101 FPS at low quality) |
 
 Full write-ups, including the failures and their diagnoses, are in [AI_RESEARCH.md](AI_RESEARCH.md).
 
@@ -96,7 +106,7 @@ LLM, and how closely they followed it.
 | 1 2 3 | quality low / medium / high |
 | [ ] | fewer / more NPCs |
 | H | toggle help |
-| I · J / K · V | open the resident inspector · select previous/next resident · toggle follow |
+| I · J / K · V · U | open the resident inspector · select previous/next resident · toggle follow · next inspector tab (Resident, Decision, Ties, Town) |
 | Page Up / Down | scroll the resident inspector |
 | Escape | pause and release the mouse · **Resume** recaptures it |
 
@@ -105,7 +115,13 @@ shows the current activity, history, policy probabilities, inputs, latency and c
 Resident state is saved in the current browser profile. Police and mission actors keep their
 specialised gameplay controllers.
 
-Benchmark overrides: `http://localhost:5173/?quality=high&npcs=30&cars=20`.
+The pause menu also selects the resident model (round 6 MAPPO, curriculum, randomised and
+older actors), the police dispatch strategy, and town events, with buttons to trigger a
+gathering, an illness, a shift change, a café closure or rain.
+
+Benchmark overrides: `http://localhost:5173/?quality=high&npcs=30&cars=20`. Benchmark mode,
+`?bench=run1&npcs=70&quality=medium&controller=learned`, measures 20 s after a 5 s warm-up
+and leaves the result in `window.__bench`.
 
 **In the town:** hit an officer, or anyone with an officer nearby, and the police come after
 you on foot. An officer can cuff you after landing at least three punches and more hits
@@ -122,6 +138,10 @@ python -m scripts.export_city --seed 7 # regenerate the shared city layout
 python -m scripts.check_stack          # verify the ML stack + quick throughput probe
 python -m training.train_residents --profile smoke --variant conditioned --seed 7
 node evaluation/benchmark_actor.mjs    # time the shipped JS actor outside the renderer
+bash scripts/train_curriculum.sh       # round 7: curriculum and randomised training (CPU, 6 runs in parallel)
+python -m evaluation.evaluate_curriculum  # round 7 evaluation on unseen layouts
+node evaluation/benchmark_dispatch.mjs # police dispatch strategies, 20 paired seeds
+node evaluation/evaluate_dialogue.mjs  # 48-scenario dialogue benchmark (needs Ollama)
 ```
 
 Run an optional local inference API and open its interactive [API docs](http://127.0.0.1:8000/docs).
@@ -145,6 +165,7 @@ runtimes use the same city layout and observation contract. [Architecture](docs/
 * [Architecture & feasibility](docs/ARCHITECTURE.md)
 * [Research plan & hypotheses](docs/RESEARCH_PLAN.md)
 * [Decision log](docs/DECISIONS.md)
+* [CV bullets and interview notes](docs/CV_AND_INTERVIEW.md)
 * [Progress](docs/PROGRESS.md)
 * [Asset licences](ASSET_LICENSES.md)
 

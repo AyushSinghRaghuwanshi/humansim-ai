@@ -1,0 +1,329 @@
+{
+  "description": "In-browser performance benchmark (benchmark mode: ?bench=<label>). 5 s warm-up, 20 s measurement, fixed camera pan.",
+  "date": "2026-12-05",
+  "caveats": [
+    "Run in the desktop app's embedded browser pane, not a dedicated full-screen browser tab.",
+    "Small viewport (751x622); FPS at full HD will be lower on the same GPU.",
+    "Integrated GPU (Intel UHD Graphics, ANGLE D3D11). GPU time is not measured separately; render_cpu_ms is CPU time spent submitting the frame.",
+    "Medium quality frame times cluster at about 20.7 ms, which suggests a frame cap in the pane; low quality reaches about 100 FPS.",
+    "One run per configuration; no repeats, so differences of a few FPS are within run-to-run noise.",
+    "In the llm run the local LLM was enabled; the benchmark does not record how many LLM requests completed during the 20 s window. LLM calls are asynchronous and off the frame loop."
+  ],
+  "runs": [
+    {
+      "config": {
+        "npcs": 30,
+        "cars": 22,
+        "quality": "medium",
+        "controller": "learned",
+        "model": "default",
+        "llm": false,
+        "signals": "learned",
+        "events": true,
+        "label": "b30"
+      },
+      "frames": 1084,
+      "fps_mean": 54.12503682399876,
+      "fps_1pct_low": 19.76675232259327,
+      "frame_ms": {
+        "p50": 20.69999999999709,
+        "p95": 21,
+        "p99": 34.600000000000364,
+        "max": 76.29999999999927
+      },
+      "simulation_cpu_ms": {
+        "mean": 1.6393911436310113,
+        "p95": 3.4000000059604645
+      },
+      "render_cpu_ms": {
+        "mean": 3.3265682658201214,
+        "p95": 4.5
+      },
+      "policy_batch_ms": {
+        "mean": 0.42038745859232335,
+        "samples": 1084
+      },
+      "draw_calls": 179.50553505535055,
+      "triangles": 724646.889298893,
+      "js_heap_mb": 145.08146476745605,
+      "hardware": {
+        "logical_cpus": 12,
+        "device_memory_gb": 16,
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": "751x622",
+        "pixel_ratio": 1,
+        "visible": "visible"
+      }
+    },
+    {
+      "config": {
+        "npcs": 70,
+        "cars": 22,
+        "quality": "medium",
+        "controller": "learned",
+        "model": "default",
+        "llm": false,
+        "signals": "learned",
+        "events": true,
+        "label": "b70"
+      },
+      "frames": 1056,
+      "fps_mean": 52.76306585390227,
+      "fps_1pct_low": 28.752156411730937,
+      "frame_ms": {
+        "p50": 20.700000000000728,
+        "p95": 27.600000000000364,
+        "p99": 27.899999999999636,
+        "max": 69.19999999999709
+      },
+      "simulation_cpu_ms": {
+        "mean": 2.258238637001451,
+        "p95": 6.199999988079071
+      },
+      "render_cpu_ms": {
+        "mean": 4.889962120941191,
+        "p95": 9.199999988079071
+      },
+      "policy_batch_ms": {
+        "mean": 0.6704545426887997,
+        "samples": 1056
+      },
+      "draw_calls": 197.27272727272728,
+      "triangles": 774586.8503787878,
+      "js_heap_mb": 145.88362789154053,
+      "hardware": {
+        "logical_cpus": 12,
+        "device_memory_gb": 16,
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": "751x622",
+        "pixel_ratio": 1,
+        "visible": "visible"
+      }
+    },
+    {
+      "config": {
+        "npcs": 120,
+        "cars": 22,
+        "quality": "medium",
+        "controller": "learned",
+        "model": "default",
+        "llm": false,
+        "signals": "learned",
+        "events": true,
+        "label": "b120"
+      },
+      "frames": 908,
+      "fps_mean": 45.369375671421786,
+      "fps_1pct_low": 28.195488721804285,
+      "frame_ms": {
+        "p50": 20.80000000000291,
+        "p95": 27.80000000000109,
+        "p99": 28.100000000000364,
+        "max": 48.5
+      },
+      "simulation_cpu_ms": {
+        "mean": 3.2425110132683743,
+        "p95": 8.200000017881393
+      },
+      "render_cpu_ms": {
+        "mean": 7.28920704851723,
+        "p95": 11.900000005960464
+      },
+      "policy_batch_ms": {
+        "mean": 0.8088105724312136,
+        "samples": 908
+      },
+      "draw_calls": 293.8909691629956,
+      "triangles": 1031214.3414096916,
+      "js_heap_mb": 299.534423828125,
+      "hardware": {
+        "logical_cpus": 12,
+        "device_memory_gb": 16,
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": "751x622",
+        "pixel_ratio": 1,
+        "visible": "visible"
+      }
+    },
+    {
+      "config": {
+        "npcs": 70,
+        "cars": 22,
+        "quality": "medium",
+        "controller": "rules",
+        "model": "default",
+        "llm": false,
+        "signals": "learned",
+        "events": true,
+        "label": "b70rules"
+      },
+      "frames": 1034,
+      "fps_mean": 51.66331904347913,
+      "fps_1pct_low": 33.50083752093823,
+      "frame_ms": {
+        "p50": 20.700000000000728,
+        "p95": 21,
+        "p99": 27.799999999999272,
+        "max": 34.70000000000073
+      },
+      "simulation_cpu_ms": {
+        "mean": 2.2147001931065518,
+        "p95": 6.699999988079071
+      },
+      "render_cpu_ms": {
+        "mean": 3.622920696376832,
+        "p95": 4.799999982118607
+      },
+      "policy_batch_ms": {
+        "mean": null,
+        "samples": 0
+      },
+      "draw_calls": 152.99613152804642,
+      "triangles": 649766.6441005802,
+      "js_heap_mb": 143.29260921478271,
+      "hardware": {
+        "logical_cpus": 12,
+        "device_memory_gb": 16,
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": "751x622",
+        "pixel_ratio": 1,
+        "visible": "visible"
+      }
+    },
+    {
+      "config": {
+        "npcs": 70,
+        "cars": 22,
+        "quality": "low",
+        "controller": "learned",
+        "model": "default",
+        "llm": false,
+        "signals": "learned",
+        "events": true,
+        "label": "b70low"
+      },
+      "frames": 2020,
+      "fps_mean": 100.96365308488943,
+      "fps_1pct_low": 42.202996412745335,
+      "frame_ms": {
+        "p50": 7.099999999998545,
+        "p95": 14,
+        "p99": 14.100000000002183,
+        "max": 48.600000000000364
+      },
+      "simulation_cpu_ms": {
+        "mean": 1.7173267330273543,
+        "p95": 5
+      },
+      "render_cpu_ms": {
+        "mean": 3.3936633664635147,
+        "p95": 5.9000000059604645
+      },
+      "policy_batch_ms": {
+        "mean": 0.6265346543918742,
+        "samples": 2020
+      },
+      "draw_calls": 108.61336633663366,
+      "triangles": 442521.3227722772,
+      "js_heap_mb": 145.9309549331665,
+      "hardware": {
+        "logical_cpus": 12,
+        "device_memory_gb": 16,
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": "751x622",
+        "pixel_ratio": 0.85,
+        "visible": "visible"
+      }
+    },
+    {
+      "config": {
+        "npcs": 70,
+        "cars": 22,
+        "quality": "high",
+        "controller": "learned",
+        "model": "default",
+        "llm": false,
+        "signals": "learned",
+        "events": true,
+        "label": "b70high"
+      },
+      "frames": 744,
+      "fps_mean": 37.16153780836834,
+      "fps_1pct_low": 8.784038147822818,
+      "frame_ms": {
+        "p50": 27.700000000000728,
+        "p95": 34.70000000000073,
+        "p99": 48.29999999999927,
+        "max": 249.60000000000218
+      },
+      "simulation_cpu_ms": {
+        "mean": 3.3118279569091333,
+        "p95": 9.200000017881393
+      },
+      "render_cpu_ms": {
+        "mean": 4.68924731184398,
+        "p95": 7.9000000059604645
+      },
+      "policy_batch_ms": {
+        "mean": 0.7448924719005503,
+        "samples": 744
+      },
+      "draw_calls": 134.4018817204301,
+      "triangles": 625527.8145161291,
+      "js_heap_mb": 270.0954246520996,
+      "hardware": {
+        "logical_cpus": 12,
+        "device_memory_gb": 16,
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": "751x622",
+        "pixel_ratio": 1.25,
+        "visible": "visible"
+      }
+    },
+    {
+      "config": {
+        "npcs": 70,
+        "cars": 22,
+        "quality": "medium",
+        "controller": "learned",
+        "model": "default",
+        "llm": true,
+        "signals": "learned",
+        "events": true,
+        "label": "b70llm"
+      },
+      "frames": 936,
+      "fps_mean": 46.71870944556472,
+      "fps_1pct_low": 16.429353778751445,
+      "frame_ms": {
+        "p50": 20.799999999999272,
+        "p95": 27.799999999999272,
+        "p99": 34.70000000000073,
+        "max": 76.39999999999964
+      },
+      "simulation_cpu_ms": {
+        "mean": 2.4925213675532074,
+        "p95": 6.100000023841858
+      },
+      "render_cpu_ms": {
+        "mean": 5.72574786354716,
+        "p95": 8.400000005960464
+      },
+      "policy_batch_ms": {
+        "mean": 0.6537393150357609,
+        "samples": 936
+      },
+      "draw_calls": 251.7232905982906,
+      "triangles": 915187.3269230769,
+      "js_heap_mb": 148.2235746383667,
+      "hardware": {
+        "logical_cpus": 12,
+        "device_memory_gb": 16,
+        "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x000046A3) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "viewport": "751x622",
+        "pixel_ratio": 1,
+        "visible": "visible"
+      }
+    }
+  ]
+}

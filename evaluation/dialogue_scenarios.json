@@ -1,0 +1,1808 @@
+[
+ {
+  "id": 0,
+  "kind": "closure-self",
+  "name": "Marisol Whitcombe",
+  "occupation": "Accountant",
+  "traits": [
+   0.6525287695229054,
+   0.5608010267838835,
+   0.397874454036355,
+   0.3310755252139643,
+   0.45979797025211155,
+   0.212874050764367,
+   0.4217009183019399,
+   0.41617722660303114
+  ],
+  "doing": "shopping",
+  "style": {
+   "formality": 0.573198382537812,
+   "warmth": 0.3310755252139643,
+   "verbosity": 0.49973618023097516,
+   "nerves": 0.45979797025211155,
+   "disclosure": 0.3644749896251597
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Casa Habana",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 9
+ },
+ {
+  "id": 1,
+  "kind": "closure-self",
+  "name": "Bram Holm",
+  "occupation": "Designer",
+  "traits": [
+   0.5069250647211447,
+   0.20132293896749615,
+   0.5094697765773162,
+   0.4848502587527036,
+   0.7385226527228951,
+   0.16370648508891464,
+   0.16164476990234106,
+   0.1821438457816839
+  ],
+  "doing": "on the way to work",
+  "style": {
+   "formality": 0.2880851243040524,
+   "warmth": 0.4848502587527036,
+   "verbosity": 0.5084518918348476,
+   "nerves": 0.7385226527228951,
+   "disclosure": 0.4971600176650099
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Morning Tide Café",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 8
+ },
+ {
+  "id": 2,
+  "kind": "closure-self",
+  "name": "Ingrid Adeyemi",
+  "occupation": "Technician",
+  "traits": [
+   0.34502650708891447,
+   0.42057539285160594,
+   0.17550812202971428,
+   0.7655792615143582,
+   0.5043824351159856,
+   0.34003791739232836,
+   0.8016294335015118,
+   0.20752127591986208
+  ],
+  "doing": "walking to the café",
+  "style": {
+   "formality": 0.5417503383872099,
+   "warmth": 0.7655792615143582,
+   "verbosity": 0.24331547605339438,
+   "nerves": 0.5043824351159856,
+   "disclosure": 0.47054369177203625
+  },
+  "register": "terse",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "The Sundial Café",
+    "source": "self"
+   },
+   {
+    "kind": "lonely",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 10
+ },
+ {
+  "id": 3,
+  "kind": "closure-self",
+  "name": "Mei de Vries",
+  "occupation": "Administrator",
+  "traits": [
+   0.5580023327842355,
+   0.15860941363498568,
+   0.46379057802259915,
+   0.26016114444937555,
+   0.4526346957543864,
+   0.19546622401103375,
+   0.6345181751064956,
+   0.3409167236415669
+  ],
+  "doing": "shopping",
+  "style": {
+   "formality": 0.2718894161377102,
+   "warmth": 0.26016114444937555,
+   "verbosity": 0.5014752799272537,
+   "nerves": 0.4526346957543864,
+   "disclosure": 0.36197586123598735
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Pelican Grill",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 8
+ },
+ {
+  "id": 4,
+  "kind": "closure-self",
+  "name": "Marco Lindqvist",
+  "occupation": "Accountant",
+  "traits": [
+   0.40291614048182967,
+   0.8309847970493137,
+   0.5243002599803731,
+   0.43117209130432455,
+   0.797286501340568,
+   0.6687064116355032,
+   0.5932159948162734,
+   0.5946789432084187
+  ],
+  "doing": "out for a walk",
+  "style": {
+   "formality": 0.7243992799404076,
+   "warmth": 0.43117209130432455,
+   "verbosity": 0.4757466121809557,
+   "nerves": 0.797286501340568,
+   "disclosure": 0.4777361756423488
+  },
+  "register": "formal",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Morning Tide Café",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 19
+ },
+ {
+  "id": 5,
+  "kind": "closure-self",
+  "name": "Marisol Vega",
+  "occupation": "Designer",
+  "traits": [
+   0.7103799022966996,
+   0.42051815181039276,
+   0.5137576725101098,
+   0.48429107444826514,
+   0.7229536700528115,
+   0.1691870620008558,
+   0.29890277304220947,
+   0.6344423171831295
+  ],
+  "doing": "resting in the park",
+  "style": {
+   "formality": 0.4402354045142419,
+   "warmth": 0.48429107444826514,
+   "verbosity": 0.5924065644247457,
+   "nerves": 0.7229536700528115,
+   "disclosure": 0.4990243734791875
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Coral Bean Café 6",
+    "source": "self"
+   },
+   {
+    "kind": "tired",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 11
+ },
+ {
+  "id": 6,
+  "kind": "closure-self",
+  "name": "Bram Haddad",
+  "occupation": "Technician",
+  "traits": [
+   0.7046144817257299,
+   0.25590993645600973,
+   0.6716866925591602,
+   0.3099184795282781,
+   0.36766112549230456,
+   0.5262924966635182,
+   0.19584124824032187,
+   0.6116081591229885
+  ],
+  "doing": "out for a walk",
+  "style": {
+   "formality": 0.27763094775145875,
+   "warmth": 0.3099184795282781,
+   "verbosity": 0.6848578082257881,
+   "nerves": 0.36766112549230456,
+   "disclosure": 0.4908025860437192
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Coral Bean Café 3",
+    "source": "self"
+   },
+   {
+    "kind": "work done",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 8
+ },
+ {
+  "id": 7,
+  "kind": "closure-self",
+  "name": "Ingrid Nakamura",
+  "occupation": "Administrator",
+  "traits": [
+   0.2209463073639199,
+   0.8244165756506845,
+   0.1523707684362307,
+   0.7038253320613875,
+   0.6869968792656437,
+   0.5094613269669935,
+   0.5907435200875625,
+   0.8170646406710148
+  ],
+  "doing": "heading home",
+  "style": {
+   "formality": 0.8313803724246098,
+   "warmth": 0.7038253320613875,
+   "verbosity": 0.17980098400730637,
+   "nerves": 0.6869968792656437,
+   "disclosure": 0.4280980502488091
+  },
+  "register": "formal",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Coral Bean Café",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 12
+ },
+ {
+  "id": 8,
+  "kind": "closure-self",
+  "name": "Mei Ferreira",
+  "occupation": "Accountant",
+  "traits": [
+   0.46717527508735657,
+   0.7615723374532536,
+   0.4608744853874668,
+   0.5999724871711805,
+   0.7236177712213248,
+   0.7672543379245326,
+   0.2420269744005054,
+   0.7954946721903979
+  ],
+  "doing": "resting in the park",
+  "style": {
+   "formality": 0.6948382906010374,
+   "warmth": 0.5999724871711805,
+   "verbosity": 0.4633948012674227,
+   "nerves": 0.7236177712213248,
+   "disclosure": 0.5304234862793236
+  },
+  "register": "formal",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Sunset Market 8",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 8
+ },
+ {
+  "id": 9,
+  "kind": "closure-self",
+  "name": "Marco Cruz",
+  "occupation": "Designer",
+  "traits": [
+   0.41314612349960955,
+   0.4442200371297076,
+   0.6846169819124043,
+   0.8069158137775957,
+   0.4969333509681746,
+   0.20747049741912632,
+   0.6044945983681828,
+   0.703125932207331
+  ],
+  "doing": "heading home",
+  "style": {
+   "formality": 0.405568931417074,
+   "warmth": 0.8069158137775957,
+   "verbosity": 0.5760286385472864,
+   "nerves": 0.4969333509681746,
+   "disclosure": 0.745766397845
+  },
+  "register": "warm",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Pelican Grill 5",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 11
+ },
+ {
+  "id": 10,
+  "kind": "closure-self",
+  "name": "Marisol Rossi",
+  "occupation": "Technician",
+  "traits": [
+   0.5882104966090992,
+   0.3263766687829047,
+   0.3841880735242739,
+   0.781937142694369,
+   0.7352857319172471,
+   0.4771753206150606,
+   0.5018366761039942,
+   0.23991211063694207
+  ],
+  "doing": "shopping",
+  "style": {
+   "formality": 0.4132072460907511,
+   "warmth": 0.781937142694369,
+   "verbosity": 0.46579704275820405,
+   "nerves": 0.7352857319172471,
+   "disclosure": 0.5830626081093214
+  },
+  "register": "warm",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Sunset Market 4",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 18
+ },
+ {
+  "id": 11,
+  "kind": "closure-self",
+  "name": "Bram Delgado",
+  "occupation": "Administrator",
+  "traits": [
+   0.5567576662637294,
+   0.6054186177905648,
+   0.5963641886832192,
+   0.5632971083978191,
+   0.5130711736157536,
+   0.7512036779196932,
+   0.3251350470818579,
+   0.3790563875809312
+  ],
+  "doing": "shopping",
+  "style": {
+   "formality": 0.5448837758484296,
+   "warmth": 0.5632971083978191,
+   "verbosity": 0.5805215797154233,
+   "nerves": 0.5130711736157536,
+   "disclosure": 0.5798306485405191
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Coral Bean Café 6",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 17
+ },
+ {
+  "id": 12,
+  "kind": "closure-told",
+  "name": "Ingrid Mensah",
+  "occupation": "Accountant",
+  "traits": [
+   0.20401802451815454,
+   0.7551453127525747,
+   0.561190225998871,
+   0.730449729366228,
+   0.17271536740008742,
+   0.39028069174382835,
+   0.32728174258954823,
+   0.40930021223612123
+  ],
+  "doing": "out for a walk",
+  "style": {
+   "formality": 0.6602446511271409,
+   "warmth": 0.730449729366228,
+   "verbosity": 0.41832134540658444,
+   "nerves": 0.17271536740008742,
+   "disclosure": 0.6458199776825495
+  },
+  "register": "formal",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Coral Bean Café 6",
+    "source": "Ingrid"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 12
+ },
+ {
+  "id": 13,
+  "kind": "closure-told",
+  "name": "Mei Okafor",
+  "occupation": "Designer",
+  "traits": [
+   0.8247736507328227,
+   0.15494206484872847,
+   0.790198282408528,
+   0.5261382990982383,
+   0.7164776304736733,
+   0.5429732691962271,
+   0.38148603567387906,
+   0.7807255253894254
+  ],
+  "doing": "out for a walk",
+  "style": {
+   "formality": 0.17139996067155155,
+   "warmth": 0.5261382990982383,
+   "verbosity": 0.8040284297382458,
+   "nerves": 0.7164776304736733,
+   "disclosure": 0.6581682907533831
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Sunset Market",
+    "source": "Mei"
+   },
+   {
+    "kind": "hungry",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 19
+ },
+ {
+  "id": 14,
+  "kind": "closure-told",
+  "name": "Marco Moreau",
+  "occupation": "Technician",
+  "traits": [
+   0.45148404459469016,
+   0.6779505162732675,
+   0.7697933899238706,
+   0.1643475088989362,
+   0.5565562976291403,
+   0.7124232387170195,
+   0.345613076351583,
+   0.48212595682125536
+  ],
+  "doing": "shopping",
+  "style": {
+   "formality": 0.5436273444141261,
+   "warmth": 0.1643475088989362,
+   "verbosity": 0.6424696517921984,
+   "nerves": 0.5565562976291403,
+   "disclosure": 0.4670704494114034
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Harbourside Grocers",
+    "source": "Marco"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 11
+ },
+ {
+  "id": 15,
+  "kind": "closure-told",
+  "name": "Marisol Reyes",
+  "occupation": "Administrator",
+  "traits": [
+   0.3247772345086559,
+   0.296900732209906,
+   0.7495652115438133,
+   0.7509960344992578,
+   0.4664569581393152,
+   0.42547146237920963,
+   0.7905982243828475,
+   0.7747177667217329
+  ],
+  "doing": "out for a walk",
+  "style": {
+   "formality": 0.2829609490837902,
+   "warmth": 0.7509960344992578,
+   "verbosity": 0.5796500207297504,
+   "nerves": 0.4664569581393152,
+   "disclosure": 0.7502806230215355
+  },
+  "register": "warm",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Sunset Market 8",
+    "source": "Marisol"
+   },
+   {
+    "kind": "work done",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 15
+ },
+ {
+  "id": 16,
+  "kind": "closure-told",
+  "name": "Bram Mori",
+  "occupation": "Accountant",
+  "traits": [
+   0.7810017135925591,
+   0.7544398362981155,
+   0.7623471121536568,
+   0.7559485885081813,
+   0.17276431350037455,
+   0.3860159730771556,
+   0.3026078160153702,
+   0.5579597441013903
+  ],
+  "doing": "shopping",
+  "style": {
+   "formality": 0.5994037517625838,
+   "warmth": 0.7559485885081813,
+   "verbosity": 0.7698089527292178,
+   "nerves": 0.17276431350037455,
+   "disclosure": 0.759147850330919
+  },
+  "register": "warm",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Sunset Market 7",
+    "source": "Bram"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 8
+ },
+ {
+  "id": 17,
+  "kind": "closure-told",
+  "name": "Ingrid Petrova",
+  "occupation": "Designer",
+  "traits": [
+   0.5818038630066439,
+   0.16293993524741382,
+   0.4904324854025617,
+   0.4253348705591634,
+   0.3769978673197329,
+   0.6247759766643867,
+   0.3149435179075226,
+   0.7113800769206137
+  ],
+  "doing": "heading home",
+  "style": {
+   "formality": 0.26692820905242115,
+   "warmth": 0.4253348705591634,
+   "verbosity": 0.5269810364441946,
+   "nerves": 0.3769978673197329,
+   "disclosure": 0.45788367798086255
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Pelican Grill 4",
+    "source": "Ingrid"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 8
+ },
+ {
+  "id": 18,
+  "kind": "closure-told",
+  "name": "Mei Chen",
+  "occupation": "Technician",
+  "traits": [
+   0.39734634263440965,
+   0.5332383625442162,
+   0.22668815120123326,
+   0.670213027484715,
+   0.7316642130259424,
+   0.35555518767796457,
+   0.3417017254279926,
+   0.24211936222855002
+  ],
+  "doing": "resting in the park",
+  "style": {
+   "formality": 0.6052604084205813,
+   "warmth": 0.670213027484715,
+   "verbosity": 0.2949514277745038,
+   "nerves": 0.7316642130259424,
+   "disclosure": 0.4484505893429741
+  },
+  "register": "terse",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Sunset Market 8",
+    "source": "Mei"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 8
+ },
+ {
+  "id": 19,
+  "kind": "closure-told",
+  "name": "Marco Novak",
+  "occupation": "Administrator",
+  "traits": [
+   0.8275882201036439,
+   0.6819488557754084,
+   0.1574970844667405,
+   0.6676395031157881,
+   0.6325414426857605,
+   0.2709468101151287,
+   0.17951936069875954,
+   0.4949125983985141
+  ],
+  "doing": "shopping",
+  "style": {
+   "formality": 0.7301150737027637,
+   "warmth": 0.6676395031157881,
+   "verbosity": 0.42553353872150185,
+   "nerves": 0.6325414426857605,
+   "disclosure": 0.4125682937912643
+  },
+  "register": "formal",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Fresh Catch Market",
+    "source": "Marco"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 10
+ },
+ {
+  "id": 20,
+  "kind": "closure-told",
+  "name": "Marisol Ortiz",
+  "occupation": "Accountant",
+  "traits": [
+   0.31376138378400353,
+   0.36629676262382416,
+   0.43909795405343177,
+   0.6736355962231755,
+   0.3983050759648904,
+   0.4168227969435975,
+   0.38261686796322464,
+   0.7766646761447191
+  ],
+  "doing": "out for a walk",
+  "style": {
+   "formality": 0.4246783476206474,
+   "warmth": 0.6736355962231755,
+   "verbosity": 0.3889633259456605,
+   "nerves": 0.3983050759648904,
+   "disclosure": 0.5563667751383037
+  },
+  "register": "warm",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Breakers Coffee",
+    "source": "Marisol"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 10
+ },
+ {
+  "id": 21,
+  "kind": "closure-told",
+  "name": "Bram Raman",
+  "occupation": "Designer",
+  "traits": [
+   0.5096310961060225,
+   0.6473476909101009,
+   0.4932791670085862,
+   0.8453640746185556,
+   0.763826758810319,
+   0.49452141309157016,
+   0.5715104955248534,
+   0.8497391982236877
+  ],
+  "doing": "on the way to work",
+  "style": {
+   "formality": 0.6051596335344948,
+   "warmth": 0.8453640746185556,
+   "verbosity": 0.49981993864756075,
+   "nerves": 0.763826758810319,
+   "disclosure": 0.6693216208135708
+  },
+  "register": "warm",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Sunset Market 3",
+    "source": "Bram"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 15
+ },
+ {
+  "id": 22,
+  "kind": "closure-told",
+  "name": "Ingrid Brooks",
+  "occupation": "Technician",
+  "traits": [
+   0.7260685242712498,
+   0.5452752917306497,
+   0.43182206882629537,
+   0.4214001881889998,
+   0.5835944473044946,
+   0.6835922952042892,
+   0.4556830973830074,
+   0.5473319207550957
+  ],
+  "doing": "walking to the café",
+  "style": {
+   "formality": 0.5521460835635662,
+   "warmth": 0.4214001881889998,
+   "verbosity": 0.5495206510042772,
+   "nerves": 0.5835944473044946,
+   "disclosure": 0.4266111285076476
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Sunset Market 8",
+    "source": "Ingrid"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 15
+ },
+ {
+  "id": 23,
+  "kind": "closure-told",
+  "name": "Mei Byrne",
+  "occupation": "Administrator",
+  "traits": [
+   0.7630794006865471,
+   0.298453946900554,
+   0.5148597390623763,
+   0.31890814437065274,
+   0.5232063923729583,
+   0.7006097962148488,
+   0.6736972330370918,
+   0.27103507777210323
+  ],
+  "doing": "on the way to work",
+  "style": {
+   "formality": 0.35445984111167494,
+   "warmth": 0.31890814437065274,
+   "verbosity": 0.6141476037120446,
+   "nerves": 0.5232063923729583,
+   "disclosure": 0.4168839417165145
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "closure",
+    "place": "Pelican Grill 2",
+    "source": "Mei"
+   },
+   {
+    "kind": "hungry",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 9
+ },
+ {
+  "id": 24,
+  "kind": "danger",
+  "name": "Marco Diallo",
+  "occupation": "Accountant",
+  "traits": [
+   0.5136020749341697,
+   0.1652545684715733,
+   0.5193894085241482,
+   0.2493130440125242,
+   0.7447495782515033,
+   0.3552609817124903,
+   0.730051608220674,
+   0.7734791961964219
+  ],
+  "doing": "resting in the park",
+  "style": {
+   "formality": 0.25986137537285686,
+   "warmth": 0.2493130440125242,
+   "verbosity": 0.5170744750881567,
+   "nerves": 0.7447495782515033,
+   "disclosure": 0.3843512262683362
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "danger",
+    "source": "self"
+   },
+   {
+    "kind": "hungry",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 18
+ },
+ {
+  "id": 25,
+  "kind": "danger",
+  "name": "Marisol Callahan",
+  "occupation": "Designer",
+  "traits": [
+   0.22205515296664088,
+   0.6382071539759635,
+   0.27007800147403027,
+   0.2997070009354502,
+   0.5003344737924635,
+   0.37088340518530455,
+   0.5364774343790486,
+   0.4295736039523035
+  ],
+  "doing": "on the way to work",
+  "style": {
+   "formality": 0.6657216073409653,
+   "warmth": 0.2997070009354502,
+   "verbosity": 0.2508688620710745,
+   "nerves": 0.5003344737924635,
+   "disclosure": 0.28489250120474024
+  },
+  "register": "formal",
+  "facts": [
+   {
+    "kind": "danger",
+    "source": "Marisol"
+   },
+   {
+    "kind": "lonely",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 13
+ },
+ {
+  "id": 26,
+  "kind": "danger",
+  "name": "Bram Duarte",
+  "occupation": "Technician",
+  "traits": [
+   0.48647026976104824,
+   0.4346665322547778,
+   0.6710938467178493,
+   0.7755621239077299,
+   0.5194732980104163,
+   0.30731257270090284,
+   0.36015564715489745,
+   0.5113903775345534
+  ],
+  "doing": "walking to the café",
+  "style": {
+   "formality": 0.4029384185629896,
+   "warmth": 0.7755621239077299,
+   "verbosity": 0.5972444159351289,
+   "nerves": 0.5194732980104163,
+   "disclosure": 0.7233279853127896
+  },
+  "register": "warm",
+  "facts": [
+   {
+    "kind": "danger",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 17
+ },
+ {
+  "id": 27,
+  "kind": "danger",
+  "name": "Ingrid Sato",
+  "occupation": "Administrator",
+  "traits": [
+   0.3918424427509308,
+   0.6777613901533186,
+   0.37652547063771635,
+   0.4440923002548516,
+   0.637193686584942,
+   0.27298954383004453,
+   0.47167824867647135,
+   0.5726762653328478
+  ],
+  "doing": "on the way to work",
+  "style": {
+   "formality": 0.661475331916008,
+   "warmth": 0.4440923002548516,
+   "verbosity": 0.38265225948300213,
+   "nerves": 0.637193686584942,
+   "disclosure": 0.41030888544628397
+  },
+  "register": "formal",
+  "facts": [
+   {
+    "kind": "danger",
+    "source": "self"
+   },
+   {
+    "kind": "hungry",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 18
+ },
+ {
+  "id": 28,
+  "kind": "danger",
+  "name": "Mei Kowalski",
+  "occupation": "Accountant",
+  "traits": [
+   0.23238063105382023,
+   0.7714888175018132,
+   0.6142860912019387,
+   0.43033790399786087,
+   0.6388686088146641,
+   0.642616092483513,
+   0.39596231377217916,
+   0.7934446382103487
+  ],
+  "doing": "shopping",
+  "style": {
+   "formality": 0.6557563448906876,
+   "warmth": 0.43033790399786087,
+   "verbosity": 0.4615239071426913,
+   "nerves": 0.6388686088146641,
+   "disclosure": 0.5223119975998998
+  },
+  "register": "formal",
+  "facts": [
+   {
+    "kind": "danger",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 19
+ },
+ {
+  "id": 29,
+  "kind": "danger",
+  "name": "Marco Whitcombe",
+  "occupation": "Designer",
+  "traits": [
+   0.24224632869008927,
+   0.5472402534680441,
+   0.33905662384349855,
+   0.6510396754834801,
+   0.6729113428387791,
+   0.8152748688356951,
+   0.42446998520754275,
+   0.2078982257749885
+  ],
+  "doing": "out for a walk",
+  "style": {
+   "formality": 0.5813511902745813,
+   "warmth": 0.6510396754834801,
+   "verbosity": 0.3003325057821349,
+   "nerves": 0.6729113428387791,
+   "disclosure": 0.4950481496634893
+  },
+  "register": "terse",
+  "facts": [
+   {
+    "kind": "danger",
+    "source": "Marco"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 14
+ },
+ {
+  "id": 30,
+  "kind": "needs",
+  "name": "Marisol Holm",
+  "occupation": "Technician",
+  "traits": [
+   0.37580186673440036,
+   0.45165250303689386,
+   0.2629485602956265,
+   0.5714917308185249,
+   0.8342774441465736,
+   0.7469499609898775,
+   0.7747640172718092,
+   0.44776310506276784
+  ],
+  "doing": "heading home",
+  "style": {
+   "formality": 0.5372721840371377,
+   "warmth": 0.5714917308185249,
+   "verbosity": 0.30808988287113603,
+   "nerves": 0.8342774441465736,
+   "disclosure": 0.4172201455570757
+  },
+  "register": "terse",
+  "facts": [
+   {
+    "kind": "lonely",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 9
+ },
+ {
+  "id": 31,
+  "kind": "needs",
+  "name": "Bram Adeyemi",
+  "occupation": "Administrator",
+  "traits": [
+   0.4535524648381397,
+   0.37358963589649646,
+   0.30964412062894553,
+   0.575021880515851,
+   0.8043004197999835,
+   0.31666373170446604,
+   0.4896641712868586,
+   0.3997828949475661
+  ],
+  "doing": "resting in the park",
+  "style": {
+   "formality": 0.46861950893886384,
+   "warmth": 0.575021880515851,
+   "verbosity": 0.36720745831262325,
+   "nerves": 0.8043004197999835,
+   "disclosure": 0.44233300057239827
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "tired",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 9
+ },
+ {
+  "id": 32,
+  "kind": "needs",
+  "name": "Ingrid de Vries",
+  "occupation": "Accountant",
+  "traits": [
+   0.2625601945677772,
+   0.6538678091485053,
+   0.2480539940530434,
+   0.7359763990622014,
+   0.406155873532407,
+   0.6909742960240691,
+   0.6805811845464632,
+   0.37176055081654336
+  ],
+  "doing": "walking to the café",
+  "style": {
+   "formality": 0.6832912681880406,
+   "warmth": 0.7359763990622014,
+   "verbosity": 0.25385647425893687,
+   "nerves": 0.406155873532407,
+   "disclosure": 0.4920151965576224
+  },
+  "register": "formal",
+  "facts": [
+   {
+    "kind": "tired",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 13
+ },
+ {
+  "id": 33,
+  "kind": "needs",
+  "name": "Mei Lindqvist",
+  "occupation": "Designer",
+  "traits": [
+   0.46757301909383386,
+   0.21433999019209293,
+   0.35600805836729704,
+   0.643369548395276,
+   0.47864187203813346,
+   0.2813123296480626,
+   0.797267466248013,
+   0.19835407570935784
+  ],
+  "doing": "on the way to work",
+  "style": {
+   "formality": 0.34323557562427587,
+   "warmth": 0.643369548395276,
+   "verbosity": 0.4006340426579118,
+   "nerves": 0.47864187203813346,
+   "disclosure": 0.4996888033812865
+  },
+  "register": "warm",
+  "facts": [
+   {
+    "kind": "hungry",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 11
+ },
+ {
+  "id": 34,
+  "kind": "needs",
+  "name": "Marco Vega",
+  "occupation": "Technician",
+  "traits": [
+   0.3095261693233624,
+   0.15525756776332855,
+   0.1976353592937812,
+   0.8386212022975087,
+   0.51932882766705,
+   0.5672236749436707,
+   0.7870371139142662,
+   0.36386764193885024
+  ],
+  "doing": "on the way to work",
+  "style": {
+   "formality": 0.3493896896461956,
+   "warmth": 0.8386212022975087,
+   "verbosity": 0.24239168330561367,
+   "nerves": 0.51932882766705,
+   "disclosure": 0.518128280795645
+  },
+  "register": "terse",
+  "facts": [
+   {
+    "kind": "lonely",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 9
+ },
+ {
+  "id": 35,
+  "kind": "needs",
+  "name": "Marisol Haddad",
+  "occupation": "Administrator",
+  "traits": [
+   0.43243550427723676,
+   0.2566436434164643,
+   0.18165397748816758,
+   0.705401938012801,
+   0.6050369237083941,
+   0.6498129996703937,
+   0.742440693383105,
+   0.5651877145748585
+  ],
+  "doing": "out for a walk",
+  "style": {
+   "formality": 0.4251543571450747,
+   "warmth": 0.705401938012801,
+   "verbosity": 0.2819665882037953,
+   "nerves": 0.6050369237083941,
+   "disclosure": 0.4435279577504843
+  },
+  "register": "terse",
+  "facts": [
+   {
+    "kind": "work done",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 18
+ },
+ {
+  "id": 36,
+  "kind": "needs",
+  "name": "Bram Nakamura",
+  "occupation": "Accountant",
+  "traits": [
+   0.40154040770139543,
+   0.627801354881376,
+   0.4348043493693694,
+   0.15014470682945102,
+   0.4814287405926734,
+   0.8324745304649696,
+   0.7110963889630512,
+   0.24511385643854736
+  ],
+  "doing": "on the way to work",
+  "style": {
+   "formality": 0.6090196436061523,
+   "warmth": 0.15014470682945102,
+   "verbosity": 0.42149877270217984,
+   "nerves": 0.4814287405926734,
+   "disclosure": 0.2924745280994102
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "hungry",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 12
+ },
+ {
+  "id": 37,
+  "kind": "needs",
+  "name": "Ingrid Ferreira",
+  "occupation": "Designer",
+  "traits": [
+   0.584853386436589,
+   0.45499303098767996,
+   0.7936990183545276,
+   0.5100194016937166,
+   0.8026460278546438,
+   0.5015347475884482,
+   0.5346212342381477,
+   0.665623845346272
+  ],
+  "doing": "on the way to work",
+  "style": {
+   "formality": 0.38038541618501764,
+   "warmth": 0.5100194016937166,
+   "verbosity": 0.7101607655873521,
+   "nerves": 0.8026460278546438,
+   "disclosure": 0.6518592100241221
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "lonely",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 19
+ },
+ {
+  "id": 38,
+  "kind": "needs",
+  "name": "Mei Cruz",
+  "occupation": "Technician",
+  "traits": [
+   0.32020777149591595,
+   0.6377180694602429,
+   0.8247682503424585,
+   0.2696685938630253,
+   0.23786828657612202,
+   0.6801776646403596,
+   0.4473200693260878,
+   0.8366696294862777
+  ],
+  "doing": "shopping",
+  "style": {
+   "formality": 0.49897217351943246,
+   "warmth": 0.2696685938630253,
+   "verbosity": 0.6229440588038414,
+   "nerves": 0.23786828657612202,
+   "disclosure": 0.5472184221027419
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "tired",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 17
+ },
+ {
+  "id": 39,
+  "kind": "needs",
+  "name": "Marco Rossi",
+  "occupation": "Administrator",
+  "traits": [
+   0.3500526913907379,
+   0.25658221798948944,
+   0.3713186419336125,
+   0.5242244385648519,
+   0.7736207969253882,
+   0.5142016093712299,
+   0.4252827927703038,
+   0.7175997963873669
+  ],
+  "doing": "out for a walk",
+  "style": {
+   "formality": 0.36821196001255885,
+   "warmth": 0.5242244385648519,
+   "verbosity": 0.3628122617164627,
+   "nerves": 0.7736207969253882,
+   "disclosure": 0.4477715402492322
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "hungry",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 9
+ },
+ {
+  "id": 40,
+  "kind": "needs",
+  "name": "Marisol Delgado",
+  "occupation": "Accountant",
+  "traits": [
+   0.30785635982174425,
+   0.6302062227856368,
+   0.7773484830744565,
+   0.5256014862796291,
+   0.3073091610101983,
+   0.447504490823485,
+   0.7982578217284754,
+   0.5690860605565831
+  ],
+  "doing": "walking to the café",
+  "style": {
+   "formality": 0.5079398110276088,
+   "warmth": 0.5256014862796291,
+   "verbosity": 0.5895516337733716,
+   "nerves": 0.3073091610101983,
+   "disclosure": 0.6514749846770428
+  },
+  "register": "casual",
+  "facts": [
+   {
+    "kind": "tired",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 9
+ },
+ {
+  "id": 41,
+  "kind": "needs",
+  "name": "Bram Mensah",
+  "occupation": "Designer",
+  "traits": [
+   0.5911175238899886,
+   0.7132818670477717,
+   0.15192202117759734,
+   0.24002254735678433,
+   0.538102169893682,
+   0.801188051700592,
+   0.6474905195413156,
+   0.4032097145682201
+  ],
+  "doing": "walking to the café",
+  "style": {
+   "formality": 0.7537207005801609,
+   "warmth": 0.24002254735678433,
+   "verbosity": 0.32760022226255386,
+   "nerves": 0.538102169893682,
+   "disclosure": 0.19597228426719082
+  },
+  "register": "formal",
+  "facts": [
+   {
+    "kind": "tired",
+    "source": "self"
+   }
+  ],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 16
+ },
+ {
+  "id": 42,
+  "kind": "nothing",
+  "name": "Ingrid Okafor",
+  "occupation": "Technician",
+  "traits": [
+   0.3327033233130351,
+   0.16278775425162165,
+   0.523755154828541,
+   0.38710505098570136,
+   0.7218240428483114,
+   0.6387519947718828,
+   0.8155922048026696,
+   0.801920415693894
+  ],
+  "doing": "walking to the café",
+  "style": {
+   "formality": 0.2568248815275729,
+   "warmth": 0.38710505098570136,
+   "verbosity": 0.4473344222223386,
+   "nerves": 0.7218240428483114,
+   "disclosure": 0.45543010290712116
+  },
+  "register": "casual",
+  "facts": [],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 15
+ },
+ {
+  "id": 43,
+  "kind": "nothing",
+  "name": "Mei Moreau",
+  "occupation": "Administrator",
+  "traits": [
+   0.38641327132936565,
+   0.24623499719891695,
+   0.7692933304002508,
+   0.4788537712302059,
+   0.19744445129763333,
+   0.25923341980669645,
+   0.5674963213969022,
+   0.7704327276907861
+  ],
+  "doing": "resting in the park",
+  "style": {
+   "formality": 0.2415764989191666,
+   "warmth": 0.4788537712302059,
+   "verbosity": 0.6161413067718968,
+   "nerves": 0.19744445129763333,
+   "disclosure": 0.6240735508152284
+  },
+  "register": "casual",
+  "facts": [],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 8
+ },
+ {
+  "id": 44,
+  "kind": "nothing",
+  "name": "Marco Reyes",
+  "occupation": "Accountant",
+  "traits": [
+   0.43505116016604006,
+   0.4533461971441284,
+   0.3068801318993792,
+   0.34646860787179323,
+   0.6184611148200929,
+   0.4559096093289554,
+   0.7633112017065287,
+   0.5344780307495967
+  ],
+  "doing": "resting in the park",
+  "style": {
+   "formality": 0.5252782984310761,
+   "warmth": 0.34646860787179323,
+   "verbosity": 0.3581485432060435,
+   "nerves": 0.6184611148200929,
+   "disclosure": 0.3266743698855862
+  },
+  "register": "casual",
+  "facts": [],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 13
+ },
+ {
+  "id": 45,
+  "kind": "nothing",
+  "name": "Marisol Mori",
+  "occupation": "Designer",
+  "traits": [
+   0.2980274175992236,
+   0.5985739746363833,
+   0.4271627133945003,
+   0.280107545829378,
+   0.5508310912642628,
+   0.2701785690151155,
+   0.3096237187739461,
+   0.5211047371150925
+  ],
+  "doing": "shopping",
+  "style": {
+   "formality": 0.5908529682271182,
+   "warmth": 0.280107545829378,
+   "verbosity": 0.37550859507638956,
+   "nerves": 0.5508310912642628,
+   "disclosure": 0.35363512961193916
+  },
+  "register": "casual",
+  "facts": [],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 18
+ },
+ {
+  "id": 46,
+  "kind": "nothing",
+  "name": "Bram Petrova",
+  "occupation": "Technician",
+  "traits": [
+   0.5396645128494129,
+   0.7460837240330874,
+   0.4451805950375274,
+   0.1830663403496146,
+   0.37823669551871714,
+   0.5968566485447808,
+   0.2701214476022869,
+   0.3351016052998602
+  ],
+  "doing": "resting in the park",
+  "style": {
+   "formality": 0.6887044283119029,
+   "warmth": 0.1830663403496146,
+   "verbosity": 0.48297416216228156,
+   "nerves": 0.37823669551871714,
+   "disclosure": 0.314123467693571
+  },
+  "register": "formal",
+  "facts": [],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 9
+ },
+ {
+  "id": 47,
+  "kind": "nothing",
+  "name": "Ingrid Chen",
+  "occupation": "Administrator",
+  "traits": [
+   0.410884834267199,
+   0.37500808937475083,
+   0.4162484301021322,
+   0.8332493770401924,
+   0.22668372543994336,
+   0.6907755227060989,
+   0.17881476890761405,
+   0.27129286162089555
+  ],
+  "doing": "heading home",
+  "style": {
+   "formality": 0.4376311335316859,
+   "warmth": 0.8332493770401924,
+   "verbosity": 0.4141029917681589,
+   "nerves": 0.22668372543994336,
+   "disclosure": 0.6247489035711623
+  },
+  "register": "warm",
+  "facts": [],
+  "mood": {
+   "happiness": 0.55,
+   "stress": 0.12,
+   "fear": 0
+  },
+  "hour": 17
+ }
+]
