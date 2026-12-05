@@ -260,3 +260,47 @@ and was not trained.
 It is 71 KB, and in Node 24 a 70-resident batch takes 0.39 ms median and 0.88 ms at p95. The
 schema 1 actor still ships as `residents-ppo-v1.json`. Browser and Python loaders accept older
 prefix schemas, and PyTorch/browser parity tests pass for the shipped actor.
+
+## Round 3: personality-conditioned rewards (5 December 2026), a negative result with a diagnosis
+
+**Question (RQ5).** If each resident's rewards are weighted by their own personality, does one
+shared policy behave differently for different people? The weights:
+- social contact by extraversion;
+- work by conscientiousness;
+- new places by openness.
+
+The hypotheses (H5 and H6) and both deviations are in [docs/HYPOTHESES_V2.md](docs/HYPOTHESES_V2.md).
+Raw data is in `experiments/v3a_diversity.json`, `v3b_diversity.json` and `v3_diversity.json`.
+
+**Result: H5 is not supported in any of three rounds.** Correlations between traits and
+behaviour stayed near zero (|ρ| < 0.15, no paired difference from shared rewards). Pairwise
+behavioural divergence was *lower* with personality rewards. The one consistent effect was
+more new places visited: +0.32 to +0.94 per resident-day, p ≤ 0.001 in every round. H6 holds:
+hunger stays at about 0.05, against 0.33 for the rules.
+
+**What the three rounds found.**
+
+| Round | Change | What we learned |
+|---|---|---|
+| 3a | Personality weights on social, work and novelty rewards | No effect. An exploratory outcome measure showed PPO completes **no work and gains no company at all**, while the rules complete 0.95 of a shift and socialise for 84–106 min a day. You cannot weight a behaviour that never happens. |
+| 3b | Work and chatting made commitments in the plan layer | No change. A diagnostic showed the policy gives Work a 0.15% probability during shift hours: it avoids work on purpose. |
+| 3c | Work progress ×10 and company ×8, after a controlled check | A controlled check with the rules showed the old reward made working cost 5.3 return and socialising 4.3, so PPO had been right. After rescaling, working is worth +2.7 to +3.0 and socialising +0.2 to +2.3 for the rules. PPO **still** never discovers them. |
+
+**Conclusion.** The remaining barrier is exploration, not incentive. To be paid for work, a
+policy must pick Work during its shift, walk there and stay for hours. Being paid for company
+needs two residents to choose Socialise next to each other at the same moment. Neither happens
+often enough under random exploration for PPO to learn from it. The planned next step is
+imitation of the rule controller (behaviour cloning), which does work and socialise, followed by
+PPO fine-tuning with the revision 8 rewards.
+
+**Memory still works under revision 8.** Masking memory on the shipped revision 8 actors raises
+wasted trips from 0.042 to 0.137 per resident-day (paired difference −0.095, 95% CI [−0.146, −0.049],
+p = 0.003, 12 episodes × 3 seeds; `experiments/v3c_memory_check.json`).
+
+**Shipped actor.** Revision 8, shared rewards, seed 7 (`experiments/runs/v3c/conditioned-7`),
+chosen by the pre-set seed rule in D-020. Personality rewards are not shipped because they made
+residents *less* varied, not more.
+
+**Compute.** Rounds 2 and 3 used 27 PPO runs of 262,144 samples each, about 2 h 20 min of CPU in
+total. Training ran in parallel, so wall time was about 25 minutes. That exceeds the brief's
+initial two-hour budget by about 20 CPU-minutes, and it is recorded here.

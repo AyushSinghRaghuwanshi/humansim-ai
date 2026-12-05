@@ -177,3 +177,11 @@ from the resident's own memories, needs and relationships, each tagged with its 
 optional Ollama model may rephrase them. Its JSON output is validated: length, no markup,
 a fixed intent list, and no closure claims without a closure fact. The model never changes
 world state. The prompt contains only structured state and no player text.
+
+**D-024 · 2026-12-05 · Ship shared rewards; leave personality rewards experimental.** In
+three rounds, personality-weighted rewards did not make residents behave more individually.
+They lowered behavioural divergence, and PPO never discovered work or company at all. The
+shipped actor uses revision 8 shared rewards and keeps the measured memory benefit.
+Personality still varies behaviour through movement profiles, body language, schedules,
+speech style and the rule controller. Learned personality-specific behaviour waits on an
+imitation-learning warm start.

@@ -17,7 +17,7 @@ export const OBSERVATIONS = [
   'nearby resident heading to a known closure',
 ];
 export const POLICY_SCHEMA = 2;
-export const REWARD_REVISION = 5;
+export const REWARD_REVISION = 8;
 // A shut café is remembered for hours, not days.
 const MEMORY_DAYS = { closed: 1 / 3, 'closure report': 1 / 3 };
 const KNOWN = 0.3;
@@ -260,6 +260,12 @@ export class Society {
       if (eatingAction(r.action) && (!r.reached || r.hunger > 0.22)) return;
       if (r.action === ACT.REST && (!r.reached || r.fatigue > 0.33 || r.energy < 0.58)) return;
       if (!r.reached && this.minute - r.activitySince < 24) return;
+      // Revision 7: work and company are commitments too. The policy picks the activity;
+      // this layer carries it out unless the resident gets very hungry or tired.
+      const urgent = r.hunger > 0.7 || r.fatigue > 0.8 || r.health < 0.5;
+      const hour = (this.minute % 1440) / 60;
+      if (r.action === ACT.WORK && r.reached && !urgent && r.workDone < 1 && hour >= r.shift && hour < r.shift + 8) return;
+      if (r.action === ACT.SOCIALISE && r.reached && !urgent && r.loneliness > 0.05 && this.minute - r.activitySince < 30) return;
     }
     let target;
     const nearOther = (other) => other && (range(r, other) < 3 ? this.nav.nearest(r.x, r.z) : this.nav.nearest(other.x, other.z));
