@@ -8,6 +8,7 @@ let anisotropy = 4;
 export function setAnisotropy(value) {
   anisotropy = value;
 }
+export const getAnisotropy = () => anisotropy;
 
 export { seededRandom };
 
