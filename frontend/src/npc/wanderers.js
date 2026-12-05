@@ -20,9 +20,11 @@ const isNight = (hours) => hours >= 22 || hours < 6;
 const NPC_PUNCH_SPEED = 1.5;
 const NPC_PUNCH_COOLDOWN = 1.3;
 
-export function outfitsFor(count, seed) {
+// Outfits for `count` people, never the player's own look.
+export function outfitsFor(count, seed, exclude = null) {
   const rand = seededRandom(seed);
-  return Array.from({ length: count }, () => OUTFITS[Math.floor(rand() * OUTFITS.length)]);
+  const pool = OUTFITS.filter((o) => o !== exclude);
+  return Array.from({ length: count }, () => pool[Math.floor(rand() * pool.length)]);
 }
 
 class Wanderer {
@@ -397,8 +399,24 @@ class Wanderer {
 export class Wanderers {
   constructor(town, outfits, castShadow, seed = 2026) {
     const rand = seededRandom(seed);
+    this.town = town;
+    this.rand = rand;
+    this.outfits = outfits;
+    this.castShadow = castShadow;
     this.people = outfits.map((outfit, i) => new Wanderer(i, outfit, town, rand, castShadow));
     this.events = [];
+  }
+
+  // Add someone at a spot (a driver you've just thrown out of their car, say). Uses an outfit
+  // that's already loaded. Keeps the crowd from growing without limit.
+  spawn(at) {
+    if (!this.outfits.length || this.people.length >= this.outfits.length + 8) return null;
+    const outfit = this.outfits[Math.floor(this.rand() * this.outfits.length)];
+    const person = new Wanderer(this.people.length, outfit, this.town, this.rand, this.castShadow);
+    person.position.set(at.x, this.town.heightAt(at.x, at.z), at.z);
+    person.pause = 3;
+    this.people.push(person);
+    return person;
   }
 
   update(dt, player) {

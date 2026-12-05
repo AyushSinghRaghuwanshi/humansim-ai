@@ -2,6 +2,26 @@
 
 Read this first when resuming in a new conversation, then `DECISIONS.md`.
 
+## Update, 2026-12-05 (late night): driving, realistic people, realistic visuals
+
+* Drive any car: walk up, press G (get out with G). W/S throttle and brake/reverse, A/D
+  steer, Space handbrake, speedometer under the stars. Taking an occupied car throws the
+  driver out; they fight or run, and it raises your wanted level. Run people over above
+  about 11 km/h. Parked cars rejoin traffic after 25 s when you're far away. (D-016)
+* People are now realistic Microsoft Rocketbox characters (MIT) with motion-captured idle,
+  walk, run, sit, talk and cheer; punches, flinches and falls are posed in code. Shift runs
+  (player about 4.6 m/s, walking about 2.3 m/s measured). (D-015)
+* Photo-textured asphalt and paving (Poly Haven CC0), sky lighting via an environment map,
+  night glow on lamps and headlights, exposure 0.85. (D-017)
+* Fixed: the picture was washed out white because the glow pass caught the bright sky.
+* Checked in the browser pane (2026-12-05): getting in and out, driver ejection and
+  dialogue, speedometer, running, a punch landing (health bar, shout, one star), day and
+  night views, all 36 FBX files valid. Tests 5/5 pass; production build succeeds.
+* Measured in the in-app browser pane, medium preset: about 78 FPS (12.8 ms) with 20 people
+  and 10 cars, 83 to 97 FPS with 12 people. That's down from about 142 FPS with the old
+  low-poly people. Not yet measured in a normal browser window.
+* Next: slim the 37 MB of clips; tune the procedural punch pose; bench seat height check.
+
 ## Update, 2026-12-05 (night): traffic, routines, fairer fights
 
 * Fix: people no longer seem to attack out of nowhere. A plain click doesn't punch any more
@@ -14,8 +34,6 @@ Read this first when resuming in a new conversation, then `DECISIONS.md`.
   chat in pairs, and mostly head home between 22:00 and 06:00.
 * Measured (751×622 pane, Intel iGPU, medium, 20 people + 10 cars): 142–144 FPS, ~310–330
   draw calls. In a 34 s check every car kept moving (no gridlock).
-* Commit attribution: the first three commits still carry a Claude co-author line; removing
-  it needs a history rewrite and force-push (pending the repo owner's go-ahead).
 
 ## Update, 2026-12-05 (evening): fighting and the neon HUD
 
@@ -40,7 +58,7 @@ Read this first when resuming in a new conversation, then `DECISIONS.md`.
 
 * Town is now ~50 buildings lining every street (was 18 on lawns). Buildings are merged per
   material and signs use one atlas.
-* Characters are real rigged, animated people (19 CC0 outfits by Quaternius), repainted per
+* (Superseded by D-015, now Rocketbox) Characters were rigged, animated people (19 CC0 outfits by Quaternius), repainted per
   person, with adult proportions. The procedural figure is gone.
 * All code comments rewritten in plain language.
 * Measured in the 751×622 browser pane on the Intel iGPU, after warm-up: medium/12 NPCs

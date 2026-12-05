@@ -46,8 +46,8 @@ function addGround(layout, root) {
   root.add(sea);
   const sand = new THREE.MeshStandardMaterial({ map: TX.sandTexture(), roughness: 1 });
   root.add(flatPlane(half * 2 + 120, half * 2 + 120, sand, 0, -0.02, 0, 6));
-  const asphalt = new THREE.MeshStandardMaterial({ map: TX.asphaltTexture(), roughness: 0.95 });
-  root.add(flatPlane(half * 2, half * 2, asphalt, 0, 0, 0, 12));
+  const asphalt = TX.photoMaterial('asphalt_02', { tile: 5, color: '#c9c9c9' });
+  root.add(flatPlane(half * 2, half * 2, asphalt, 0, 0, 0, 1));
 }
 
 function addRoadMarkings(layout, root) {
@@ -97,13 +97,13 @@ function addRoadMarkings(layout, root) {
 function addBlocks(layout, root) {
   const kerbHeight = layout.sidewalk_height;
   const sw = layout.sidewalk_width;
-  const paving = new THREE.MeshStandardMaterial({ map: TX.pavingTexture(), roughness: 0.9 });
+  const paving = TX.photoMaterial('concrete_pavement', { tile: 3 });
   const grass = new THREE.MeshStandardMaterial({ map: TX.grassTexture(), roughness: 1 });
 
   for (const blk of layout.blocks) {
     const w = blk.x1 - blk.x0, d = blk.z1 - blk.z0;
     const cx = (blk.x0 + blk.x1) / 2, cz = (blk.z0 + blk.z1) / 2;
-    const slab = new THREE.Mesh(tiledBox(w, kerbHeight, d, 4), paving);
+    const slab = new THREE.Mesh(tiledBox(w, kerbHeight, d, 1), paving);
     slab.position.set(cx, kerbHeight / 2, cz);
     slab.receiveShadow = true;
     root.add(slab);
@@ -117,7 +117,7 @@ function addBlocks(layout, root) {
       ];
       for (const g of paths) {
         const uv = g.attributes.uv, pos = g.attributes.position;
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 4, pos.getZ(i) / 4);
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i), pos.getZ(i)); // metres
       }
       const walkways = new THREE.Mesh(mergeGeometries(paths), paving);
       walkways.position.set(cx, kerbHeight + 0.012, cz);

@@ -28,8 +28,11 @@ export class ThirdPersonCamera {
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === domElement;
     });
+    this.sinceMouse = 99;
+    this.focusHeight = 1.55;
     document.addEventListener('mousemove', (e) => {
       if (!this.locked && !this.dragging) return;
+      this.sinceMouse = 0;
       this.yaw -= e.movementX * 0.0026;
       this.pitch = THREE.MathUtils.clamp(this.pitch + e.movementY * 0.0022, -0.35, 1.25);
     });
@@ -38,8 +41,24 @@ export class ThirdPersonCamera {
     }, { passive: true });
   }
 
-  update(dt, playerPos) {
-    const desiredFocus = new THREE.Vector3(playerPos.x, playerPos.y + 1.55, playerPos.z);
+  // On foot or in a car: a car gets a higher, further-back view.
+  setDriving(on) {
+    this.driving = on;
+    this.targetDistance = on ? 7.5 : 5.2;
+    this.focusHeight = on ? 1.6 : 1.55;
+  }
+
+  // `behind`: when driving, the car's heading; the camera swings round behind it unless
+  // you've moved the mouse recently.
+  update(dt, playerPos, behind = null) {
+    this.sinceMouse += dt;
+    if (behind != null && this.sinceMouse > 1.2) {
+      const want = behind + Math.PI;
+      const diff = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw));
+      this.yaw += diff * (1 - Math.exp(-3 * dt));
+      this.pitch = THREE.MathUtils.lerp(this.pitch, 0.22, 1 - Math.exp(-2 * dt));
+    }
+    const desiredFocus = new THREE.Vector3(playerPos.x, playerPos.y + this.focusHeight, playerPos.z);
     this.focus.lerp(desiredFocus, 1 - Math.exp(-14 * dt));
     this.distance = THREE.MathUtils.lerp(this.distance, this.targetDistance, 1 - Math.exp(-8 * dt));
 

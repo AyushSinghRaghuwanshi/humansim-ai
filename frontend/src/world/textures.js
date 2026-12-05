@@ -26,6 +26,24 @@ function canvas(w, h) {
   return [c, c.getContext('2d')];
 }
 
+// Photographed surfaces from Poly Haven (CC0, see ASSET_LICENSES.md): colour, normal and
+// roughness maps, tiled. UVs are in metres, so `tile` is how many metres one copy covers.
+const photos = new THREE.TextureLoader();
+export function photoMaterial(name, { tile = 4, roughness = 1, normalScale = 1, color = '#ffffff' } = {}) {
+  const load = (kind, colour) => {
+    const t = photos.load(`${import.meta.env.BASE_URL}assets/textures/${name}_${kind}_1k.jpg`);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(1 / tile, 1 / tile);
+    t.anisotropy = anisotropy;
+    if (colour) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  return new THREE.MeshStandardMaterial({
+    map: load('diff', true), normalMap: load('nor_gl'), roughnessMap: load('rough'),
+    roughness, color, normalScale: new THREE.Vector2(normalScale, normalScale),
+  });
+}
+
 function texture(c, { repeat = true } = {}) {
   const t = new THREE.CanvasTexture(c);
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;

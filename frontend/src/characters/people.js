@@ -2,49 +2,59 @@ import * as THREE from 'three';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-// Rigged, animated people from Quaternius' Ultimate Animated Character Pack (CC0, see
-// ASSET_LICENSES.md). Each outfit is loaded once and cloned for every person who wears it,
-// then repainted so no two people look quite the same.
+// Realistic people from Microsoft's Rocketbox avatar library (MIT, see ASSET_LICENSES.md).
+// Every avatar shares the same "Bip01" skeleton, so one set of motion-captured clips (idle,
+// walk, run, sit, talk, cheer) drives all of them. The library has no fighting clips, so
+// punches, flinches and falls are posed in code on top of whatever clip is playing.
 
 export const OUTFITS = [
-  'Casual_Male', 'Casual_Female', 'Casual2_Male', 'Casual2_Female', 'Casual3_Male', 'Casual3_Female',
-  'Casual_Bald', 'Suit_Male', 'Suit_Female', 'Worker_Male', 'Worker_Female', 'OldClassy_Male',
-  'OldClassy_Female', 'Doctor_Male_Young', 'Doctor_Female_Young', 'Doctor_Male_Old', 'Doctor_Female_Old',
-  'Chef_Male', 'Chef_Female',
+  'Male_Adult_01', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_06',
+  'Female_Adult_01', 'Female_Adult_02', 'Female_Adult_03', 'Female_Adult_04', 'Female_Adult_05', 'Female_Adult_06',
 ];
 
-const SKIN = ['#f3d0b0', '#e5b48f', '#c99068', '#a8704a', '#7f5033', '#5c3a24'];
-const HAIR = ['#1d1714', '#3b2619', '#6a4429', '#a8743d', '#d8b56a', '#9a9a9a'];
-const SHIRTS = ['#ff6f91', '#2ec4b6', '#ffd166', '#f8f8f2', '#8e7dff', '#ff9f1c', '#4ba3d9', '#e84a5f',
-  '#9bc53d', '#ffffff', '#ff85c0', '#00a6a6'];
-const TROUSERS = ['#2f3e56', '#3d3d3d', '#c2b280', '#5c4b3b', '#e9e4d4', '#1f2a44', '#6b705c'];
+const BASE = `${import.meta.env.BASE_URL}assets/people/`;
+const CLIPS = {
+  m: { idle: 'm_idle_neutral_01', walk: 'm_walk_neutral_01', run: 'm_run_neutral_01', sit: 'm_sit_chair_idle_neutral_01', talk: 'm_gestic_talk_neutral_01', cheer: 'm_cheer_01' },
+  f: { idle: 'f_idle_neutral_01', walk: 'f_walk_neutral_01', run: 'f_run_neutral_01', sit: 'f_sit_chair_idle_neutral_01', talk: 'f_gestic_talk_neutral_01', cheer: 'f_cheer_01' },
+};
 
-// The pack's own colours come through the FBX loader far too dark, so known parts are
-// repainted from these palettes and anything else is lifted out of the gloom a little.
-function repaint(material, rand) {
-  const pick = (list) => list[Math.floor(rand() * list.length)];
-  const name = material.name.toLowerCase();
-  let colour;
-  if (name === 'skin') colour = pick(SKIN);
-  else if (name === 'face') colour = '#2a1d17'; // the eyes; white read as blank stares
-  else if (name === 'hair') colour = pick(HAIR);
-  else if (name === 'shirt' || name === 'main') colour = pick(SHIRTS);
-  else if (name === 'pants') colour = pick(TROUSERS);
-  else colour = material.color.clone().convertLinearToSRGB().offsetHSL(0, 0, 0.08);
-  return new THREE.MeshStandardMaterial({ name: material.name, color: colour, roughness: 0.75 });
+// The FBX files point at the original 2048 px TGA textures, which we don't ship; hand the
+// loader a 1-pixel image for those and attach our shrunk JPGs ourselves.
+const manager = new THREE.LoadingManager();
+manager.setURLModifier((url) => (/\.tga$/i.test(url) ? 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' : url));
+const loader = new FBXLoader(manager);
+const textures = new THREE.TextureLoader();
+
+const genderOf = (outfit) => (outfit.startsWith('Female') ? 'f' : 'm');
+
+function texture(file, colour) {
+  const t = textures.load(file);
+  if (colour) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
 }
 
-const loader = new FBXLoader();
-const loading = new Map();
-const loaded = new Map();
-const HEIGHT = 1.75;
-// The pack is drawn with big cartoon heads. Shrinking the head bone gets us much closer to
-// real adult proportions (about seven heads tall) without touching the mesh.
-const HEAD_SCALE = 0.62;
+// Material names look like "m002_body", "m002_head", "m002_opacity"; the texture files are
+// named after them.
+function materialFor(outfit, source) {
+  const name = source.name;
+  const dir = `${BASE}${outfit}/`;
+  if (name.endsWith('opacity')) {
+    // Hair, eyelashes and the like: cut out with alpha.
+    return new THREE.MeshStandardMaterial({
+      name, map: texture(`${dir}${name}_color.png`, true), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85,
+    });
+  }
+  return new THREE.MeshStandardMaterial({
+    name,
+    map: texture(`${dir}${name}_color.jpg`, true),
+    normalMap: texture(`${dir}${name}_normal.jpg`, false),
+    roughness: name.endsWith('head') ? 0.55 : 0.75,
+  });
+}
 
-// The FBX loader hands back the body with ~96 material groups that alternate between the
-// same six materials. Re-sort the triangles so each material is one group, which turns
-// ~96 draw calls per person into 6.
+// The loader splits the body into many small groups; one group per material is far fewer
+// draw calls.
 function oneGroupPerMaterial(geometry) {
   const index = geometry.index ? geometry.index.array : [...Array(geometry.attributes.position.count).keys()];
   const byMaterial = new Map();
@@ -62,22 +72,48 @@ function oneGroupPerMaterial(geometry) {
   geometry.setIndex(sorted);
 }
 
-async function loadOutfit(name) {
-  const fbx = await loader.loadAsync(`${import.meta.env.BASE_URL}assets/characters/${name}.fbx`);
-  fbx.traverse((o) => {
-    if (o.isMesh && o.geometry.groups.length > 1) oneGroupPerMaterial(o.geometry);
-    if (o.isBone && o.name === 'Head') o.scale.setScalar(HEAD_SCALE);
-  });
-  fbx.updateMatrixWorld(true);
-  const size = new THREE.Box3().setFromObject(fbx, true).getSize(new THREE.Vector3());
-  fbx.scale.setScalar(HEIGHT / size.y);
-
-  const clips = {};
-  for (const clip of fbx.animations) {
-    // Drop the head's scale keys or the animation would blow the head back up.
-    clip.tracks = clip.tracks.filter((t) => t.name !== 'Head.scale');
-    clips[clip.name.split('|').pop()] = clip;
+// Clips come with the walk's forward travel baked into the hips. Measure that speed (so the
+// legs can be matched to how fast the character really moves), then pin the hips in place.
+function inPlace(clip) {
+  const root = clip.tracks.find((t) => t.name === 'Bip01.position');
+  let speed = 0;
+  if (root) {
+    const v = root.values;
+    const n = v.length;
+    speed = Math.hypot(v[n - 3] - v[0], v[n - 1] - v[2]) / 100 / clip.duration; // cm → m
+    for (let i = 0; i < n; i += 3) {
+      v[i] = v[0];
+      v[i + 2] = v[2];
+    }
   }
+  clip.tracks = clip.tracks.filter((t) => !t.name.startsWith('Bip01_Footsteps'));
+  return { clip, speed };
+}
+
+const clipCache = new Map();
+function loadClip(name) {
+  if (!clipCache.has(name)) {
+    clipCache.set(name, loader.loadAsync(`${BASE}clips/${name}.fbx`).then((fbx) => inPlace(fbx.animations[0])));
+  }
+  return clipCache.get(name);
+}
+
+const loading = new Map();
+const loaded = new Map();
+
+async function loadOutfit(outfit) {
+  const gender = genderOf(outfit);
+  const [fbx, ...clipList] = await Promise.all([
+    loader.loadAsync(`${BASE}${outfit}/${outfit}.fbx`),
+    ...Object.values(CLIPS[gender]).map(loadClip),
+  ]);
+  fbx.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.geometry.groups.length > 1) oneGroupPerMaterial(o.geometry);
+    o.material = Array.isArray(o.material) ? o.material.map((m) => materialFor(outfit, m)) : materialFor(outfit, o.material);
+  });
+  fbx.scale.setScalar(0.01); // the avatars are modelled in centimetres
+  const clips = Object.fromEntries(Object.keys(CLIPS[gender]).map((key, i) => [key, clipList[i]]));
   return { template: fbx, clips };
 }
 
@@ -88,11 +124,48 @@ export function preloadOutfits(names) {
   }));
 }
 
-const WALK_CLIP_SPEED = 1.3; // ground speed (m/s) the walk cycle was animated for
+// ---------------------------------------------------------------------------------------
+// Moves posed in code. Each bends bones a little after the clips have set the pose, so they
+// layer over walking or standing. `t` runs 0 → 1 over the move.
 
-// One-off moves layered over idle/walk. `hold` keeps the last pose (lying on the ground).
-const MOVES = { punch: 'Punch', flinch: 'RecieveHit', fall: 'Defeat', cheer: 'Victory', sit: 'SitDown', stand: 'StandUp' };
-const FADE = 0.12;
+const ease = (x) => x * x * (3 - 2 * x);
+const bump = (t, a, b, c) => (t < a ? 0 : t < b ? ease((t - a) / (b - a)) : t < c ? 1 - ease((t - b) / (c - b)) : 0);
+
+const _v1 = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _q2 = new THREE.Quaternion();
+const _m = new THREE.Matrix4();
+
+// Turn `bone` (by `weight`) so the line from it to `child` points along world direction `dir`.
+function aim(bone, child, dir, weight) {
+  if (weight <= 0) return;
+  bone.updateWorldMatrix(true, false);
+  child.updateWorldMatrix(false, false);
+  const from = _v1.setFromMatrixPosition(bone.matrixWorld);
+  const now = _v2.setFromMatrixPosition(child.matrixWorld).sub(from).normalize();
+  _q.setFromUnitVectors(now, dir); // world-space swing
+  bone.getWorldQuaternion(_q2);
+  _q2.premultiply(_q); // desired world rotation
+  bone.parent.getWorldQuaternion(_q).invert();
+  _q2.premultiply(_q); // back into the parent's space
+  bone.quaternion.slerp(_q2, weight);
+  bone.updateWorldMatrix(false, true);
+}
+
+// Lean a bone round a world axis.
+function lean(bone, axis, angle) {
+  if (!angle) return;
+  bone.getWorldQuaternion(_q2);
+  _q.setFromAxisAngle(axis, angle);
+  _q2.premultiply(_q);
+  bone.parent.getWorldQuaternion(_q).invert();
+  bone.quaternion.copy(_q2.premultiply(_q));
+  bone.updateWorldMatrix(false, true);
+}
+
+const MOVE_LENGTH = { punch: 0.62, flinch: 0.5, fall: 0.7, stand: 0.6 };
+const FADE = 0.15;
 
 export class Person {
   // Call preloadOutfits() first; building a person is synchronous after that.
@@ -105,113 +178,150 @@ export class Person {
       if (!o.isMesh) return;
       o.castShadow = castShadow;
       o.frustumCulled = false; // skinned bounds are taken from the bind pose and cull too eagerly
-      o.material = Array.isArray(o.material) ? o.material.map((m) => repaint(m, rand)) : repaint(o.material, rand);
     });
     this.object3d.add(body);
     this.figure = body;
-    this.topple = 0; // 0 standing, 1 flat on their back
-    this.toppleTarget = 0;
+    const bone = (name) => body.getObjectByName(name);
+    this.bones = {
+      spine: bone('Bip01_Spine1'), neck: bone('Bip01_Neck'), head: bone('Bip01_Head'),
+      rUpper: bone('Bip01_R_UpperArm'), rFore: bone('Bip01_R_Forearm'), rHand: bone('Bip01_R_Hand'),
+      lUpper: bone('Bip01_L_UpperArm'), lFore: bone('Bip01_L_Forearm'), lHand: bone('Bip01_L_Hand'),
+    };
 
     this.mixer = new THREE.AnimationMixer(body);
-    this.idle = this.mixer.clipAction(clips.Idle);
-    this.walk = this.mixer.clipAction(clips.Walk);
-    for (const action of [this.idle, this.walk]) {
+    this.actions = {};
+    this.natural = {};
+    for (const [key, { clip, speed }] of Object.entries(clips)) {
+      const action = this.mixer.clipAction(clip);
       action.play();
       action.setEffectiveWeight(0);
+      this.actions[key] = action;
+      this.natural[key] = speed;
     }
-    this.moves = {};
-    for (const [move, clipName] of Object.entries(MOVES)) {
-      const action = this.mixer.clipAction(clips[clipName]);
-      action.setLoop(THREE.LoopOnce, 1);
-      action.clampWhenFinished = true;
-      this.moves[move] = action;
-    }
-    this.idle.time = rand() * clips.Idle.duration;
+    this.actions.idle.time = rand() * clips.idle.clip.duration;
+    this.walkSpeed = this.natural.walk || 1.3;
+    this.runSpeed = this.natural.run || 2.9;
+
     this.speed = 0;
     this.talking = false;
-    this.shot = null; // the one-off move playing now, if any
+    this.seated = false;
+    this.cheering = 0;
+    this.shot = null; // the coded move playing now: {move, t, length, hold}
+    this.topple = 0; // 0 standing, 1 flat on their back
+    this.toppleTarget = 0;
   }
 
   setTalking(on) {
     this.talking = on;
   }
 
-  // Play a one-off move. Speed makes it snappier; the pack's punch is a slow wind-up.
-  play(move, { speed = 1, hold = false } = {}) {
-    if (this.shot && this.shot.action !== this.moves[move]) this.shot.action.stop();
-    const action = this.moves[move];
-    action.reset();
-    action.timeScale = speed;
-    action.play();
-    this.shot = { action, t: 0, length: action.getClip().duration / speed, hold, weight: this.shot?.weight ?? 0 };
+  moveLength(move, speed = 1) {
+    if (move === 'cheer') return this.actions.cheer.getClip().duration / speed;
+    return (MOVE_LENGTH[move] ?? 0.6) / speed;
   }
 
-  // The pack has no falling-over clip (its "Defeat" is a standing slump), so knocking
-  // someone down plays the slump and tips the whole body over backwards in code.
+  // punch · flinch · cheer · sit (hold: stays seated) · stand
+  play(move, { speed = 1, hold = false } = {}) {
+    if (move === 'sit') { this.seated = true; return; }
+    if (move === 'stand') { this.seated = false; return; }
+    if (move === 'cheer') { this.cheering = this.moveLength('cheer'); this.actions.cheer.reset(); return; }
+    this.shot = { move, t: 0, length: this.moveLength(move, speed), hold };
+  }
+
+  // The library has no falling clip, so the whole body tips over backwards.
   knockDown() {
-    this.play('fall', { speed: 2.5, hold: true });
+    this.shot = { move: 'fall', t: 0, length: MOVE_LENGTH.fall, hold: true };
     this.toppleTarget = 1;
   }
 
   getUp() {
     this.toppleTarget = 0;
-    if (this.shot) {
-      this.shot.hold = false;
-      this.shot.length = this.shot.t + 0.5; // ease out of the slump while rising
-    }
+    this.shot = null;
   }
 
-  // Instantly back on their feet (respawning).
   reset() {
-    this.shot?.action.stop();
     this.shot = null;
+    this.seated = false;
+    this.cheering = 0;
     this.topple = this.toppleTarget = 0;
     this.figure.rotation.x = 0;
     this.figure.position.y = 0;
   }
 
-  // Seconds a move takes at the given speed.
-  moveLength(move, speed = 1) {
-    return this.moves[move].getClip().duration / speed;
-  }
-
   get busy() {
-    return Boolean(this.shot);
+    return Boolean(this.shot) || this.cheering > 0;
   }
 
   update(dt, speed) {
     this.speed = THREE.MathUtils.lerp(this.speed, speed, 1 - Math.exp(-10 * dt));
-    let overlay = 0;
+    const a = this.actions;
+    const s = this.speed;
+    const w = { idle: 0, walk: 0, run: 0, sit: 0, talk: 0, cheer: 0 };
+    if (this.seated) {
+      w.sit = 1;
+    } else if (this.cheering > 0) {
+      this.cheering -= dt;
+      w.cheer = 1;
+    } else if (s < 0.15) {
+      if (this.talking) w.talk = 1; else w.idle = 1;
+    } else {
+      // Idle → walk → run, matching the legs to the ground speed.
+      const walkBlend = THREE.MathUtils.clamp(s / 0.6, 0, 1);
+      const runBlend = THREE.MathUtils.clamp((s - this.walkSpeed * 1.15) / (this.walkSpeed * 0.8), 0, 1);
+      w.idle = 1 - walkBlend;
+      w.walk = walkBlend * (1 - runBlend);
+      w.run = walkBlend * runBlend;
+    }
+    for (const key of Object.keys(w)) a[key]?.setEffectiveWeight(w[key]);
+    a.walk.setEffectiveTimeScale(THREE.MathUtils.clamp(s / this.walkSpeed, 0.5, 2));
+    a.run.setEffectiveTimeScale(THREE.MathUtils.clamp(s / this.runSpeed, 0.7, 1.8));
+    this.mixer.update(dt);
+
     if (this.shot) {
       const shot = this.shot;
       shot.t += dt;
-      const left = shot.length - shot.t;
-      const target = !shot.hold && left < FADE ? Math.max(0, left / FADE) : 1;
-      shot.weight = shot.t < FADE ? Math.max(shot.weight, shot.t / FADE) : target;
-      overlay = shot.weight;
-      shot.action.setEffectiveWeight(overlay);
-      if (!shot.hold && left <= 0) {
-        shot.action.stop();
-        this.shot = null;
-        overlay = 0;
-      }
+      const t = Math.min(shot.t / shot.length, 1);
+      this.pose(shot.move, t);
+      if (t >= 1 && !shot.hold) this.shot = null;
     }
-    const moving = THREE.MathUtils.clamp(this.speed / 0.6, 0, 1);
-    // The weights must add up to 1 or the body sags towards its bind pose.
-    this.idle.setEffectiveWeight((1 - moving) * (1 - overlay));
-    this.walk.setEffectiveWeight(moving * (1 - overlay));
-    // No run clip in the pack, so running is the walk cycle played faster.
-    this.walk.setEffectiveTimeScale(Math.max(0.6, this.speed / WALK_CLIP_SPEED));
-    this.mixer.update(dt);
 
     if (this.topple !== this.toppleTarget) {
-      // Falling speeds up like a real fall; getting up is steadier.
       const rate = this.toppleTarget > this.topple ? 1.8 : 1.2;
       this.topple = this.toppleTarget > this.topple
         ? Math.min(1, this.topple + rate * dt) : Math.max(0, this.topple - rate * dt);
       const t = this.toppleTarget ? this.topple ** 2 : 1 - (1 - this.topple) ** 2;
       this.figure.rotation.x = -t * Math.PI / 2;
-      this.figure.position.y = t * 0.12; // the body's thickness, so it lies on the pavement
+      this.figure.position.y = t * 0.12;
+    }
+  }
+
+  // Bend bones for the coded moves. Directions are in the character's own frame (z forward,
+  // x to their left), turned into world space here.
+  pose(move, t) {
+    const b = this.bones;
+    const turn = this.object3d.getWorldQuaternion(_q2.clone());
+    const dir = (x, y, z) => new THREE.Vector3(x, y, z).normalize().applyQuaternion(turn);
+    const side = new THREE.Vector3(1, 0, 0).applyQuaternion(turn);
+    if (move === 'punch') {
+      // Guard up, a quick right jab, back to guard.
+      const guard = bump(t, 0, 0.15, 1.0);
+      const strike = bump(t, 0.2, 0.42, 0.75);
+      aim(b.lUpper, b.lFore, dir(0.35, -0.75, 0.55), guard);
+      aim(b.lFore, b.lHand, dir(-0.1, 0.75, 0.65), guard);
+      aim(b.rUpper, b.rFore, dir(-0.35, -0.6, 0.7), guard * (1 - strike));
+      aim(b.rFore, b.rHand, dir(0.1, 0.8, 0.6), guard * (1 - strike));
+      aim(b.rUpper, b.rFore, dir(0.08, 0.12, 1), strike);
+      aim(b.rFore, b.rHand, dir(0.08, 0.12, 1), strike);
+      lean(b.spine, new THREE.Vector3(0, 1, 0), 0.35 * strike);
+    } else if (move === 'flinch') {
+      const k = bump(t, 0, 0.25, 1);
+      lean(b.spine, side, -0.35 * k);
+      lean(b.head, side, -0.45 * k);
+    } else if (move === 'fall') {
+      // Arms flung up as they go over.
+      const k = ease(Math.min(t * 1.5, 1));
+      aim(b.lUpper, b.lFore, dir(0.7, 0.5, 0.2), k);
+      aim(b.rUpper, b.rFore, dir(-0.7, 0.5, 0.2), k);
     }
   }
 }
