@@ -1,28 +1,24 @@
 # Asset Licences
 
-Every third-party asset shipped in this repository must have a row here **before** it is
-committed: source URL, creator, licence, attribution requirement and the date the licence page
-was checked.
+Every third-party file in this repo is listed here with where it came from and when the
+licence was checked. Add a row before committing a new asset.
 
-## Assets currently in the repository
+## In the repository
 
-| Asset | Source | Creator | Licence | Attribution | Checked |
-|---|---|---|---|---|---|
-| All textures (asphalt, paving, grass, sand, facades, signs, foliage) | Generated at runtime by `frontend/src/world/textures.js` | This project | Project licence (MIT) | — | n/a |
-| Characters (procedural humanoid) | `frontend/src/characters/humanoid.js` | This project | Project licence (MIT) | — | n/a |
-| Sky shader | `three/examples/jsm/objects/Sky.js` (three.js npm package) | three.js authors | MIT | Included via npm licence | 2026-12-05 |
+| Asset | Files | Source | Creator | Licence | Attribution | Checked |
+|---|---|---|---|---|---|---|
+| Ultimate Animated Character Pack (Nov 2019), 19 of the 52 characters: Casual ×7, Suit ×2, Worker ×2, OldClassy ×2, Doctor ×4, Chef ×2 | `frontend/public/assets/characters/*.fbx` (unmodified FBX from the pack's `FBX/` folder) | <https://opengameart.org/content/animated-characters-pack> (direct file: `ultimate_animated_character_pack_by_quaternius.zip`, 48.4 MB) | Quaternius | CC0 1.0 (as stated on the OpenGameArt page, posted by the creator's account) | Not required. Credit given anyway: "Characters by Quaternius". | 2026-12-05 |
+| Sky shader | `three/examples/jsm/objects/Sky.js` via npm | three.js | three.js authors | MIT | Covered by the npm package licence | 2026-12-05 |
+| Textures (roads, paving, grass, sand, facades, shopfronts, signs, palm leaves, bark) | generated at runtime in `frontend/src/world/textures.js` | this project | this project | MIT (project licence) | none | n/a |
 
-No external model, texture or audio files are included yet.
+Changes made at runtime, not to the files: the character colours are repainted from our own
+palettes, the head bone is scaled to 0.62 for more realistic proportions, and the mesh's
+material groups are merged to cut draw calls.
 
-## Candidate sources (licence to be verified per pack at download time)
+## Looked at but not used (yet)
 
-| Need | Candidate | Expected licence |
-|---|---|---|
-| Rigged humanoids + animations | Quaternius (quaternius.com) character packs | CC0 |
-| Humanoids (alt.) | Kenney "Animated Characters" packs (kenney.nl) | CC0 |
-| City props, cars, street furniture | Kenney City Kit packs; Quaternius city/props packs | CC0 |
-| PBR textures, HDRIs | Poly Haven (polyhaven.com) | CC0 |
-| Ambient audio | Kenney audio packs; individually checked CC0 sounds | CC0 |
-
-"Expected licence" is not verification. Each pack's licence file and page will be read
-when it is downloaded and recorded in the table above.
+| Pack | Why not |
+|---|---|
+| Quaternius Ultimate Modular Men / Women (CC0, glTF, modern outfits incl. "Beach") | The Google Drive host refused downloads ("too many users"). Worth retrying; glTF would load faster than FBX. |
+| Quaternius Universal Base Characters + Universal Animation Library (CC0) | itch.io download needs a browser; the animation library's mannequin is the robot look we're moving away from. |
+| Mixamo characters/animations | Adobe's terms don't allow redistributing the raw files in a public repo. |

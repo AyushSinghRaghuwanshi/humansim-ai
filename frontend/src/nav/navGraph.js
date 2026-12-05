@@ -1,5 +1,5 @@
-// Client-side copy of the pedestrian graph (same JSON as simulation/city/navgraph.py).
-// Used only by the Phase 2 placeholder NPCs; from Phase 3 paths come from the server.
+// The walking graph, the same one simulation/city/navgraph.py uses. Only the scripted
+// NPCs need it in the browser; once the server drives the NPCs it will send their paths.
 
 export class NavGraph {
   constructor(layout) {

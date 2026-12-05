@@ -1,4 +1,4 @@
-"""Tests for the shared city layout and navigation graph."""
+"""Checks that generated towns are sane: nothing overlaps and you can walk everywhere."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def test_different_seeds_give_different_layouts() -> None:
 
 
 def test_building_count_in_scope(layout: CityLayout) -> None:
-    assert 10 <= len(layout.buildings) <= 20
+    assert 30 <= len(layout.buildings) <= 60
     kinds = {b.kind for b in layout.buildings}
     assert {"cafe", "restaurant", "market", "office", "home"} <= kinds
 

@@ -1,13 +1,9 @@
-"""Typed schema for the shared city layout.
+"""Data model for the town layout.
 
-The layout is the single source of truth for world geometry. Python (simulation,
-training, backend) and JavaScript (3D client) both consume the same JSON file, so
-the two sides can never disagree about where a building, path or bench is.
+The browser and the Python side both read the same JSON file, so they always agree on
+where every building, path and bench is.
 
-Coordinate system (shared with Three.js):
-    * Units are metres.
-    * Ground plane is X/Z; +X is east, +Z is south, +Y is up (Three.js default).
-    * The origin is the centre of the city.
+Coordinates follow Three.js: metres, X east, Z south, Y up, origin in the middle of town.
 """
 
 from __future__ import annotations

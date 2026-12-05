@@ -1,5 +1,6 @@
-// 2D (X/Z) collision resolution for characters: circle vs building AABBs and prop circles.
-// A uniform grid keeps queries O(1) as the city grows.
+// Keeps people out of walls. Everything is flat 2D on the ground plane: characters are
+// circles, buildings are boxes, palms and lamp posts are small circles. A coarse grid means
+// each check only looks at things nearby.
 
 export class CollisionWorld {
   constructor(colliders, halfExtent, cellSize = 16) {

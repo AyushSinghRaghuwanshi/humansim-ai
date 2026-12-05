@@ -42,3 +42,19 @@ are disabled and the project path is long; pip broke inside `.venv`. Docs recomm
 **D-009 · 2026-12-05 · Client quality presets need a reload.** Antialiasing and shadow-map
 configuration require a fresh WebGL context; presets are stored in `localStorage` and applied
 on reload. URL parameters (`?quality=low&npcs=20`) override for benchmarking.
+
+**D-010 · 2026-12-05 · Denser town: ~50 buildings in street-facing rows (supersedes the
+"10–20 buildings" scope).** With 18 buildings set back on lawns, most views showed palms and
+grass and the town felt empty. Buildings now line every street flush to the pavement, like
+the Vice City reference. To keep draw calls flat, building parts are merged per material and
+all signs share one texture atlas (~25 draw calls for every building in town).
+
+**D-011 · 2026-12-05 · Characters from Quaternius' Ultimate Animated Character Pack (CC0),
+loaded as FBX at runtime.** Replaces the procedural figure from D-007, which looked robotic.
+Blender isn't installed, so the FBX files are loaded directly with three.js' FBXLoader and
+only the outfits in use are fetched. The pack is stylised with big heads; we shrink the head
+bone to 0.62 and drop the head-scale animation track, which gets close to adult proportions.
+The loader splits each body into ~96 material groups; regrouping them per material took a
+scene with 13 people from 2,652 to ~230 draw calls. No run clip exists, so running is the walk
+cycle sped up. Revisit: convert to compressed GLB once Blender is available, and look at the
+glTF "Ultimate Modular" packs, which have more modern outfits.
