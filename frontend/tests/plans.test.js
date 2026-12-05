@@ -59,3 +59,22 @@ test('the LLM planner falls back when the model is missing or its plan is unusab
   assert.equal(plan.length, 4);
   assert.equal(plan[3].with, 1);
 });
+
+test('the default fetcher calls fetch unbound, as browsers require', async () => {
+  const real = globalThis.fetch;
+  // Browsers throw "Illegal invocation" when fetch is called as a method of another object.
+  globalThis.fetch = function strictFetch() {
+    if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+    return Promise.resolve({ ok: false, status: 503 });
+  };
+  try {
+    const planner = new LlmPlanner();
+    const r = new Society(layout, 4, 7).residents[0];
+    await planner.plan(r, [1], { food: 'a', park: 'b' }, 3);
+    assert.equal(planner.stats.failed, 1); // a 503 counts as failed, but it got that far
+    const { LocalVoice } = await import('../src/npc/dialogue.js');
+    assert.doesNotThrow(() => new LocalVoice().fetcher('http://x'));
+  } finally {
+    globalThis.fetch = real;
+  }
+});

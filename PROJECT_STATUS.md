@@ -1,5 +1,22 @@
 # Project status
 
+## 5 December 2026, rounds 5–6: plans, LLM, MAPPO, traffic lights, public demo
+
+| Feature | Status |
+|---|---|
+| Traffic lights obeyed by cars and pedestrians, with signal heads at every junction | Implemented and verified: tests, headless game benchmark (0 red-light entries), checked in the browser |
+| Signal policies: fixed / max-pressure / learned (pause menu, `?signals=`) | Implemented and verified. Max-pressure halves delay against the timer in game traffic |
+| PPO signal controller | Implemented and evaluated. Matches max-pressure (p = 0.21), doesn't beat it; transfers to the game unchanged |
+| Day plans (schema 3, revision 9), identical in Python and the browser | Implemented and verified (shared fixture test) |
+| LLM day planner (Qwen 2.5 1.5B, Ollama) with validator and fallback | Implemented and evaluated: 86.5% usable plans, 0.07 invented people per plan. The browser plans the residents nearest the camera when **L** is on. Verified live in the game (Vite dev server and Ollama with qwen2.5:1.5b): 4 requests, 3 plans used, 0 failed, 47 of 49 slots kept. Until this release the browser called `fetch` unbound, which throws "Illegal invocation" in real browsers, so in-game LLM dialogue and planning never worked outside the mocked tests. Both now call `globalThis.fetch`; a regression test covers it, and failed requests back off for 30 s |
+| Policy follows plans, including LLM plans it never saw (H10, H11) | Verified (p ≈ 0.007) |
+| SB3 fine-tune keeps the imitated plan-following | **No:** it dropped adherence to 0.30 and stopped socialising. Shipped actor is the conservative from-scratch PPO instead |
+| MAPPO beats IPPO on coordination (H13) | Not supported (p = 0.42 / 1.0) |
+| Shipped resident actor | Round 6 MAPPO actor, seed 7 (schema 3). v4 kept as `residents-ppo-v4.json`, memory actor as `residents-ppo-memory.json` |
+| "Watch the AI" demo tour (`?demo`) | Implemented and checked in the browser |
+| GitHub Pages workflow | Written (`.github/workflows/pages.yml`). Needs a push and Pages enabled with the "GitHub Actions" source |
+| README overhaul with results and architecture diagram | Done. Screenshots or a GIF still to add |
+
 ## 5 December 2026, round 4: imitation warm start
 
 | Feature | Status |
@@ -33,7 +50,7 @@ Tests: 56 Python and 46 JavaScript tests pass, and the build succeeds. The shipp
 | Per-resident movement profiles, body language, directional falls with stumble, settle and recovery, staggers | Implemented, unit-tested and checked in the browser; visual quality needs manual review |
 | Physics ragdoll | Deferred: see DECISIONS D-022 |
 | Grounded procedural dialogue that varies with personality | Implemented and verified (tests) |
-| Optional local LLM (Ollama, key L) and browser voices (key O) | Implemented; tested with mocks only, since Ollama is not installed here |
+| Optional local LLM (Ollama, key L) and browser voices (key O) | Implemented; LLM planning verified live with Ollama (see the planner row above); browser voices still tested with mocks only |
 | Inspector: closure memories with source, meal and wasted-trip counters | Implemented; full redesign (graph, timeline, scenarios) incomplete |
 | Learned traffic and police coordination, town events, curriculum, recurrent policy, conversation dataset | Not started |
 | Single-tab desktop FPS benchmark | Not done: the browser pane shares the GPU with other apps |

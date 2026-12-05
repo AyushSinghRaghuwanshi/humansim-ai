@@ -1,15 +1,55 @@
 # HumanSim AI
 
-**An Autonomous Multi-Agent Human Behaviour and Urban Intelligence Simulator**
+**A playable town whose residents and traffic are run by trained AI: multi-agent RL, a local
+LLM planner and learned traffic signals, all running in the browser.**
 
-A Python multi-agent reinforcement-learning project with a playable Three.js city for
-observing the trained agents. The parameter-shared PPO policy conditions decisions on
-personality, needs, emotions, memory and social relationships. The research suite compares
-it against scripted controllers and tests generalisation on a held-out city.
+▶ **[Play it in your browser](https://ayushsinghraghuwanshi.github.io/humansim-ai/)**, or
+**[watch the hands-free AI tour](https://ayushsinghraghuwanshi.github.io/humansim-ai/?demo)**.
+No install is needed; the policies are small networks run in plain JavaScript.
 
-> **Status: Playable city with persistent residents and a trained PPO actor.** The browser
-> can switch between learned resident decisions, resident rules, a mixed comparison and the
-> original scripted controller. [Project status and desktop acceptance](PROJECT_STATUS.md)
+## What the AI does
+
+| Layer | Method | Where |
+|---|---|---|
+| Resident decisions every 4 s | Parameter-shared PPO policy over a 66-feature observation (needs, emotions, personality, memories, relationships, day plan), warm-started by behaviour cloning | `training/`, `frontend/src/npc/residentPolicy.js` |
+| Day plans | Local LLM (Qwen 2.5 1.5B via Ollama) writes each resident's day as JSON. A grounding validator rejects unknown activities, invented people and bad times, with a seeded procedural fallback | `simulation/plans.py`, `frontend/src/npc/plans.js` |
+| Cooperation | From-scratch PPO in PyTorch with a centralised (MAPPO) or local (IPPO) critic | `training/mappo.py` |
+| Memory | Residents remember shut cafés, first-hand or by word of mouth, with trust and decay | `simulation/residents.py` |
+| Traffic lights | Per-junction controller: fixed timer, max-pressure, or PPO trained in a calibrated queueing model and tested inside the real game traffic | `environments/junction.py`, `frontend/src/traffic/signals.js` |
+| Dialogue | Grounded lines from the resident's own state; optional LLM rephrasing, validated | `frontend/src/npc/dialogue.js` |
+
+Cars stop on red and decide on amber by stopping distance. Pedestrians wait for the walk
+phase. The safety timings sit outside every policy, so no controller can show two greens.
+
+## Results (held-out seeds, paired tests, pre-registered hypotheses)
+
+Every number below is in `experiments/`. Hypotheses were written in
+[docs/HYPOTHESES_V2.md](docs/HYPOTHESES_V2.md) before evaluation, and negative results are kept.
+
+| Question | Result |
+|---|---|
+| Does memory help? (round 2) | Memory cut wasted trips to shut cafés by 57% on the training layout and 65% on an unseen layout (p = 0.002) |
+| Does imitation fix exploration? (round 4) | PPO never discovered work or company; a behaviour-cloning warm start gave 0.99 of a shift worked and 46 min of company a day |
+| Does the policy use its day plan? (H10, H11) | Yes: plan adherence +0.16 with procedural plans and +0.21 with LLM plans, which it never saw in training (p ≈ 0.007) |
+| How reliable is the 1.5B LLM planner? | 89.6% valid JSON, 86.5% usable plans, 0.07 invented people per plan, 10.5 s per plan locally |
+| Does a centralised critic help coordination? (H13) | **No.** MAPPO and IPPO tied on planned meetups (p = 0.42 training layout, p = 1.0 unseen) |
+| What does fine-tuning do to imitation? | Library PPO (SB3) dropped plan adherence from 0.65 to 0.30 and stopped socialising; conservative from-scratch PPO kept 0.65 and improved team return |
+| Traffic lights in the real game traffic | Max-pressure cut delay per junction from 5.7–7.8 s (fixed timer) to 2.5–4.2 s, with zero red-light entries. A PPO controller (imitation, then RL) matched max-pressure (p = 0.21) and transferred to the game with no loss, but didn't beat it |
+
+Full write-ups, including the failures and their diagnoses, are in [AI_RESEARCH.md](AI_RESEARCH.md).
+
+```mermaid
+flowchart LR
+  LLM[Local LLM day planner<br/>Qwen 2.5 1.5B] -->|JSON plan| V[Grounding validator]
+  P[Procedural planner] -->|fallback| V
+  V -->|current slot| O[66-feature observation]
+  S[Needs, emotions, memory,<br/>relationships, perception] --> O
+  O --> A[Shared PPO actor<br/>2x32 tanh, JSON weights]
+  A -->|action every 4 s| W[Town simulation<br/>Python and browser mirror]
+  W --> S
+  T[Signal controller<br/>timer / max-pressure / PPO] --> C[Cars and pedestrians]
+  C --> W
+```
 
 ## Quick start (Windows, PowerShell)
 
@@ -27,6 +67,21 @@ cd frontend; npm run dev
 ```
 
 Open <http://localhost:5173>.
+
+### Optional: local LLM
+
+Everything works without a language model. To let residents near the camera have their days
+planned, and their lines rephrased, by a local model:
+
+```powershell
+ollama pull qwen2.5:1.5b
+```
+
+Then press **L** in the game. Ollama accepts requests from `localhost` pages by default. For
+the GitHub Pages site, start Ollama with
+`$env:OLLAMA_ORIGINS="https://ayushsinghraghuwanshi.github.io"`. The model runs on your own
+machine and no data leaves it. The resident inspector (**I**) shows whose plan came from the
+LLM, and how closely they followed it.
 
 ### Controls
 

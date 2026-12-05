@@ -131,7 +131,7 @@ export class ResidentDirector {
       }
     }
     if (this.decisionLeft <= 0) this.decide(mode);
-    if (this.settings.localModel && !this.planner.busy) this.planNext();
+    if (this.settings.localModel && !this.planner.busy && performance.now() >= (this.planRetryAt ?? 0)) this.planNext();
     if (this.saveLeft <= 0) {
       this.saveLeft = 15;
       this.save();
@@ -153,7 +153,13 @@ export class ResidentDirector {
     const known = Object.entries(r.relationships).sort((a, b) => b[1].friendship - a[1].friendship).slice(0, 3).map(([id]) => Number(id));
     if (!known.length) known.push(world.partnerFor(r));
     const places = { food: world.places.get(r.preferredFood)?.name ?? 'the café', park: world.places.get(r.preferredPark)?.name ?? 'the park' };
+    const failedBefore = this.planner.stats.failed;
     this.planner.plan(r, known.filter((id) => id != null), places, r.preferredPark).then((plan) => {
+      // Ollama missing or erroring: put the resident back in the queue and wait before retrying.
+      if (this.planner.stats.failed > failedBefore) {
+        this.llmPlanned.delete(r.id);
+        this.planRetryAt = performance.now() + 30000;
+      }
       if (!plan || world.planDay !== this.plannedDay) return;
       const plans = new Map([[r.id, plan]]);
       // Invitees come along so reconcile can write the meetup into their day too.

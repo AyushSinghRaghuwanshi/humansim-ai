@@ -6788,17 +6788,1961 @@
 ],
 "usable": true,
 "shift_coverage": 1.0
+},
+"9503:10": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"07:38\",\n      \"end\": \"08:00\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Prepare for work\"\n    },\n    {\n      \"start\": \"08:00\",\n      \"end\": \"09:15\",\n      \"activity\": \"Eat\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Breakfast\"\n    },\n    {\n      \"start\": \"09:15\",\n      \"end\": \"10:30\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Continue work\"\n    },\n    {\n      \"start\": \"10:30\",\n      \"end\": \"11:45\",\n      \"activity\": \"Eat\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Lunch\"\n    },\n    {\n      \"start\": \"12:00\",\n      \"end\": \"13:15\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Continue work\"\n    },\n    {\n      \"start\": \"13:15\",\n      \"end\": \"14:30\",\n      \"activity\": \"Eat\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Dinner\"\n    },\n    {\n      \"start\": \"14:30\",\n      \"end\": \"16:00\",\n      \"activity\": \"Explore Seagrove Gardens\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Outdoor activities\"\n    },\n    {\n      \"start\": \"16:00\",\n      \"end\": \"17:15\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Continue work\"\n    },\n    {\n      \"start\": \"17:15\",\n      \"end\": \"18:30\",\n      \"activity\": \"Socialise with Marco Lindqvist\",\n      \"with\": \"Marco Lindqvist\",\n      \"note\": \"Social meeting\"\n    },\n    {\n      \"start\": \"18:30\",\n      \"end\": \"19:45\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Continue work\"\n    },\n    {\n      \"start\": \"19:45\",\n      \"end\": \"21:00\",\n      \"activity\": \"Rest\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Evening relaxation\"\n    },\n    {\n      \"start\": \"21:00\",\n      \"end\": \"22:15\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"End of day work\"\n    },\n    {\n      \"start\": \"22:15\",\n      \"end\": \"23:13\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Finish work, prepare for bedtime\"\n    },\n    {\n      \"start\": \"23:13\",\n      \"end\": \"23:13\",\n      \"activity\": \"Rest\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Prepare for bedtime\"\n    },\n    {\n      \"start\": \"23:13\",\n      \"end\": \"23:13\",\n      \"activity\": \"Socialise with Mei Ferreira\",\n      \"with\": \"Mei Ferreira\",\n      \"note\": \"Social meeting\"\n    },\n    {\n      \"start\": \"23:13\",\n      \"end\": \"23:13\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Continue work\"\n    },\n    {\n      \"start\": \"23:13\",\n      \"end\": \"23:13\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Continue work\"\n    },\n    {\n      \"start\": \"23:13\",\n      \"end\": \"23:13\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"End of day work\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 7.633,
+"end": 8.0,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "Prepare for work"
+},
+{
+"start": 8.0,
+"end": 9.25,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "Breakfast"
+},
+{
+"start": 9.25,
+"end": 10.5,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "Continue work"
+},
+{
+"start": 10.5,
+"end": 11.75,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "Lunch"
+},
+{
+"start": 12.0,
+"end": 13.25,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "Continue work"
+},
+{
+"start": 13.25,
+"end": 14.5,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "Dinner"
+},
+{
+"start": 16.0,
+"end": 17.25,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "Continue work"
+},
+{
+"start": 18.5,
+"end": 19.75,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "Continue work"
+},
+{
+"start": 19.75,
+"end": 21.0,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "Evening relaxation"
+},
+{
+"start": 21.0,
+"end": 22.25,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "End of day work"
+},
+{
+"start": 22.25,
+"end": 23.217,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "Finish work, prepare for bedtime"
+}
+],
+"counts": {
+"slots": 18,
+"kept": 11,
+"bad_activity": 3,
+"bad_time": 4,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 16.79,
+"known": [
+4,
+8,
+11
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9504:3": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"07:52\",\n      \"end\": \"09:07\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Adjust clock\"\n    },\n    {\n      \"start\": \"09:07\",\n      \"end\": \"10:12\",\n      \"activity\": \"Eat\",\n      \"with\": \"null\",\n      \"note\": \"Breakfast at Sunset Market\"\n    },\n    {\n      \"start\": \"10:12\",\n      \"end\": \"12:37\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Lunch\"\n    },\n    {\n      \"start\": \"12:37\",\n      \"end\": \"13:52\",\n      \"activity\": \"Socialise\",\n      \"with\": \"Marisol Vega\",\n      \"note\": \"Meet Marisol Vega at Palmetto Park\"\n    },\n    {\n      \"start\": \"13:52\",\n      \"end\": \"14:07\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Take a quick break\"\n    },\n    {\n      \"start\": \"14:07\",\n      \"end\": \"15:22\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Visit Palmetto Park\"\n    },\n    {\n      \"start\": \"15:22\",\n      \"end\": \"15:37\",\n      \"activity\": \"Eat\",\n      \"with\": \"null\",\n      \"note\": \"Dinner at Sunset Market\"\n    },\n    {\n      \"start\": \"15:37\",\n      \"end\": \"17:52\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"End of the day\"\n    },\n    {\n      \"start\": \"17:52\",\n      \"end\": \"18:17\",\n      \"activity\": \"Rest\",\n      \"with\": \"null\",\n      \"note\": \"Prepare for bed\"\n    },\n    {\n      \"start\": \"18:17\",\n      \"end\": \"20:23\",\n      \"activity\": \"Home\",\n      \"with\": \"Marisol Vega, Bram Holm, Marisol Whitcombe\",\n      \"note\": \"Walk back home with friends\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 7.867,
+"end": 9.117,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "Adjust clock"
+},
+{
+"start": 9.117,
+"end": 10.2,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "Breakfast at Sunset Market"
+},
+{
+"start": 10.2,
+"end": 12.617,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "Lunch"
+},
+{
+"start": 12.617,
+"end": 13.867,
+"activity": "socialise",
+"with": 5,
+"place": 626,
+"note": "Meet Marisol Vega at Palmetto Park"
+},
+{
+"start": 13.867,
+"end": 14.117,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "Take a quick break"
+},
+{
+"start": 14.117,
+"end": 15.367,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "Visit Palmetto Park"
+},
+{
+"start": 15.367,
+"end": 15.617,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "Dinner at Sunset Market"
+},
+{
+"start": 15.617,
+"end": 17.867,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "End of the day"
+},
+{
+"start": 17.867,
+"end": 18.283,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "Prepare for bed"
+},
+{
+"start": 18.283,
+"end": 20.383,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "Walk back home with friends"
+}
+],
+"counts": {
+"slots": 10,
+"kept": 10,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 10.79,
+"known": [
+5,
+1,
+0
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9504:5": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"08:31\",\n      \"end\": \"10:06\",\n      \"activity\": \"work\",\n      \"with\": \"Mei de Vries\",\n      \"note\": \"meet for coffee break\"\n    },\n    {\n      \"start\": \"10:06\",\n      \"end\": \"11:11\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"breakfast\"\n    },\n    {\n      \"start\": \"11:11\",\n      \"end\": \"12:16\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"continue working\"\n    },\n    {\n      \"start\": \"12:16\",\n      \"end\": \"13:11\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"lunch\"\n    },\n    {\n      \"start\": \"13:11\",\n      \"end\": \"14:26\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"continue working\"\n    },\n    {\n      \"start\": \"14:26\",\n      \"end\": \"16:31\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"finish work\"\n    },\n    {\n      \"start\": \"16:31\",\n      \"end\": \"17:16\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner\"\n    },\n    {\n      \"start\": \"17:16\",\n      \"end\": \"18:11\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"hangout with friends\"\n    },\n    {\n      \"start\": \"18:11\",\n      \"end\": \"18:36\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"continue working\"\n    },\n    {\n      \"start\": \"18:36\",\n      \"end\": \"19:01\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner break\"\n    },\n    {\n      \"start\": \"19:01\",\n      \"end\": \"20:06\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"continue working\"\n    },\n    {\n      \"start\": \"20:06\",\n      \"end\": \"21:11\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"light exercise\"\n    },\n    {\n      \"start\": \"21:11\",\n      \"end\": \"22:18\",\n      \"activity\": \"home\",\n      \"with\": \"null\",\n      \"note\": \"finish day\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 8.517,
+"end": 10.1,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "meet for coffee break"
+},
+{
+"start": 10.1,
+"end": 11.183,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 11.183,
+"end": 12.267,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "continue working"
+},
+{
+"start": 12.267,
+"end": 13.183,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 13.183,
+"end": 14.433,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "continue working"
+},
+{
+"start": 14.433,
+"end": 16.517,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "finish work"
+},
+{
+"start": 16.517,
+"end": 17.267,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 17.267,
+"end": 18.183,
+"activity": "socialise",
+"with": null,
+"place": null,
+"note": "hangout with friends"
+},
+{
+"start": 18.183,
+"end": 18.6,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "continue working"
+},
+{
+"start": 18.6,
+"end": 19.017,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner break"
+},
+{
+"start": 19.017,
+"end": 20.1,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "continue working"
+},
+{
+"start": 20.1,
+"end": 21.183,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "light exercise"
+},
+{
+"start": 21.183,
+"end": 22.3,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "finish day"
+}
+],
+"counts": {
+"slots": 13,
+"kept": 13,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 12.07,
+"known": [
+3,
+1,
+7
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9504:7": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"09:29\",\n      \"end\": \"10:04\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"begin the day\"\n    },\n    {\n      \"start\": \"10:04\",\n      \"end\": \"10:29\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"breakfast\"\n    },\n    {\n      \"start\": \"10:29\",\n      \"end\": \"10:44\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"lunch\"\n    },\n    {\n      \"start\": \"10:44\",\n      \"end\": \"10:59\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"morning rest\"\n    },\n    {\n      \"start\": \"11:00\",\n      \"end\": \"11:15\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"second work session\"\n    },\n    {\n      \"start\": \"11:15\",\n      \"end\": \"11:30\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"brief social interaction\"\n    },\n    {\n      \"start\": \"11:30\",\n      \"end\": \"11:45\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"third work session\"\n    },\n    {\n      \"start\": \"11:45\",\n      \"end\": \"12:00\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner\"\n    },\n    {\n      \"start\": \"12:00\",\n      \"end\": \"12:15\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"afternoon rest\"\n    },\n    {\n      \"start\": \"12:15\",\n      \"end\": \"12:30\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"fourth work session\"\n    },\n    {\n      \"start\": \"12:30\",\n      \"end\": \"12:45\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"evening social interaction\"\n    },\n    {\n      \"start\": \"12:45\",\n      \"end\": \"12:50\",\n      \"activity\": \"shop\",\n      \"with\": \"null\",\n      \"note\": \"short shopping trip\"\n    },\n    {\n      \"start\": \"12:50\",\n      \"end\": \"13:05\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"evening rest\"\n    },\n    {\n      \"start\": \"13:05\",\n      \"end\": \"13:20\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"fifth work session\"\n    },\n    {\n      \"start\": \"13:20\",\n      \"end\": \"13:35\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"brief evening social interaction\"\n    },\n    {\n      \"start\": \"13:35\",\n      \"end\": \"13:50\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"sixth work session\"\n    },\n    {\n      \"start\": \"13:50\",\n      \"end\": \"14:05\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner\"\n    },\n    {\n      \"start\": \"14:05\",\n      \"end\": \"14:20\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"evening rest\"\n    },\n    {\n      \"start\": \"14:20\",\n      \"end\": \"14:35\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"seventh work session\"\n    },\n    {\n      \"start\": \"14:35\",\n      \"end\": \"14:50\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"evening social interaction\"\n    },\n    {\n      \"start\": \"14:50\",\n      \"end\": \"15:05\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"eighth work session\"\n    },\n    {\n      \"start\": \"15:05\",\n      \"end\": \"15:20\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner\"\n    },\n    {\n      \"start\": \"15:20\",\n      \"end\": \"15:35\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"evening rest\"\n    },\n    {\n      \"start\": \"15:35\",\n      \"end\": \"15:50\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"ninth work session\"\n    },\n    {\n      \"start\": \"15:50\",\n      \"end\": \"15:65\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"evening rest\"\n    },\n    {\n      \"start\": \"15:65\",\n      \"end\": \"15:80\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"tenth work session\"\n    },\n    {\n      \"start\": \"15:80\",\n      \"end\": \"15:95\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"evening social interaction\"\n    },\n    {\n      \"start\": \"15:95\",\n      \"end\": \"16:10\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"eleventh work session\"\n    },\n    {\n      \"start\": \"16:10\",\n      \"end\": \"16:25\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"evening rest\"\n    },\n    {\n      \"start\": \"16:25\",\n      \"end\": \"16:40\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"twelfth work session\"\n    },\n    {\n      \"start\": \"16:4",
+"plan": [],
+"counts": {
+"slots": 0,
+"kept": 0,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 1
+},
+"seconds": 24.14,
+"known": [
+0,
+10,
+5
+],
+"usable": false,
+"shift_coverage": 0.0
+},
+"9504:8": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"07:49\",\n      \"end\": \"08:04\",\n      \"activity\": \"leave home\",\n      \"with\": \"null\",\n      \"note\": \"quickly\"\n    },\n    {\n      \"start\": \"08:04\",\n      \"end\": \"08:29\",\n      \"activity\": \"drive to workplace\",\n      \"with\": \"null\",\n      \"note\": \"about 30 minutes\"\n    },\n    {\n      \"start\": \"08:30\",\n      \"end\": \"08:45\",\n      \"activity\": \"eat breakfast\",\n      \"with\": \"null\",\n      \"note\": \"quickly\"\n    },\n    {\n      \"start\": \"08:45\",\n      \"end\": \"10:10\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"about 1 hour 25 minutes\"\n    },\n    {\n      \"start\": \"10:10\",\n      \"end\": \"10:35\",\n      \"activity\": \"eat lunch\",\n      \"with\": \"null\",\n      \"note\": \"quickly\"\n    },\n    {\n      \"start\": \"10:35\",\n      \"end\": \"12:10\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"about 1 hour 35 minutes\"\n    },\n    {\n      \"start\": \"12:10\",\n      \"end\": \"12:35\",\n      \"activity\": \"eat dinner\",\n      \"with\": \"null\",\n      \"note\": \"quickly\"\n    },\n    {\n      \"start\": \"12:35\",\n      \"end\": \"14:10\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"about 1 hour 35 minutes\"\n    },\n    {\n      \"start\": \"14:10\",\n      \"end\": \"14:35\",\n      \"activity\": \"eat dinner\",\n      \"with\": \"null\",\n      \"note\": \"quickly\"\n    },\n    {\n      \"start\": \"14:35\",\n      \"end\": \"15:49\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"about 1 hour 14 minutes\"\n    },\n    {\n      \"start\": \"15:49\",\n      \"end\": \"16:04\",\n      \"activity\": \"leave work\",\n      \"with\": \"null\",\n      \"note\": \"quickly\"\n    },\n    {\n      \"start\": \"16:04\",\n      \"end\": \"23:58\",\n      \"activity\": \"eat dinner\",\n      \"with\": \"null\",\n      \"note\": \"quickly\"\n    },\n    {\n      \"start\": \"23:58\",\n      \"end\": \"24:00\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"at night\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 8.75,
+"end": 10.167,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "about 1 hour 25 minutes"
+},
+{
+"start": 10.583,
+"end": 12.167,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "about 1 hour 35 minutes"
+},
+{
+"start": 12.583,
+"end": 14.167,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "about 1 hour 35 minutes"
+},
+{
+"start": 14.583,
+"end": 15.817,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "about 1 hour 14 minutes"
+},
+{
+"start": 23.967,
+"end": 24.0,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "at night"
+}
+],
+"counts": {
+"slots": 13,
+"kept": 5,
+"bad_activity": 8,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 12.47,
+"known": [
+4,
+2,
+9
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9504:10": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"08:48\",\n      \"end\": \"10:03\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"arrive at work\"\n    },\n    {\n      \"start\": \"10:03\",\n      \"end\": \"10:15\",\n      \"activity\": \"eat\",\n      \"with\": \"Pelican Grill\",\n      \"note\": \"have lunch\"\n    },\n    {\n      \"start\": \"10:15\",\n      \"end\": \"10:30\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"have afternoon snack\"\n    },\n    {\n      \"start\": \"10:30\",\n      \"end\": \"12:48\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"continue work\"\n    },\n    {\n      \"start\": \"12:48\",\n      \"end\": \"13:03\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"have dinner\"\n    },\n    {\n      \"start\": \"13:03\",\n      \"end\": \"13:20\",\n      \"activity\": \"socialise\",\n      \"with\": \"Marisol Whitcombe\",\n      \"note\": \"catch up with friends\"\n    },\n    {\n      \"start\": \"13:20\",\n      \"end\": \"13:35\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"take a short break\"\n    },\n    {\n      \"start\": \"13:35\",\n      \"end\": \"15:53\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"finish work\"\n    },\n    {\n      \"start\": \"15:53\",\n      \"end\": \"16:10\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"have a light snack\"\n    },\n    {\n      \"start\": \"16:10\",\n      \"end\": \"16:48\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"finish work for the day\"\n    },\n    {\n      \"start\": \"16:48\",\n      \"end\": \"17:03\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"have tea break\"\n    },\n    {\n      \"start\": \"17:03\",\n      \"end\": \"17:20\",\n      \"activity\": \"socialise\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"catch up with Marisol\"\n    },\n    {\n      \"start\": \"17:20\",\n      \"end\": \"17:35\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"take a short nap\"\n    },\n    {\n      \"start\": \"17:35\",\n      \"end\": \"17:50\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"take another short nap\"\n    },\n    {\n      \"start\": \"17:50\",\n      \"end\": \"18:05\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"take a long nap\"\n    },\n    {\n      \"start\": \"18:05\",\n      \"end\": \"22:05\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"sleep\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 8.8,
+"end": 10.05,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "arrive at work"
+},
+{
+"start": 10.05,
+"end": 10.25,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "have lunch"
+},
+{
+"start": 10.25,
+"end": 10.5,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "have afternoon snack"
+},
+{
+"start": 10.5,
+"end": 12.8,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "continue work"
+},
+{
+"start": 12.8,
+"end": 13.05,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "have dinner"
+},
+{
+"start": 13.05,
+"end": 13.333,
+"activity": "socialise",
+"with": 0,
+"place": 244,
+"note": "catch up with friends"
+},
+{
+"start": 13.333,
+"end": 13.583,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "take a short break"
+},
+{
+"start": 13.583,
+"end": 15.883,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "finish work"
+},
+{
+"start": 15.883,
+"end": 16.167,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "have a light snack"
+},
+{
+"start": 16.167,
+"end": 16.8,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "finish work for the day"
+},
+{
+"start": 16.8,
+"end": 17.05,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "have tea break"
+},
+{
+"start": 17.05,
+"end": 17.333,
+"activity": "socialise",
+"with": 0,
+"place": 244,
+"note": "catch up with Marisol"
+},
+{
+"start": 17.333,
+"end": 17.583,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "take a short nap"
+},
+{
+"start": 17.583,
+"end": 17.833,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "take another short nap"
+},
+{
+"start": 17.833,
+"end": 18.083,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "take a long nap"
+},
+{
+"start": 18.083,
+"end": 22.083,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "sleep"
+}
+],
+"counts": {
+"slots": 16,
+"kept": 16,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 14.08,
+"known": [
+0,
+7,
+3
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9504:11": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"08:16\",\n      \"end\": \"08:31\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"breakfast\"\n    },\n    {\n      \"start\": \"08:31\",\n      \"end\": \"08:46\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"chat with friends\"\n    },\n    {\n      \"start\": \"08:46\",\n      \"end\": \"09:01\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"admin tasks\"\n    },\n    {\n      \"start\": \"09:01\",\n      \"end\": \"09:16\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"more admin tasks\"\n    },\n    {\n      \"start\": \"09:16\",\n      \"end\": \"09:31\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"lunch\"\n    },\n    {\n      \"start\": \"09:31\",\n      \"end\": \"09:46\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"read or listen to music\"\n    },\n    {\n      \"start\": \"09:46\",\n      \"end\": \"10:01\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"final admin tasks\"\n    },\n    {\n      \"start\": \"10:01\",\n      \"end\": \"10:16\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"final admin tasks\"\n    },\n    {\n      \"start\": \"10:16\",\n      \"end\": \"10:31\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner\"\n    },\n    {\n      \"start\": \"10:31\",\n      \"end\": \"10:46\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"review work for the day\"\n    },\n    {\n      \"start\": \"10:46\",\n      \"end\": \"11:01\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"final admin tasks\"\n    },\n    {\n      \"start\": \"11:01\",\n      \"end\": \"11:16\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"catch up with friends\"\n    },\n    {\n      \"start\": \"11:16\",\n      \"end\": \"16:16\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"admin tasks\"\n    },\n    {\n      \"start\": \"16:16\",\n      \"end\": \"16:16\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"catch up on sleep\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 8.267,
+"end": 8.517,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 8.517,
+"end": 8.767,
+"activity": "socialise",
+"with": null,
+"place": null,
+"note": "chat with friends"
+},
+{
+"start": 8.767,
+"end": 9.017,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "admin tasks"
+},
+{
+"start": 9.017,
+"end": 9.267,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "more admin tasks"
+},
+{
+"start": 9.267,
+"end": 9.517,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 9.517,
+"end": 9.767,
+"activity": "socialise",
+"with": null,
+"place": null,
+"note": "read or listen to music"
+},
+{
+"start": 9.767,
+"end": 10.017,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "final admin tasks"
+},
+{
+"start": 10.017,
+"end": 10.267,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "final admin tasks"
+},
+{
+"start": 10.267,
+"end": 10.517,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 10.517,
+"end": 10.767,
+"activity": "socialise",
+"with": null,
+"place": null,
+"note": "review work for the day"
+},
+{
+"start": 10.767,
+"end": 11.017,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "final admin tasks"
+},
+{
+"start": 11.017,
+"end": 11.267,
+"activity": "socialise",
+"with": null,
+"place": null,
+"note": "catch up with friends"
+},
+{
+"start": 11.267,
+"end": 16.267,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "admin tasks"
+}
+],
+"counts": {
+"slots": 14,
+"kept": 13,
+"bad_activity": 0,
+"bad_time": 1,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 12.71,
+"known": [
+1,
+5,
+3
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9505:2": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"08:05\",\n      \"end\": \"08:20\",\n      \"activity\": \"Work\",\n      \"with\": \"Ingrid Adeyemi\",\n      \"note\": \"2 hours\"\n    },\n    {\n      \"start\": \"08:20\",\n      \"end\": \"09:00\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"20 minutes\"\n    },\n    {\n      \"start\": \"09:00\",\n      \"end\": \"10:15\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"1 hour 15 minutes\"\n    },\n    {\n      \"start\": \"10:15\",\n      \"end\": \"10:30\",\n      \"activity\": \"Break\",\n      \"with\": \"null\",\n      \"note\": \"15 minutes\"\n    },\n    {\n      \"start\": \"10:30\",\n      \"end\": \"11:00\",\n      \"activity\": \"Break\",\n      \"with\": \"null\",\n      \"note\": \"30 minutes\"\n    },\n    {\n      \"start\": \"11:00\",\n      \"end\": \"12:15\",\n      \"activity\": \"Break\",\n      \"with\": \"null\",\n      \"note\": \"1 hour 15 minutes\"\n    },\n    {\n      \"start\": \"12:15\",\n      \"end\": \"12:30\",\n      \"activity\": \"Break\",\n      \"with\": \"null\",\n      \"note\": \"15 minutes\"\n    },\n    {\n      \"start\": \"12:30\",\n      \"end\": \"13:45\",\n      \"activity\": \"Break\",\n      \"with\": \"null\",\n      \"note\": \"1 hour 15 minutes\"\n    },\n    {\n      \"start\": \"13:45\",\n      \"end\": \"14:00\",\n      \"activity\": \"Break\",\n      \"with\": \"null\",\n      \"note\": \"15 minutes\"\n    },\n    {\n      \"start\": \"14:00\",\n      \"end\": \"14:20\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"20 minutes\"\n    },\n    {\n      \"start\": \"14:20\",\n      \"end\": \"15:00\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"40 minutes\"\n    },\n    {\n      \"start\": \"15:00\",\n      \"end\": \"15:15\",\n      \"activity\": \"Break\",\n      \"with\": \"null\",\n      \"note\": \"15 minutes\"\n    },\n    {\n      \"start\": \"15:15\",\n      \"end\": \"15:30\",\n      \"activity\": \"Break\",\n      \"with\": \"null\",\n      \"note\": \"15 minutes\"\n    },\n    {\n      \"start\": \"15:30\",\n      \"end\": \"16:00\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"30 minutes\"\n    },\n    {\n      \"start\": \"16:00\",\n      \"end\": \"16:02\",\n      \"activity\": \"Rest\",\n      \"with\": \"null\",\n      \"note\": \"2 minutes\"\n    },\n    {\n      \"start\": \"16:02\",\n      \"end\": \"17:00\",\n      \"activity\": \"Shop\",\n      \"with\": \"Marco Cruz\",\n      \"note\": \"2 hours\"\n    },\n    {\n      \"start\": \"17:00\",\n      \"end\": \"17:05\",\n      \"activity\": \"Socialise\",\n      \"with\": \"Marco Lindqvist\",\n      \"note\": \"5 minutes\"\n    },\n    {\n      \"start\": \"17:05\",\n      \"end\": \"17:15\",\n      \"activity\": \"Socialise\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"10 minutes\"\n    },\n    {\n      \"start\": \"17:15\",\n      \"end\": \"17:30\",\n      \"activity\": \"Socialise\",\n      \"with\": \"null\",\n      \"note\": \"15 minutes\"\n    },\n    {\n      \"start\": \"17:30\",\n      \"end\": \"18:00\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"30 minutes\"\n    },\n    {\n      \"start\": \"18:00\",\n      \"end\": \"18:15\",\n      \"activity\": \"Break\",\n      \"with\": \"null\",\n      \"note\": \"15 minutes\"\n    },\n    {\n      \"start\": \"18:15\",\n      \"end\": \"18:30\",\n      \"activity\": \"Break\",\n      \"with\": \"null\",\n      \"note\": \"15 minutes\"\n    },\n    {\n      \"start\": \"18:30\",\n      \"end\": \"19:00\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"30 minutes\"\n    },\n    {\n      \"start\": \"19:00\",\n      \"end\": \"19:15\",\n      \"activity\": \"Break\",\n      \"with\": \"null\",\n      \"note\": \"15 minutes\"\n    },\n    {\n      \"start\": \"19:15\",\n      \"end\": \"19:30\",\n      \"activity\": \"Break\",\n      \"with\": \"null\",\n      \"note\": \"15 minutes\"\n    },\n    {\n      \"start\": \"19:30\",\n      \"end\": \"20:00\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"30 minutes\"\n    },\n    {\n      \"start\": \"20:00\",\n      \"end\": \"20:15\",\n      \"activity\": \"Break\",\n      \"with\": \"null\",\n      \"note\": \"15 minutes\"\n    },\n    {\n      \"start\": \"20:15\",\n      \"end\": \"21:00\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"45 minutes\"\n    },\n    {\n      \"start\": \"21:00\",\n      \"end\": \"21:02\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"2 minutes\"\n    },\n    {\n      \"start\": \"21:02\",\n      \"end\": \"22:00\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"1 hour 10 minutes\"\n    },\n    {\n     ",
+"plan": [],
+"counts": {
+"slots": 0,
+"kept": 0,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 1
+},
+"seconds": 24.1,
+"known": [
+9,
+4,
+11
+],
+"usable": false,
+"shift_coverage": 0.0
+},
+"9505:6": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"08:33\",\n      \"end\": \"10:48\",\n      \"activity\": \"work\",\n      \"with\": \"Bram Haddad\",\n      \"note\": \"sewing repair\"\n    },\n    {\n      \"start\": \"11:15\",\n      \"end\": \"11:30\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"breakfast\"\n    },\n    {\n      \"start\": \"11:35\",\n      \"end\": \"13:10\",\n      \"activity\": \"shop\",\n      \"with\": \"null\",\n      \"note\": \"groceries\"\n    },\n    {\n      \"start\": \"14:00\",\n      \"end\": \"15:15\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"lunch\"\n    },\n    {\n      \"start\": \"15:30\",\n      \"end\": \"16:15\",\n      \"activity\": \"socialise\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"coffee and conversation\"\n    },\n    {\n      \"start\": \"16:30\",\n      \"end\": \"17:15\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner\"\n    },\n    {\n      \"start\": \"17:30\",\n      \"end\": \"23:03\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"homework and relaxation\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 8.55,
+"end": 10.8,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "sewing repair"
+},
+{
+"start": 11.25,
+"end": 11.5,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 11.583,
+"end": 13.167,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "groceries"
+},
+{
+"start": 14.0,
+"end": 15.25,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 15.5,
+"end": 16.25,
+"activity": "socialise",
+"with": 10,
+"place": 244,
+"note": "coffee and conversation"
+},
+{
+"start": 16.5,
+"end": 17.25,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 17.5,
+"end": 23.05,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "homework and relaxation"
+}
+],
+"counts": {
+"slots": 7,
+"kept": 7,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 7.95,
+"known": [
+10,
+7,
+3
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9505:10": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"07:46\",\n      \"end\": \"09:01\",\n      \"activity\": \"work\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"prepare for day\"\n    },\n    {\n      \"start\": \"09:01\",\n      \"end\": \"10:16\",\n      \"activity\": \"eat\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"breakfast at Coral Bean Café\"\n    },\n    {\n      \"start\": \"10:16\",\n      \"end\": \"12:31\",\n      \"activity\": \"work\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"work from 07:46 to 15:46\"\n    },\n    {\n      \"start\": \"12:31\",\n      \"end\": \"14:46\",\n      \"activity\": \"eat\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"lunch at Coral Bean Café\"\n    },\n    {\n      \"start\": \"14:46\",\n      \"end\": \"15:46\",\n      \"activity\": \"work\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"work from 07:46 to 15:46\"\n    },\n    {\n      \"start\": \"15:46\",\n      \"end\": \"16:01\",\n      \"activity\": \"rest\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"relax at home\"\n    },\n    {\n      \"start\": \"16:01\",\n      \"end\": \"18:16\",\n      \"activity\": \"work\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"work from 07:46 to 15:46\"\n    },\n    {\n      \"start\": \"18:16\",\n      \"end\": \"20:31\",\n      \"activity\": \"eat\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"dinner at Coral Bean Café\"\n    },\n    {\n      \"start\": \"20:31\",\n      \"end\": \"21:46\",\n      \"activity\": \"work\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"work from 07:46 to 15:46\"\n    },\n    {\n      \"start\": \"21:46\",\n      \"end\": \"23:19\",\n      \"activity\": \"rest\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"sleep\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 7.767,
+"end": 9.017,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "prepare for day"
+},
+{
+"start": 9.017,
+"end": 10.267,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast at Coral Bean Café"
+},
+{
+"start": 10.267,
+"end": 12.517,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "work from 0746 to 1546"
+},
+{
+"start": 12.517,
+"end": 14.767,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch at Coral Bean Café"
+},
+{
+"start": 14.767,
+"end": 15.767,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "work from 0746 to 1546"
+},
+{
+"start": 15.767,
+"end": 16.017,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "relax at home"
+},
+{
+"start": 16.017,
+"end": 18.267,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "work from 0746 to 1546"
+},
+{
+"start": 18.267,
+"end": 20.517,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner at Coral Bean Café"
+},
+{
+"start": 20.517,
+"end": 21.767,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "work from 0746 to 1546"
+},
+{
+"start": 21.767,
+"end": 23.317,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "sleep"
+}
+],
+"counts": {
+"slots": 10,
+"kept": 10,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 10.88,
+"known": [
+6,
+7,
+3
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9506:3": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"08:28\",\n      \"end\": \"09:43\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"start the day\"\n    },\n    {\n      \"start\": \"10:18\",\n      \"end\": \"11:23\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"breakfast\"\n    },\n    {\n      \"start\": \"11:28\",\n      \"end\": \"12:43\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"continue work\"\n    },\n    {\n      \"start\": \"12:58\",\n      \"end\": \"14:13\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"lunch\"\n    },\n    {\n      \"start\": \"14:28\",\n      \"end\": \"15:43\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"socialise\"\n    },\n    {\n      \"start\": \"15:58\",\n      \"end\": \"17:13\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"continue work\"\n    },\n    {\n      \"start\": \"17:28\",\n      \"end\": \"18:43\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner\"\n    },\n    {\n      \"start\": \"18:58\",\n      \"end\": \"20:13\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"night time\"\n    },\n    {\n      \"start\": \"20:28\",\n      \"end\": \"21:43\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"work again\"\n    },\n    {\n      \"start\": \"21:58\",\n      \"end\": \"22:13\",\n      \"activity\": \"shop\",\n      \"with\": \"null\",\n      \"note\": \"shop\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 8.467,
+"end": 9.717,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "start the day"
+},
+{
+"start": 10.3,
+"end": 11.383,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 11.467,
+"end": 12.717,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "continue work"
+},
+{
+"start": 12.967,
+"end": 14.217,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 14.467,
+"end": 15.717,
+"activity": "socialise",
+"with": null,
+"place": null,
+"note": "socialise"
+},
+{
+"start": 15.967,
+"end": 17.217,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "continue work"
+},
+{
+"start": 17.467,
+"end": 18.717,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 18.967,
+"end": 20.217,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "night time"
+},
+{
+"start": 20.467,
+"end": 21.717,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "work again"
+},
+{
+"start": 21.967,
+"end": 22.217,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "shop"
+}
+],
+"counts": {
+"slots": 10,
+"kept": 10,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 9.42,
+"known": [
+5,
+11,
+2
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9506:5": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"09:29\",\n      \"end\": \"10:44\",\n      \"activity\": \"work\",\n      \"with\": \"Marisol Vega\",\n      \"note\": \"start meeting Bram Delgado and Mei de Vries\"\n    },\n    {\n      \"start\": \"10:44\",\n      \"end\": \"11:00\",\n      \"activity\": \"eat\",\n      \"note\": \"breakfast at Seagrove Gardens\"\n    },\n    {\n      \"start\": \"11:00\",\n      \"end\": \"11:15\",\n      \"activity\": \"socialise\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"chat with Bram\"\n    },\n    {\n      \"start\": \"11:15\",\n      \"end\": \"11:30\",\n      \"activity\": \"eat\",\n      \"note\": \"breakfast at Harbourside Grocers\"\n    },\n    {\n      \"start\": \"11:30\",\n      \"end\": \"12:45\",\n      \"activity\": \"shop\",\n      \"note\": \"shop at Seagrove Gardens\"\n    },\n    {\n      \"start\": \"12:45\",\n      \"end\": \"14:00\",\n      \"activity\": \"rest\",\n      \"note\": \"rest and read at home\"\n    },\n    {\n      \"start\": \"14:00\",\n      \"end\": \"15:15\",\n      \"activity\": \"work\",\n      \"with\": \"Marisol Vega\",\n      \"note\": \"work on a project\"\n    },\n    {\n      \"start\": \"15:15\",\n      \"end\": \"16:30\",\n      \"activity\": \"eat\",\n      \"note\": \"lunch at Seagrove Gardens\"\n    },\n    {\n      \"start\": \"16:30\",\n      \"end\": \"18:00\",\n      \"activity\": \"explore\",\n      \"note\": \"walk in Seagrove Gardens\"\n    },\n    {\n      \"start\": \"18:00\",\n      \"end\": \"18:15\",\n      \"activity\": \"socialise\",\n      \"with\": \"Marisol Vega\",\n      \"note\": \"relax and talk with Marisol\"\n    },\n    {\n      \"start\": \"18:15\",\n      \"end\": \"19:30\",\n      \"activity\": \"eat\",\n      \"note\": \"dinner at Harbourside Grocers\"\n    },\n    {\n      \"start\": \"19:30\",\n      \"end\": \"21:00\",\n      \"activity\": \"rest\",\n      \"note\": \"relax and prepare for bedtime\"\n    },\n    {\n      \"start\": \"21:00\",\n      \"end\": \"23:44\",\n      \"activity\": \"home\",\n      \"note\": \"tidy up and go to bed\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 9.483,
+"end": 10.733,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "start meeting Bram Delgado and Mei de Vries"
+},
+{
+"start": 10.733,
+"end": 11.0,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast at Seagrove Gardens"
+},
+{
+"start": 11.0,
+"end": 11.25,
+"activity": "socialise",
+"with": 11,
+"place": 244,
+"note": "chat with Bram"
+},
+{
+"start": 11.25,
+"end": 11.5,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast at Harbourside Grocers"
+},
+{
+"start": 11.5,
+"end": 12.75,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "shop at Seagrove Gardens"
+},
+{
+"start": 12.75,
+"end": 14.0,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "rest and read at home"
+},
+{
+"start": 14.0,
+"end": 15.25,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "work on a project"
+},
+{
+"start": 15.25,
+"end": 16.5,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch at Seagrove Gardens"
+},
+{
+"start": 16.5,
+"end": 18.0,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "walk in Seagrove Gardens"
+},
+{
+"start": 18.0,
+"end": 18.25,
+"activity": "socialise",
+"with": 0,
+"place": 244,
+"note": "relax and talk with Marisol"
+},
+{
+"start": 18.25,
+"end": 19.5,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner at Harbourside Grocers"
+},
+{
+"start": 19.5,
+"end": 21.0,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "relax and prepare for bedtime"
+},
+{
+"start": 21.0,
+"end": 23.733,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "tidy up and go to bed"
+}
+],
+"counts": {
+"slots": 13,
+"kept": 13,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 11.77,
+"known": [
+11,
+3,
+0
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9506:8": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"07:37\",\n      \"end\": \"08:52\",\n      \"activity\": \"Start working as an accountant\",\n      \"with\": \"null\",\n      \"note\": \"Relax before starting work\"\n    },\n    {\n      \"start\": \"08:52\",\n      \"end\": \"09:07\",\n      \"activity\": \"Eat breakfast\",\n      \"with\": \"null\",\n      \"note\": \"Quick breakfast to avoid rush hour\"\n    },\n    {\n      \"start\": \"09:07\",\n      \"end\": \"10:22\",\n      \"activity\": \"Work until lunchtime\",\n      \"with\": \"null\",\n      \"note\": \"Lunchtime break\"\n    },\n    {\n      \"start\": \"10:22\",\n      \"end\": \"10:37\",\n      \"activity\": \"Eat lunch\",\n      \"with\": \"null\",\n      \"note\": \"Lunch break\"\n    },\n    {\n      \"start\": \"10:37\",\n      \"end\": \"11:52\",\n      \"activity\": \"Continue working until 2 PM\",\n      \"with\": \"null\",\n      \"note\": \"Work continues after lunch\"\n    },\n    {\n      \"start\": \"11:52\",\n      \"end\": \"12:07\",\n      \"activity\": \"Eat dinner\",\n      \"with\": \"null\",\n      \"note\": \"Dinner break\"\n    },\n    {\n      \"start\": \"12:07\",\n      \"end\": \"13:22\",\n      \"activity\": \"Work until 1:37 PM\",\n      \"with\": \"null\",\n      \"note\": \"Evening work\"\n    },\n    {\n      \"start\": \"13:22\",\n      \"end\": \"13:37\",\n      \"activity\": \"Eat dinner again\",\n      \"with\": \"null\",\n      \"note\": \"Dinner break again\"\n    },\n    {\n      \"start\": \"13:37\",\n      \"end\": \"15:52\",\n      \"activity\": \"Work until bedtime\",\n      \"with\": \"null\",\n      \"note\": \"Work until the end of the day\"\n    },\n    {\n      \"start\": \"15:52\",\n      \"end\": \"15:37\",\n      \"activity\": \"Eating dinner one last time\",\n      \"with\": \"null\",\n      \"note\": \"Final dinner\"\n    }\n  ]\n}",
+"plan": [],
+"counts": {
+"slots": 10,
+"kept": 0,
+"bad_activity": 10,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 10.19,
+"known": [
+6,
+0,
+1
+],
+"usable": false,
+"shift_coverage": 0.0
+},
+"9507:2": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"08:19\",\n      \"end\": \"10:34\",\n      \"activity\": \"work\",\n      \"with\": \"Ingrid Adeyemi\",\n      \"note\": \"installing new printer\"\n    },\n    {\n      \"start\": \"11:10\",\n      \"end\": \"12:35\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"breakfast\"\n    },\n    {\n      \"start\": \"13:00\",\n      \"end\": \"14:15\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"update software\"\n    },\n    {\n      \"start\": \"14:45\",\n      \"end\": \"16:10\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"lunch\"\n    },\n    {\n      \"start\": \"16:15\",\n      \"end\": \"18:00\",\n      \"activity\": \"socialise\",\n      \"with\": \"Bram Haddad\",\n      \"note\": \"watching Bram play guitar\"\n    },\n    {\n      \"start\": \"18:00\",\n      \"end\": \"19:00\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"programming\"\n    },\n    {\n      \"start\": \"19:15\",\n      \"end\": \"21:44\",\n      \"activity\": \"rest\",\n      \"with\": \"Ingrid Adeyemi\",\n      \"note\": \"homework and relaxation\"\n    },\n    {\n      \"start\": \"21:44\",\n      \"end\": \"24:00\",\n      \"activity\": \"home\",\n      \"with\": \"null\",\n      \"note\": \"getting ready for bed\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 8.317,
+"end": 10.567,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "installing new printer"
+},
+{
+"start": 11.167,
+"end": 12.583,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 13.0,
+"end": 14.25,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "update software"
+},
+{
+"start": 14.75,
+"end": 16.167,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 16.25,
+"end": 18.0,
+"activity": "socialise",
+"with": 6,
+"place": 244,
+"note": "watching Bram play guitar"
+},
+{
+"start": 18.0,
+"end": 19.0,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "programming"
+},
+{
+"start": 19.25,
+"end": 21.733,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "homework and relaxation"
+},
+{
+"start": 21.733,
+"end": 24.0,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "getting ready for bed"
+}
+],
+"counts": {
+"slots": 8,
+"kept": 8,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 7.98,
+"known": [
+6,
+8,
+11
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9507:5": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"08:08\",\n      \"end\": \"08:23\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Vega\",\n      \"note\": \"Prepare for the day's work\"\n    },\n    {\n      \"start\": \"08:23\",\n      \"end\": \"08:38\",\n      \"activity\": \"Eat\",\n      \"with\": \"Pelican Grill\",\n      \"note\": \"Breakfast at the café\"\n    },\n    {\n      \"start\": \"08:38\",\n      \"end\": \"09:03\",\n      \"activity\": \"Explore\",\n      \"with\": \"Seagrove Gardens\",\n      \"note\": \"Visit the park\"\n    },\n    {\n      \"start\": \"09:03\",\n      \"end\": \"09:18\",\n      \"activity\": \"Socialise\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Talk with Marisol Rossi\"\n    },\n    {\n      \"start\": \"09:18\",\n      \"end\": \"09:33\",\n      \"activity\": \"Shop\",\n      \"with\": \"null\",\n      \"note\": \"Shop for groceries\"\n    },\n    {\n      \"start\": \"09:33\",\n      \"end\": \"09:48\",\n      \"activity\": \"Rest\",\n      \"with\": \"null\",\n      \"note\": \"Take a nap\"\n    },\n    {\n      \"start\": \"09:48\",\n      \"end\": \"10:03\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Vega\",\n      \"note\": \"Start the day's work\"\n    },\n    {\n      \"start\": \"10:03\",\n      \"end\": \"10:18\",\n      \"activity\": \"Eat\",\n      \"with\": \"Pelican Grill\",\n      \"note\": \"Lunch at the café\"\n    },\n    {\n      \"start\": \"10:18\",\n      \"end\": \"10:33\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Vega\",\n      \"note\": \"Continue the day's work\"\n    },\n    {\n      \"start\": \"10:33\",\n      \"end\": \"10:48\",\n      \"activity\": \"Rest\",\n      \"with\": \"null\",\n      \"note\": \"Take a nap\"\n    },\n    {\n      \"start\": \"10:48\",\n      \"end\": \"11:03\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Vega\",\n      \"note\": \"End the day's work\"\n    },\n    {\n      \"start\": \"11:03\",\n      \"end\": \"11:18\",\n      \"activity\": \"Explore\",\n      \"with\": \"Seagrove Gardens\",\n      \"note\": \"Visit the park\"\n    },\n    {\n      \"start\": \"11:18\",\n      \"end\": \"11:33\",\n      \"activity\": \"Socialise\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Talk with Marisol Rossi\"\n    },\n    {\n      \"start\": \"11:33\",\n      \"end\": \"11:48\",\n      \"activity\": \"Eat\",\n      \"with\": \"Pelican Grill\",\n      \"note\": \"Dinner at the café\"\n    },\n    {\n      \"start\": \"11:48\",\n      \"end\": \"12:03\",\n      \"activity\": \"Rest\",\n      \"with\": \"null\",\n      \"note\": \"Take a nap\"\n    },\n    {\n      \"start\": \"12:03\",\n      \"end\": \"12:18\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Vega\",\n      \"note\": \"Start the next day's work\"\n    },\n    {\n      \"start\": \"12:18\",\n      \"end\": \"12:33\",\n      \"activity\": \"Explore\",\n      \"with\": \"Seagrove Gardens\",\n      \"note\": \"Visit the park\"\n    },\n    {\n      \"start\": \"12:33\",\n      \"end\": \"12:48\",\n      \"activity\": \"Socialise\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Talk with Marisol Rossi\"\n    },\n    {\n      \"start\": \"12:48\",\n      \"end\": \"13:03\",\n      \"activity\": \"Shop\",\n      \"with\": \"null\",\n      \"note\": \"Go grocery shopping\"\n    },\n    {\n      \"start\": \"13:03\",\n      \"end\": \"13:18\",\n      \"activity\": \"Rest\",\n      \"with\": \"null\",\n      \"note\": \"Take a nap\"\n    },\n    {\n      \"start\": \"13:18\",\n      \"end\": \"13:33\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Vega\",\n      \"note\": \"Start the next day's work\"\n    },\n    {\n      \"start\": \"13:33\",\n      \"end\": \"13:48\",\n      \"activity\": \"Explore\",\n      \"with\": \"Seagrove Gardens\",\n      \"note\": \"Visit the park\"\n    },\n    {\n      \"start\": \"13:48\",\n      \"end\": \"14:03\",\n      \"activity\": \"Socialise\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Talk with Marisol Rossi\"\n    },\n    {\n      \"start\": \"14:03\",\n      \"end\": \"14:18\",\n      \"activity\": \"Eat\",\n      \"with\": \"Pelican Grill\",\n      \"note\": \"Dinner at the café\"\n    },\n    {\n      \"start\": \"14:18\",\n      \"end\": \"14:33\",\n      \"activity\": \"Rest\",\n      \"with\": \"null\",\n      \"note\": \"Take a nap\"\n    },\n    {\n      \"start\": \"14:33\",\n      \"end\": \"14:48\",\n      \"activity\": \"Work\",\n      \"with\": \"Marisol Vega\",\n      \"note\": \"End the day's work\"\n    },\n    {\n      \"start\": \"14:48\",\n      \"end\": \"14:63\",\n      \"activity\": \"Explore\",\n      \"with\": \"Seagrove Gardens\",\n      \"note\": \"Visit the park\"\n    },\n    {\n      \"start\": \"14:63\",\n      \"end\": \"14:78\",\n      \"activity\": \"Socialise\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"Talk with Marisol Rossi\"\n    },\n    {\n      \"start\": \"14:78\",\n      \"end\": \"15:03\",\n      \"activity\": \"Eat\",\n      \"with\":",
+"plan": [],
+"counts": {
+"slots": 0,
+"kept": 0,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 1
+},
+"seconds": 23.84,
+"known": [
+10,
+9,
+8
+],
+"usable": false,
+"shift_coverage": 0.0
+},
+"9507:8": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"07:40\",\n      \"end\": \"08:55\",\n      \"activity\": \"work\",\n      \"with\": \"Mei Ferreira\",\n      \"note\": \"prepare for the day\"\n    },\n    {\n      \"start\": \"08:55\",\n      \"end\": \"09:10\",\n      \"activity\": \"eat\",\n      \"with\": \"Blue Marlin Diner\",\n      \"note\": \"lunch\"\n    },\n    {\n      \"start\": \"09:15\",\n      \"end\": \"10:15\",\n      \"activity\": \"socialise\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"talk about work\"\n    },\n    {\n      \"start\": \"10:15\",\n      \"end\": \"10:40\",\n      \"activity\": \"eat\",\n      \"with\": \"Blue Marlin Diner\",\n      \"note\": \"dinner\"\n    },\n    {\n      \"start\": \"10:40\",\n      \"end\": \"11:00\",\n      \"activity\": \"shop\",\n      \"with\": \"Seagrove Gardens\",\n      \"note\": \"buy groceries\"\n    },\n    {\n      \"start\": \"11:05\",\n      \"end\": \"12:15\",\n      \"activity\": \"rest\",\n      \"with\": \"home\",\n      \"note\": \"take a short nap\"\n    },\n    {\n      \"start\": \"12:15\",\n      \"end\": \"12:30\",\n      \"activity\": \"eat\",\n      \"with\": \"Blue Marlin Diner\",\n      \"note\": \"snack\"\n    },\n    {\n      \"start\": \"12:30\",\n      \"end\": \"13:00\",\n      \"activity\": \"socialise\",\n      \"with\": \"Marisol Vega\",\n      \"note\": \"review the day's work\"\n    },\n    {\n      \"start\": \"13:00\",\n      \"end\": \"14:15\",\n      \"activity\": \"work\",\n      \"with\": \"Mei Ferreira\",\n      \"note\": \"prepare for the evening\"\n    },\n    {\n      \"start\": \"14:15\",\n      \"end\": \"15:40\",\n      \"activity\": \"work\",\n      \"with\": \"Mei Ferreira\",\n      \"note\": \"finish the day\"\n    },\n    {\n      \"start\": \"15:40\",\n      \"end\": \"16:00\",\n      \"activity\": \"socialise\",\n      \"with\": \"Ingrid Adeyemi\",\n      \"note\": \"catch up with friends\"\n    },\n    {\n      \"start\": \"16:00\",\n      \"end\": \"16:15\",\n      \"activity\": \"eat\",\n      \"with\": \"Blue Marlin Diner\",\n      \"note\": \"evening snack\"\n    },\n    {\n      \"start\": \"16:15\",\n      \"end\": \"24:00\",\n      \"activity\": \"rest\",\n      \"with\": \"home\",\n      \"note\": \"relax and wind down\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 7.667,
+"end": 8.917,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "prepare for the day"
+},
+{
+"start": 8.917,
+"end": 9.167,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 9.25,
+"end": 10.25,
+"activity": "socialise",
+"with": 11,
+"place": 244,
+"note": "talk about work"
+},
+{
+"start": 10.25,
+"end": 10.667,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 10.667,
+"end": 11.0,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "buy groceries"
+},
+{
+"start": 11.083,
+"end": 12.25,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "take a short nap"
+},
+{
+"start": 12.25,
+"end": 12.5,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "snack"
+},
+{
+"start": 12.5,
+"end": 13.0,
+"activity": "socialise",
+"with": 5,
+"place": 244,
+"note": "review the day's work"
+},
+{
+"start": 13.0,
+"end": 14.25,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "prepare for the evening"
+},
+{
+"start": 14.25,
+"end": 15.667,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "finish the day"
+},
+{
+"start": 15.667,
+"end": 16.0,
+"activity": "socialise",
+"with": 2,
+"place": 244,
+"note": "catch up with friends"
+},
+{
+"start": 16.0,
+"end": 16.25,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "evening snack"
+},
+{
+"start": 16.25,
+"end": 24.0,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "relax and wind down"
+}
+],
+"counts": {
+"slots": 13,
+"kept": 13,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 12.42,
+"known": [
+11,
+2,
+5
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9507:9": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"07:53\",\n      \"end\": \"08:18\",\n      \"activity\": \"work\",\n      \"with\": \"Marco Cruz\",\n      \"note\": \"prepare for the day\"\n    },\n    {\n      \"start\": \"08:18\",\n      \"end\": \"08:33\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"breakfast\"\n    },\n    {\n      \"start\": \"08:33\",\n      \"end\": \"09:08\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"morning coffee chat\"\n    },\n    {\n      \"start\": \"09:08\",\n      \"end\": \"09:23\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"design project\"\n    },\n    {\n      \"start\": \"09:23\",\n      \"end\": \"10:00\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"lunch\"\n    },\n    {\n      \"start\": \"10:00\",\n      \"end\": \"10:15\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"relax\"\n    },\n    {\n      \"start\": \"10:15\",\n      \"end\": \"10:30\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"design\"\n    },\n    {\n      \"start\": \"10:30\",\n      \"end\": \"11:00\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"afternoon snack\"\n    },\n    {\n      \"start\": \"11:00\",\n      \"end\": \"11:15\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"walk\"\n    },\n    {\n      \"start\": \"11:15\",\n      \"end\": \"12:00\",\n      \"activity\": \"shop\",\n      \"with\": \"null\",\n      \"note\": \"go shopping\"\n    },\n    {\n      \"start\": \"12:00\",\n      \"end\": \"12:15\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"design\"\n    },\n    {\n      \"start\": \"12:15\",\n      \"end\": \"12:30\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner\"\n    },\n    {\n      \"start\": \"12:30\",\n      \"end\": \"13:00\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"design\"\n    },\n    {\n      \"start\": \"13:00\",\n      \"end\": \"13:15\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"walk\"\n    },\n    {\n      \"start\": \"13:15\",\n      \"end\": \"14:00\",\n      \"activity\": \"shop\",\n      \"with\": \"null\",\n      \"note\": \"more shopping\"\n    },\n    {\n      \"start\": \"14:00\",\n      \"end\": \"14:15\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"design\"\n    },\n    {\n      \"start\": \"14:15\",\n      \"end\": \"14:30\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"lunch break\"\n    },\n    {\n      \"start\": \"14:30\",\n      \"end\": \"15:00\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"walk\"\n    },\n    {\n      \"start\": \"15:00\",\n      \"end\": \"15:15\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"design\"\n    },\n    {\n      \"start\": \"15:15\",\n      \"end\": \"15:30\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner break\"\n    },\n    {\n      \"start\": \"15:30\",\n      \"end\": \"16:00\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"design\"\n    },\n    {\n      \"start\": \"16:00\",\n      \"end\": \"16:15\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"walk\"\n    },\n    {\n      \"start\": \"16:15\",\n      \"end\": \"17:00\",\n      \"activity\": \"shop\",\n      \"with\": \"null\",\n      \"note\": \"more shopping\"\n    },\n    {\n      \"start\": \"17:00\",\n      \"end\": \"17:15\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"design\"\n    },\n    {\n      \"start\": \"17:15\",\n      \"end\": \"17:30\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner break\"\n    },\n    {\n      \"start\": \"17:30\",\n      \"end\": \"18:00\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"walk\"\n    },\n    {\n      \"start\": \"18:00\",\n      \"end\": \"18:15\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"design\"\n    },\n    {\n      \"start\": \"18:15\",\n      \"end\": \"18:30\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner break\"\n    },\n    {\n      \"start\": \"18:30\",\n      \"end\": \"19:00\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"design\"\n    },\n    {\n      \"start\": \"19:00\",\n      \"end\": \"19:15\",\n      \"activity\": \"socialise\",\n      \"with\": \"null\",\n      \"note\": \"walk\"\n    },\n    {\n      \"start\": \"19:15\",\n      \"end\": \"19:30\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"design\"\n    },\n    {\n      \"start",
+"plan": [],
+"counts": {
+"slots": 0,
+"kept": 0,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 1
+},
+"seconds": 23.76,
+"known": [
+10,
+5,
+8
+],
+"usable": false,
+"shift_coverage": 0.0
+},
+"9507:11": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"08:34\",\n      \"end\": \"09:04\",\n      \"activity\": \"eat\",\n      \"with\": null,\n      \"note\": \"breakfast\"\n    },\n    {\n      \"start\": \"09:04\",\n      \"end\": \"10:24\",\n      \"activity\": \"work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"administrative tasks\"\n    },\n    {\n      \"start\": \"10:24\",\n      \"end\": \"11:30\",\n      \"activity\": \"eat\",\n      \"with\": null,\n      \"note\": \"lunch\"\n    },\n    {\n      \"start\": \"11:30\",\n      \"end\": \"13:15\",\n      \"activity\": \"socialise\",\n      \"with\": \"Mei Ferreira\",\n      \"note\": \"socializing\"\n    },\n    {\n      \"start\": \"13:15\",\n      \"end\": \"14:30\",\n      \"activity\": \"eat\",\n      \"with\": null,\n      \"note\": \"dinner\"\n    },\n    {\n      \"start\": \"14:30\",\n      \"end\": \"16:34\",\n      \"activity\": \"work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"administrative tasks\"\n    },\n    {\n      \"start\": \"16:34\",\n      \"end\": \"17:14\",\n      \"activity\": \"shop\",\n      \"with\": null,\n      \"note\": \"shopping\"\n    },\n    {\n      \"start\": \"17:14\",\n      \"end\": \"18:00\",\n      \"activity\": \"explore\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"exploring Palmetto Park\"\n    },\n    {\n      \"start\": \"18:00\",\n      \"end\": \"18:15\",\n      \"activity\": \"eat\",\n      \"with\": null,\n      \"note\": \"light snack\"\n    },\n    {\n      \"start\": \"18:15\",\n      \"end\": \"20:00\",\n      \"activity\": \"rest\",\n      \"with\": null,\n      \"note\": \"rest\"\n    },\n    {\n      \"start\": \"20:00\",\n      \"end\": \"21:47\",\n      \"activity\": \"home\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"return home\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 8.567,
+"end": 9.067,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 9.067,
+"end": 10.4,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "administrative tasks"
+},
+{
+"start": 10.4,
+"end": 11.5,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 11.5,
+"end": 13.25,
+"activity": "socialise",
+"with": 8,
+"place": 626,
+"note": "socializing"
+},
+{
+"start": 13.25,
+"end": 14.5,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 14.5,
+"end": 16.567,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "administrative tasks"
+},
+{
+"start": 16.567,
+"end": 17.233,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "shopping"
+},
+{
+"start": 17.233,
+"end": 18.0,
+"activity": "explore",
+"with": null,
+"place": null,
+"note": "exploring Palmetto Park"
+},
+{
+"start": 18.0,
+"end": 18.25,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "light snack"
+},
+{
+"start": 18.25,
+"end": 20.0,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "rest"
+},
+{
+"start": 20.0,
+"end": 21.783,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "return home"
+}
+],
+"counts": {
+"slots": 11,
+"kept": 11,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 10.47,
+"known": [
+8,
+2,
+5
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9508:5": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"07:41\",\n      \"end\": \"09:56\",\n      \"activity\": \"work\",\n      \"with\": \"Marisol Vega\",\n      \"note\": \"designing project proposals\"\n    },\n    {\n      \"start\": \"10:00\",\n      \"end\": \"11:15\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"breakfast at home\"\n    },\n    {\n      \"start\": \"11:15\",\n      \"end\": \"13:30\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"working on a detailed design\"\n    },\n    {\n      \"start\": \"13:30\",\n      \"end\": \"15:41\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"working on a final design\"\n    },\n    {\n      \"start\": \"15:41\",\n      \"end\": \"16:00\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"quick nap\"\n    },\n    {\n      \"start\": \"16:00\",\n      \"end\": \"16:30\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"lunch at home\"\n    },\n    {\n      \"start\": \"16:30\",\n      \"end\": \"18:45\",\n      \"activity\": \"socialise\",\n      \"with\": \"Bram Haddad\",\n      \"note\": \"visiting Bram Haddad’s studio\"\n    },\n    {\n      \"start\": \"18:45\",\n      \"end\": \"19:00\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"quick rest\"\n    },\n    {\n      \"start\": \"19:00\",\n      \"end\": \"23:21\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"time to rest\"\n    },\n    {\n      \"start\": \"23:21\",\n      \"end\": \"23:21\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"before bedtime\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 7.683,
+"end": 9.933,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "designing project proposals"
+},
+{
+"start": 10.0,
+"end": 11.25,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast at home"
+},
+{
+"start": 11.25,
+"end": 13.5,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "working on a detailed design"
+},
+{
+"start": 13.5,
+"end": 15.683,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "working on a final design"
+},
+{
+"start": 15.683,
+"end": 16.0,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "quick nap"
+},
+{
+"start": 16.0,
+"end": 16.5,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "lunch at home"
+},
+{
+"start": 16.5,
+"end": 18.75,
+"activity": "socialise",
+"with": 6,
+"place": 244,
+"note": "visiting Bram Haddads studio"
+},
+{
+"start": 18.75,
+"end": 19.0,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "quick rest"
+},
+{
+"start": 19.0,
+"end": 23.35,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "time to rest"
+}
+],
+"counts": {
+"slots": 10,
+"kept": 9,
+"bad_activity": 0,
+"bad_time": 1,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 9.79,
+"known": [
+6,
+1,
+7
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9508:6": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"07:36\",\n      \"end\": \"07:51\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Arrive at work\"\n    },\n    {\n      \"start\": \"07:51\",\n      \"end\": \"08:06\",\n      \"activity\": \"Breakfast\",\n      \"with\": \"null\",\n      \"note\": \"Eat breakfast\"\n    },\n    {\n      \"start\": \"08:06\",\n      \"end\": \"08:21\",\n      \"activity\": \"Socialise\",\n      \"with\": \"Marisol Vega\",\n      \"note\": \"Chat with Marisol\"\n    },\n    {\n      \"start\": \"08:21\",\n      \"end\": \"08:36\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"08:36\",\n      \"end\": \"08:51\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"08:51\",\n      \"end\": \"09:06\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"09:06\",\n      \"end\": \"09:21\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"09:21\",\n      \"end\": \"09:36\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"09:36\",\n      \"end\": \"09:51\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"09:51\",\n      \"end\": \"10:06\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"10:06\",\n      \"end\": \"10:21\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"10:21\",\n      \"end\": \"10:36\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"10:36\",\n      \"end\": \"10:51\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"10:51\",\n      \"end\": \"11:16\",\n      \"activity\": \"Socialise\",\n      \"with\": \"null\",\n      \"note\": \"Eat lunch\"\n    },\n    {\n      \"start\": \"11:16\",\n      \"end\": \"11:31\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"11:31\",\n      \"end\": \"11:46\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"11:46\",\n      \"end\": \"11:51\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"11:51\",\n      \"end\": \"12:06\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"12:06\",\n      \"end\": \"12:21\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"12:21\",\n      \"end\": \"12:36\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"12:36\",\n      \"end\": \"12:51\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"12:51\",\n      \"end\": \"13:06\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"13:06\",\n      \"end\": \"13:21\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"13:21\",\n      \"end\": \"13:36\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"13:36\",\n      \"end\": \"13:51\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"13:51\",\n      \"end\": \"14:06\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"14:06\",\n      \"end\": \"14:21\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"14:21\",\n      \"end\": \"14:36\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"14:36\",\n      \"end\": \"15:01\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"15:01\",\n      \"end\": \"15:16\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working\"\n    },\n    {\n      \"start\": \"15:16\",\n      \"end\": \"15:36\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue working",
+"plan": [],
+"counts": {
+"slots": 0,
+"kept": 0,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 1
+},
+"seconds": 23.57,
+"known": [
+5,
+1,
+7
+],
+"usable": false,
+"shift_coverage": 0.0
+},
+"9508:7": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"07:46\",\n      \"end\": \"08:01\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Prepare for work\"\n    },\n    {\n      \"start\": \"08:02\",\n      \"end\": \"08:15\",\n      \"activity\": \"Eating\",\n      \"with\": \"null\",\n      \"note\": \"Breakfast\"\n    },\n    {\n      \"start\": \"08:16\",\n      \"end\": \"08:31\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue work\"\n    },\n    {\n      \"start\": \"08:32\",\n      \"end\": \"08:47\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Visit Seagrove Gardens\"\n    },\n    {\n      \"start\": \"08:48\",\n      \"end\": \"09:03\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Finish work\"\n    },\n    {\n      \"start\": \"09:04\",\n      \"end\": \"11:19\",\n      \"activity\": \"Eat\",\n      \"with\": \"null\",\n      \"note\": \"Lunch\"\n    },\n    {\n      \"start\": \"11:20\",\n      \"end\": \"11:35\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue work\"\n    },\n    {\n      \"start\": \"11:36\",\n      \"end\": \"12:01\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"End work for the day\"\n    },\n    {\n      \"start\": \"12:02\",\n      \"end\": \"12:17\",\n      \"activity\": \"Rest\",\n      \"with\": \"null\",\n      \"note\": \"Take a nap\"\n    },\n    {\n      \"start\": \"12:18\",\n      \"end\": \"13:47\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Visit Seagrove Gardens\"\n    },\n    {\n      \"start\": \"13:48\",\n      \"end\": \"14:03\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue work\"\n    },\n    {\n      \"start\": \"14:04\",\n      \"end\": \"14:19\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"End work for the day\"\n    },\n    {\n      \"start\": \"14:20\",\n      \"end\": \"15:46\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"Continue work\"\n    },\n    {\n      \"start\": \"15:47\",\n      \"end\": \"15:49\",\n      \"activity\": \"Rest\",\n      \"with\": \"null\",\n      \"note\": \"Rest before bedtime\"\n    },\n    {\n      \"start\": \"15:50\",\n      \"end\": \"15:51\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:52\",\n      \"end\": \"15:53\",\n      \"activity\": \"Work\",\n      \"with\": \"null\",\n      \"note\": \"End work\"\n    },\n    {\n      \"start\": \"15:54\",\n      \"end\": \"15:55\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:56\",\n      \"end\": \"15:57\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:58\",\n      \"end\": \"15:59\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:60\",\n      \"end\": \"15:61\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:62\",\n      \"end\": \"15:63\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:64\",\n      \"end\": \"15:65\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:66\",\n      \"end\": \"15:67\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:68\",\n      \"end\": \"15:69\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:70\",\n      \"end\": \"15:71\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:72\",\n      \"end\": \"15:73\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:74\",\n      \"end\": \"15:75\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:76\",\n      \"end\": \"15:77\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:78\",\n      \"end\": \"15:79\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:80\",\n      \"end\": \"15:81\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\": \"15:82\",\n      \"end\": \"15:83\",\n      \"activity\": \"Explore\",\n      \"with\": \"null\",\n      \"note\": \"Explore\"\n    },\n    {\n      \"start\":",
+"plan": [],
+"counts": {
+"slots": 0,
+"kept": 0,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 1
+},
+"seconds": 24.48,
+"known": [
+1,
+3,
+4
+],
+"usable": false,
+"shift_coverage": 0.0
+},
+"9508:8": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"07:41\",\n      \"end\": \"08:36\",\n      \"activity\": \"work\",\n      \"with\": \"Mei Ferreira\",\n      \"note\": \"整理财务报表\"\n    },\n    {\n      \"start\": \"08:36\",\n      \"end\": \"09:11\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"在办公室午餐\"\n    },\n    {\n      \"start\": \"09:11\",\n      \"end\": \"10:00\",\n      \"activity\": \"socialise\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"和Marisol Rossi见面\"\n    },\n    {\n      \"start\": \"10:00\",\n      \"end\": \"11:00\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"继续财务工作\"\n    },\n    {\n      \"start\": \"11:00\",\n      \"end\": \"11:45\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"在办公室午餐\"\n    },\n    {\n      \"start\": \"11:45\",\n      \"end\": \"12:30\",\n      \"activity\": \"socialise\",\n      \"with\": \"Marco Cruz\",\n      \"note\": \"和Marco Cruz见面\"\n    },\n    {\n      \"start\": \"12:30\",\n      \"end\": \"13:45\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"继续工作\"\n    },\n    {\n      \"start\": \"13:45\",\n      \"end\": \"15:41\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"小憩\"\n    },\n    {\n      \"start\": \"15:41\",\n      \"end\": \"15:41\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"继续工作，准备下班\"\n    },\n    {\n      \"start\": \"15:41\",\n      \"end\": \"16:00\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"在办公室晚餐\"\n    },\n    {\n      \"start\": \"16:00\",\n      \"end\": \"18:00\",\n      \"activity\": \"socialise\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"和Marisol Rossi见面\"\n    },\n    {\n      \"start\": \"18:00\",\n      \"end\": \"19:00\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"继续工作\"\n    },\n    {\n      \"start\": \"19:00\",\n      \"end\": \"20:00\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"在办公室晚餐\"\n    },\n    {\n      \"start\": \"20:00\",\n      \"end\": \"21:33\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"放松\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 7.683,
+"end": 8.6,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "整理财务报表"
+},
+{
+"start": 8.6,
+"end": 9.183,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "在办公室午餐"
+},
+{
+"start": 9.183,
+"end": 10.0,
+"activity": "socialise",
+"with": 10,
+"place": 244,
+"note": "和Marisol Rossi见面"
+},
+{
+"start": 10.0,
+"end": 11.0,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "继续财务工作"
+},
+{
+"start": 11.0,
+"end": 11.75,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "在办公室午餐"
+},
+{
+"start": 11.75,
+"end": 12.5,
+"activity": "socialise",
+"with": 9,
+"place": 244,
+"note": "和Marco Cruz见面"
+},
+{
+"start": 12.5,
+"end": 13.75,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "继续工作"
+},
+{
+"start": 13.75,
+"end": 15.683,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "小憩"
+},
+{
+"start": 15.683,
+"end": 16.0,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "在办公室晚餐"
+},
+{
+"start": 16.0,
+"end": 18.0,
+"activity": "socialise",
+"with": 10,
+"place": 244,
+"note": "和Marisol Rossi见面"
+},
+{
+"start": 18.0,
+"end": 19.0,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "继续工作"
+},
+{
+"start": 19.0,
+"end": 20.0,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "在办公室晚餐"
+},
+{
+"start": 20.0,
+"end": 21.55,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "放松"
+}
+],
+"counts": {
+"slots": 14,
+"kept": 13,
+"bad_activity": 0,
+"bad_time": 1,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 12.02,
+"known": [
+10,
+0,
+9
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9508:9": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"08:00\",\n      \"end\": \"09:15\",\n      \"activity\": \"work\",\n      \"with\": \"Marco Cruz\",\n      \"note\": \"designer\"\n    },\n    {\n      \"start\": \"09:15\",\n      \"end\": \"10:15\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"breakfast\"\n    },\n    {\n      \"start\": \"10:15\",\n      \"end\": \"12:30\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"lunch\"\n    },\n    {\n      \"start\": \"12:30\",\n      \"end\": \"13:45\",\n      \"activity\": \"socialise\",\n      \"with\": \"Marisol Rossi\",\n      \"note\": \"coffee meet\"\n    },\n    {\n      \"start\": \"13:45\",\n      \"end\": \"15:00\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner\"\n    },\n    {\n      \"start\": \"15:00\",\n      \"end\": \"15:15\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"wind down\"\n    },\n    {\n      \"start\": \"15:15\",\n      \"end\": \"15:30\",\n      \"activity\": \"shop\",\n      \"with\": \"null\",\n      \"note\": \"do some shopping\"\n    },\n    {\n      \"start\": \"15:30\",\n      \"end\": \"16:30\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"after work\"\n    },\n    {\n      \"start\": \"16:30\",\n      \"end\": \"17:00\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner\"\n    },\n    {\n      \"start\": \"17:00\",\n      \"end\": \"18:15\",\n      \"activity\": \"socialise\",\n      \"with\": \"Marisol Whitcombe\",\n      \"note\": \"another coffee meet\"\n    },\n    {\n      \"start\": \"18:15\",\n      \"end\": \"18:30\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"quick nap\"\n    },\n    {\n      \"start\": \"18:30\",\n      \"end\": \"19:00\",\n      \"activity\": \"shop\",\n      \"with\": \"null\",\n      \"note\": \"do some more shopping\"\n    },\n    {\n      \"start\": \"19:00\",\n      \"end\": \"19:45\",\n      \"activity\": \"work\",\n      \"with\": \"null\",\n      \"note\": \"designer tasks\"\n    },\n    {\n      \"start\": \"19:45\",\n      \"end\": \"20:00\",\n      \"activity\": \"eat\",\n      \"with\": \"null\",\n      \"note\": \"dinner\"\n    },\n    {\n      \"start\": \"20:00\",\n      \"end\": \"20:15\",\n      \"activity\": \"rest\",\n      \"with\": \"null\",\n      \"note\": \"pre-bedtime relaxation\"\n    },\n    {\n      \"start\": \"20:15\",\n      \"end\": \"21:48\",\n      \"activity\": \"home\",\n      \"with\": \"null\",\n      \"note\": \"return home\"\n    }\n  ]\n}",
+"plan": [
+{
+"start": 8.0,
+"end": 9.25,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "designer"
+},
+{
+"start": 9.25,
+"end": 10.25,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "breakfast"
+},
+{
+"start": 10.25,
+"end": 12.5,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "lunch"
+},
+{
+"start": 12.5,
+"end": 13.75,
+"activity": "socialise",
+"with": 10,
+"place": 626,
+"note": "coffee meet"
+},
+{
+"start": 13.75,
+"end": 15.0,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 15.0,
+"end": 15.25,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "wind down"
+},
+{
+"start": 15.25,
+"end": 15.5,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "do some shopping"
+},
+{
+"start": 15.5,
+"end": 16.5,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "after work"
+},
+{
+"start": 16.5,
+"end": 17.0,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 17.0,
+"end": 18.25,
+"activity": "socialise",
+"with": 0,
+"place": 626,
+"note": "another coffee meet"
+},
+{
+"start": 18.25,
+"end": 18.5,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "quick nap"
+},
+{
+"start": 18.5,
+"end": 19.0,
+"activity": "shop",
+"with": null,
+"place": null,
+"note": "do some more shopping"
+},
+{
+"start": 19.0,
+"end": 19.75,
+"activity": "work",
+"with": null,
+"place": null,
+"note": "designer tasks"
+},
+{
+"start": 19.75,
+"end": 20.0,
+"activity": "eat",
+"with": null,
+"place": null,
+"note": "dinner"
+},
+{
+"start": 20.0,
+"end": 20.25,
+"activity": "rest",
+"with": null,
+"place": null,
+"note": "pre-bedtime relaxation"
+},
+{
+"start": 20.25,
+"end": 21.8,
+"activity": "home",
+"with": null,
+"place": null,
+"note": "return home"
+}
+],
+"counts": {
+"slots": 16,
+"kept": 16,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 0
+},
+"seconds": 13.84,
+"known": [
+10,
+0,
+2
+],
+"usable": true,
+"shift_coverage": 1.0
+},
+"9508:11": {
+"raw": "{\n  \"plan\": [\n    {\n      \"start\": \"08:55\",\n      \"end\": \"09:10\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Prepare for work\"\n    },\n    {\n      \"start\": \"09:10\",\n      \"end\": \"09:35\",\n      \"activity\": \"Eat\",\n      \"with\": \"None\",\n      \"note\": \"Breakfast\"\n    },\n    {\n      \"start\": \"09:35\",\n      \"end\": \"10:10\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Continue work\"\n    },\n    {\n      \"start\": \"10:10\",\n      \"end\": \"10:35\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"10:35\",\n      \"end\": \"11:00\",\n      \"activity\": \"Eat\",\n      \"with\": \"None\",\n      \"note\": \"Lunch break\"\n    },\n    {\n      \"start\": \"11:00\",\n      \"end\": \"11:15\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"11:15\",\n      \"end\": \"11:30\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"11:30\",\n      \"end\": \"11:45\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"11:45\",\n      \"end\": \"12:00\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"12:00\",\n      \"end\": \"12:15\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"12:15\",\n      \"end\": \"12:30\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"12:30\",\n      \"end\": \"12:45\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"12:45\",\n      \"end\": \"13:00\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"13:00\",\n      \"end\": \"13:15\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"13:15\",\n      \"end\": \"13:30\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"13:30\",\n      \"end\": \"13:45\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"13:45\",\n      \"end\": \"14:00\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"14:00\",\n      \"end\": \"14:15\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"14:15\",\n      \"end\": \"14:30\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"14:30\",\n      \"end\": \"14:45\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"14:45\",\n      \"end\": \"15:00\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"15:00\",\n      \"end\": \"15:15\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"15:15\",\n      \"end\": \"15:30\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"15:30\",\n      \"end\": \"15:45\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"15:45\",\n      \"end\": \"16:00\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"16:00\",\n      \"end\": \"16:15\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"16:15\",\n      \"end\": \"16:30\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"16:30\",\n      \"end\": \"16:45\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"16:45\",\n      \"end\": \"17:00\",\n      \"activity\": \"Work\",\n      \"with\": \"Bram Delgado\",\n      \"note\": \"Work time\"\n    },\n    {\n      \"start\": \"17:00\",\n      \"end\": \"1",
+"plan": [],
+"counts": {
+"slots": 0,
+"kept": 0,
+"bad_activity": 0,
+"bad_time": 0,
+"unknown_person": 0,
+"overlap": 0,
+"not_json": 1
+},
+"seconds": 23.75,
+"known": [
+4,
+1,
+7
+],
+"usable": false,
+"shift_coverage": 0.0
 }
 },
 "summary": {
 "requests": 96,
-"valid_json": 0.625,
-"usable_plans": 0.6041666666666666,
-"slots_kept": 0.9353049907578558,
+"valid_json": 0.8958333333333334,
+"usable_plans": 0.8645833333333334,
+"slots_kept": 0.9252232142857143,
 "invented_people_per_plan": 0.07291666666666667,
-"bad_activity_per_plan": 0.3020833333333333,
-"mean_shift_coverage": 0.549930629731735,
-"median_seconds": 10.645
+"bad_activity_per_plan": 0.5625,
+"mean_shift_coverage": 0.8103472963984016,
+"median_seconds": 10.5
 },
 "note": "First pass capped replies at 600 tokens; 36 truncated replies were regenerated with a 1500-token cap."
 }

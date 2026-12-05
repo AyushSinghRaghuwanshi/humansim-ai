@@ -171,7 +171,7 @@ export const usablePlan = (plan, shift) => plan.length >= 3 && shiftCoverage(pla
 // Asks a local Ollama model for plans, one at a time, and keeps the procedural plan whenever
 // the model is missing, slow or its plan doesn't survive validation.
 export class LlmPlanner {
-  constructor({ url = 'http://localhost:11434', model = 'qwen2.5:1.5b', timeoutMs = 45000, fetcher = globalThis.fetch } = {}) {
+  constructor({ url = 'http://localhost:11434', model = 'qwen2.5:1.5b', timeoutMs = 45000, fetcher = (...args) => globalThis.fetch(...args) } = {}) {
     Object.assign(this, { url, model, timeoutMs, fetcher });
     this.busy = false;
     this.stats = { asked: 0, used: 0, fallback: 0, failed: 0, slots: 0, kept: 0, unknown_person: 0, seconds: 0 };
