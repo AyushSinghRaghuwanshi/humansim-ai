@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HumanSim AI</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="hud">
+      <div id="hud-clock"></div>
+      <div id="hud-stats"></div>
+    </div>
+    <div id="hud-prompt"></div>
+    <div id="dialogue"></div>
+    <div id="help" class="panel">
+      <h3>Controls</h3>
+      <ul>
+        <li><b>W A S D</b> move · <b>Shift</b> run</li>
+        <li><b>Mouse</b> look (click to capture) · <b>Wheel</b> zoom</li>
+        <li><b>E</b> talk to nearby person</li>
+        <li><b>T</b> time speed ×1 / ×10 / ×60 · <b>N</b> skip 3 h</li>
+        <li><b>1 2 3</b> quality low / medium / high</li>
+        <li><b>[ ]</b> fewer / more NPCs</li>
+        <li><b>H</b> hide this panel · <b>Esc</b> release mouse</li>
+      </ul>
+    </div>
+    <div id="start">
+      <div class="card">
+        <h1>HumanSim AI</h1>
+        <p class="sub">An Autonomous Multi-Agent Human Behaviour and Urban Intelligence Simulator</p>
+        <p class="phase">Phase 2 vertical slice · NPCs are scripted placeholders until the AI simulation lands</p>
+        <button>Click to explore</button>
+      </div>
+    </div>
+    <div id="error" class="hidden"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,121 @@
+// Day-night cycle: physically based sky, moving sun/moon, fog, night lighting.
+// In Phase 3+ the authoritative clock comes from the Python simulation; until then the
+// client runs its own clock at `minutesPerDay` real minutes per in-game day.
+import * as THREE from 'three';
+import { Sky } from 'three/examples/jsm/objects/Sky.js';
+
+const smoothstep = (a, b, x) => {
+  const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+export class DayNight {
+  constructor(scene, renderer, quality, { startHour = 17.5, minutesPerDay = 24 } = {}) {
+    this.scene = scene;
+    this.renderer = renderer;
+    this.hours = startHour;
+    this.minutesPerDay = minutesPerDay;
+    this.timeScale = 1;
+    this.nightFactor = 0;
+
+    this.sky = new Sky();
+    this.sky.scale.setScalar(4500);
+    scene.add(this.sky);
+    const u = this.sky.material.uniforms;
+    u.turbidity.value = 6;
+    u.rayleigh.value = 1.6;
+    u.mieCoefficient.value = 0.004;
+    u.mieDirectionalG.value = 0.8;
+
+    // Night: the analytic sky goes black below the horizon, so fade to a night colour + stars.
+    this.nightSky = new THREE.Color('#0b1430');
+    const starPos = [];
+    for (let i = 0; i < 1500; i++) {
+      const v = new THREE.Vector3().randomDirection();
+      if (v.y < 0.05) v.y = Math.abs(v.y) + 0.05;
+      starPos.push(...v.normalize().multiplyScalar(2000).toArray());
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+    this.stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
+      color: '#ffffff', size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false,
+    }));
+    scene.add(this.stars);
+
+    this.hemi = new THREE.HemisphereLight('#bfe3ff', '#a08560', 1.2);
+    scene.add(this.hemi);
+
+    this.sun = new THREE.DirectionalLight('#fff1d6', 3);
+    this.sun.castShadow = quality.shadows;
+    if (quality.shadows) {
+      this.sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
+      const cam = this.sun.shadow.camera;
+      cam.left = -55; cam.right = 55; cam.top = 55; cam.bottom = -55;
+      cam.near = 1; cam.far = 260;
+      this.sun.shadow.bias = -0.0004;
+      this.sun.shadow.normalBias = 0.04;
+    }
+    scene.add(this.sun);
+    scene.add(this.sun.target);
+
+    this.moon = new THREE.DirectionalLight('#8fa8ff', 0);
+    scene.add(this.moon);
+    scene.add(this.moon.target);
+
+    scene.fog = new THREE.Fog('#cfe3f0', 60, quality.fogFar);
+    this.sunDir = new THREE.Vector3();
+    this.fogDay = new THREE.Color('#cfe3f0');
+    this.fogDusk = new THREE.Color('#f0b58a');
+    this.fogNight = new THREE.Color('#0b1430');
+    this.moonOffset = new THREE.Vector3(-60, 90, 40);
+  }
+
+  get clockString() {
+    const h = Math.floor(this.hours) % 24;
+    const m = Math.floor((this.hours % 1) * 60);
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+
+  update(dt, focus, city) {
+    this.hours = (this.hours + (dt * this.timeScale * 24) / (this.minutesPerDay * 60)) % 24;
+    // Sun elevation: rises 06:00, peaks 13:00, sets 20:00 (sub-tropical evening).
+    const dayT = (this.hours - 6) / 14; // 0 at sunrise, 1 at sunset
+    const elevation = Math.sin(THREE.MathUtils.clamp(dayT, -0.25, 1.25) * Math.PI) * THREE.MathUtils.degToRad(68);
+    const azimuth = THREE.MathUtils.degToRad(100 + dayT * 160);
+    this.sunDir.setFromSphericalCoords(1, Math.PI / 2 - elevation, azimuth);
+
+    const daylight = smoothstep(-0.08, 0.25, Math.sin(elevation));
+    this.nightFactor = 1 - smoothstep(-0.12, 0.08, Math.sin(elevation));
+    const golden = smoothstep(0.35, 0.05, Math.sin(elevation)) * daylight;
+
+    this.sky.material.uniforms.sunPosition.value.copy(this.sunDir);
+    this.sky.visible = this.nightFactor < 0.97;
+    this.scene.background = this.sky.visible ? null : this.nightSky;
+    this.stars.material.opacity = smoothstep(0.6, 1, this.nightFactor);
+    this.stars.visible = this.stars.material.opacity > 0.01;
+    this.stars.position.copy(focus);
+    this.sky.material.uniforms.rayleigh.value = 1.2 + golden * 1.8;
+
+    this.sun.position.copy(focus).addScaledVector(this.sunDir, 120);
+    this.sun.target.position.copy(focus);
+    this.sun.intensity = 3.2 * daylight;
+    this.sun.color.setHSL(0.1 - golden * 0.05, 0.6 + golden * 0.3, 0.9 - golden * 0.25);
+
+    this.moon.position.copy(focus).add(this.moonOffset);
+    this.moon.target.position.copy(focus);
+    this.moon.intensity = 0.45 * this.nightFactor;
+
+    this.hemi.intensity = 0.25 + 1.0 * daylight;
+    this.hemi.color.setHSL(0.58, 0.5, 0.35 + 0.45 * daylight);
+    this.hemi.groundColor.setHSL(0.09, 0.3, 0.12 + 0.3 * daylight);
+
+    this.scene.fog.color.copy(this.fogDay).lerp(this.fogDusk, golden).lerp(this.fogNight, this.nightFactor);
+    this.renderer.toneMappingExposure = 0.55 + 0.25 * daylight + 0.35 * this.nightFactor;
+
+    for (const { material, max, min = 0 } of city.nightMaterials) {
+      material.emissiveIntensity = min + (max - min) * this.nightFactor;
+    }
+    if (city.bulbMaterial) city.bulbMaterial.emissiveIntensity = 4 * this.nightFactor;
+    if (city.poolMaterial) city.poolMaterial.opacity = 0.85 * this.nightFactor;
+  }
+}

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+# Node
+frontend/node_modules/
+frontend/dist/
+# Research outputs (large / regenerated)
+mlruns/
+experiments/runs/
+models/checkpoints/
+*.zip
+runs/
+# Local data
+*.sqlite
+*.db
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local tool config
+.claude/
