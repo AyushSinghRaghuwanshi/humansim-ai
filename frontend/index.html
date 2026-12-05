@@ -7,31 +7,51 @@
   </head>
   <body>
     <div id="app"></div>
-    <div id="hud">
-      <div id="hud-clock"></div>
-      <div id="hud-stats"></div>
+
+    <div id="hurt"></div>
+
+    <div id="hud-status">
+      <div id="hud-clock">12:00</div>
+      <div class="bar health"><div id="hud-health"></div></div>
+      <div id="hud-stars"></div>
     </div>
+
+    <div id="target" class="hidden">
+      <div class="who"></div>
+      <div class="bar"><div></div></div>
+    </div>
+
+    <div id="minimap"><canvas width="200" height="200"></canvas><span class="north">N</span></div>
+    <div id="area"></div>
+    <div id="hud-stats"></div>
     <div id="hud-prompt"></div>
     <div id="dialogue"></div>
-    <div id="help" class="panel">
+
+    <div id="knocked-out" class="hidden"><span>Knocked out</span></div>
+
+    <div id="help" class="panel hidden">
       <h3>Controls</h3>
-      <ul>
-        <li><b>W A S D</b> move · <b>Shift</b> run</li>
-        <li><b>Mouse</b> look (click to capture) · <b>Wheel</b> zoom</li>
-        <li><b>E</b> talk to nearby person</li>
-        <li><b>T</b> time speed ×1 / ×10 / ×60 · <b>N</b> skip 3 h</li>
-        <li><b>1 2 3</b> quality low / medium / high</li>
-        <li><b>[ ]</b> fewer / more NPCs</li>
-        <li><b>H</b> hide this panel · <b>Esc</b> release mouse</li>
-      </ul>
+      <dl>
+        <dt>W A S D</dt><dd>move · <b>Shift</b> run</dd>
+        <dt>Mouse</dt><dd>look (click to capture, or drag) · wheel zoom</dd>
+        <dt>Click / F</dt><dd>punch</dd>
+        <dt>E</dt><dd>talk to someone nearby</dd>
+        <dt>T · N</dt><dd>time ×1 / ×10 / ×60 · skip 3 hours</dd>
+        <dt>1 2 3</dt><dd>quality low / medium / high</dd>
+        <dt>[ ]</dt><dd>fewer / more people</dd>
+        <dt>H</dt><dd>show / hide this · <b>Esc</b> free the mouse</dd>
+      </dl>
     </div>
+
     <div id="start">
+      <div class="sky"><div class="sun"></div><div class="grid"></div></div>
       <div class="card">
-        <h1>HumanSim AI</h1>
-        <p class="sub">An Autonomous Multi-Agent Human Behaviour and Urban Intelligence Simulator</p>
-        <p class="phase">Early build. The townsfolk are scripted for now; their AI brains come next.</p>
+        <h1><span class="script">HumanSim</span><span class="ai">AI</span></h1>
+        <p class="sub">An autonomous multi-agent human behaviour and urban intelligence simulator</p>
         <p id="loading"></p>
-        <button>Click to explore</button>
+        <button>Hit the streets</button>
+        <p class="keys"><b>WASD</b> move · <b>Shift</b> run · <b>Click/F</b> punch · <b>E</b> talk · <b>H</b> controls</p>
+        <p class="phase">Early build. The townsfolk run on hand-written rules for now; their learnt AI brains come next.</p>
       </div>
     </div>
     <div id="error" class="hidden"></div>

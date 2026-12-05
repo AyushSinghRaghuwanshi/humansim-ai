@@ -58,3 +58,16 @@ The loader splits each body into ~96 material groups; regrouping them per materi
 scene with 13 people from 2,652 to ~230 draw calls. No run clip exists, so running is the walk
 cycle sped up. Revisit: convert to compressed GLB once Blender is available, and look at the
 glTF "Ultimate Modular" packs, which have more modern outfits.
+
+**D-012 · 2026-12-05 · Melee combat and a neon crime-game HUD, in an original style.** The
+user wanted GTA-like interaction and presentation. We built the genre mechanics (punching,
+health, a star-rated "heat" level, people who flee, watch or fight back, getting knocked out)
+and an original 80s-Miami HUD (round rotating minimap, outlined clock, health bar, stars,
+subtitle dialogue, district names, synthwave title screen) with OFL fonts. Nothing is copied
+from Rockstar's games: no logo, font, HUD artwork, names or text. Knockouts, not deaths:
+people lie down for 12 s and get up, which keeps the town population stable for the
+simulation. Combat rules live in `combat/rules.js` (no three.js) so they're unit-tested in
+Node. The pack has no fall clip, so falling is a code-driven topple layered on the "Defeat"
+slump. Why this helps the research: fear, anger, avoidance and grudges are exactly the
+emotion, memory and relationship signals the Phase 3-5 agents will learn from; these
+hand-written reactions become Model A's baseline behaviour.

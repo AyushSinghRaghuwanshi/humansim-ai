@@ -90,6 +90,10 @@ export function preloadOutfits(names) {
 
 const WALK_CLIP_SPEED = 1.3; // ground speed (m/s) the walk cycle was animated for
 
+// One-off moves layered over idle/walk. `hold` keeps the last pose (lying on the ground).
+const MOVES = { punch: 'Punch', flinch: 'RecieveHit', fall: 'Defeat', cheer: 'Victory' };
+const FADE = 0.12;
+
 export class Person {
   // Call preloadOutfits() first; building a person is synchronous after that.
   constructor(outfit, rand, { castShadow = true, height = 1 } = {}) {
@@ -104,6 +108,9 @@ export class Person {
       o.material = Array.isArray(o.material) ? o.material.map((m) => repaint(m, rand)) : repaint(o.material, rand);
     });
     this.object3d.add(body);
+    this.figure = body;
+    this.topple = 0; // 0 standing, 1 flat on their back
+    this.toppleTarget = 0;
 
     this.mixer = new THREE.AnimationMixer(body);
     this.idle = this.mixer.clipAction(clips.Idle);
@@ -112,22 +119,99 @@ export class Person {
       action.play();
       action.setEffectiveWeight(0);
     }
+    this.moves = {};
+    for (const [move, clipName] of Object.entries(MOVES)) {
+      const action = this.mixer.clipAction(clips[clipName]);
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+      this.moves[move] = action;
+    }
     this.idle.time = rand() * clips.Idle.duration;
     this.speed = 0;
     this.talking = false;
+    this.shot = null; // the one-off move playing now, if any
   }
 
   setTalking(on) {
     this.talking = on;
   }
 
+  // Play a one-off move. Speed makes it snappier; the pack's punch is a slow wind-up.
+  play(move, { speed = 1, hold = false } = {}) {
+    if (this.shot && this.shot.action !== this.moves[move]) this.shot.action.stop();
+    const action = this.moves[move];
+    action.reset();
+    action.timeScale = speed;
+    action.play();
+    this.shot = { action, t: 0, length: action.getClip().duration / speed, hold, weight: this.shot?.weight ?? 0 };
+  }
+
+  // The pack has no falling-over clip (its "Defeat" is a standing slump), so knocking
+  // someone down plays the slump and tips the whole body over backwards in code.
+  knockDown() {
+    this.play('fall', { speed: 2.5, hold: true });
+    this.toppleTarget = 1;
+  }
+
+  getUp() {
+    this.toppleTarget = 0;
+    if (this.shot) {
+      this.shot.hold = false;
+      this.shot.length = this.shot.t + 0.5; // ease out of the slump while rising
+    }
+  }
+
+  // Instantly back on their feet (respawning).
+  reset() {
+    this.shot?.action.stop();
+    this.shot = null;
+    this.topple = this.toppleTarget = 0;
+    this.figure.rotation.x = 0;
+    this.figure.position.y = 0;
+  }
+
+  // Seconds a move takes at the given speed.
+  moveLength(move, speed = 1) {
+    return this.moves[move].getClip().duration / speed;
+  }
+
+  get busy() {
+    return Boolean(this.shot);
+  }
+
   update(dt, speed) {
     this.speed = THREE.MathUtils.lerp(this.speed, speed, 1 - Math.exp(-10 * dt));
+    let overlay = 0;
+    if (this.shot) {
+      const shot = this.shot;
+      shot.t += dt;
+      const left = shot.length - shot.t;
+      const target = !shot.hold && left < FADE ? Math.max(0, left / FADE) : 1;
+      shot.weight = shot.t < FADE ? Math.max(shot.weight, shot.t / FADE) : target;
+      overlay = shot.weight;
+      shot.action.setEffectiveWeight(overlay);
+      if (!shot.hold && left <= 0) {
+        shot.action.stop();
+        this.shot = null;
+        overlay = 0;
+      }
+    }
     const moving = THREE.MathUtils.clamp(this.speed / 0.6, 0, 1);
-    this.idle.setEffectiveWeight(1 - moving);
-    this.walk.setEffectiveWeight(moving);
+    // The weights must add up to 1 or the body sags towards its bind pose.
+    this.idle.setEffectiveWeight((1 - moving) * (1 - overlay));
+    this.walk.setEffectiveWeight(moving * (1 - overlay));
     // No run clip in the pack, so running is the walk cycle played faster.
     this.walk.setEffectiveTimeScale(Math.max(0.6, this.speed / WALK_CLIP_SPEED));
     this.mixer.update(dt);
+
+    if (this.topple !== this.toppleTarget) {
+      // Falling speeds up like a real fall; getting up is steadier.
+      const rate = this.toppleTarget > this.topple ? 1.8 : 1.2;
+      this.topple = this.toppleTarget > this.topple
+        ? Math.min(1, this.topple + rate * dt) : Math.max(0, this.topple - rate * dt);
+      const t = this.toppleTarget ? this.topple ** 2 : 1 - (1 - this.topple) ** 2;
+      this.figure.rotation.x = -t * Math.PI / 2;
+      this.figure.position.y = t * 0.12; // the body's thickness, so it lies on the pavement
+    }
   }
 }

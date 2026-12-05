@@ -11,6 +11,9 @@ import { ThirdPersonCamera } from './camera/thirdPersonCamera.js';
 import { NavGraph } from './nav/navGraph.js';
 import { Wanderers, outfitsFor } from './npc/wanderers.js';
 import { Hud } from './ui/hud.js';
+import { Minimap, districtAt } from './ui/minimap.js';
+import { Sounds } from './ui/sounds.js';
+import { Fights } from './combat/fights.js';
 
 const PLAYER_OUTFIT = 'Casual2_Male';
 const TIME_SPEEDS = [1, 10, 60];
@@ -47,7 +50,7 @@ async function start() {
   const collision = new CollisionWorld(city.colliders, layout.half_extent);
   const dayNight = new DayNight(scene, renderer, quality);
   const nav = new NavGraph(layout);
-  const town = { scene, layout, nav, heightAt: city.heightAt };
+  const town = { scene, layout, nav, collision, heightAt: city.heightAt };
 
   // Start on the pavement outside a café.
   const cafe = layout.destinations.find((d) => d.name.includes('Café')) ?? layout.destinations[0];
@@ -61,7 +64,12 @@ async function start() {
   const npcs = new Wanderers(town, npcOutfits, quality.shadows);
   const view = new ThirdPersonCamera(camera, renderer.domElement, city.cameraBlockers);
   const cafeBuilding = layout.buildings.find((b) => b.id === cafe.building);
-  if (cafeBuilding) view.yaw = Math.atan2(door.x - cafeBuilding.x, door.z - cafeBuilding.z) + 2.3;
+  if (cafeBuilding) view.yaw = Math.atan2(door.x - cafeBuilding.x, door.z - cafeBuilding.z) + 1.2; // camera out over the street, looking along the pavement
+  const sounds = new Sounds();
+  const fights = new Fights(player, npcs, hud, sounds);
+  const minimap = new Minimap(document.querySelector('#minimap canvas'), layout, document.querySelector('#minimap .north'));
+  let district = null;
+  let playing = false;
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -95,37 +103,59 @@ async function start() {
         location.reload();
         break;
       case 'KeyE': {
-        const npc = npcs.nearest(player.position, 2.6);
-        if (npc) {
-          const line = `Hey there! Can't stop long, I'm ${npc.doing}.`;
-          npc.chat();
+        const npc = npcs.nearest(player.position, 2.6, (p) => p.state === 'wander' || p.state === 'watch');
+        if (npc && !player.down) {
+          const line = npc.greeting(fights.stars);
+          if (npc.state === 'wander') npc.chat();
           hud.showDialogue(npc.name, line, 'scripted for now');
         }
         break;
       }
+      case 'KeyF':
+        if (playing && !e.repeat) fights.punch(view.yaw);
+        break;
     }
   });
 
-  hud.start.addEventListener('click', () => {
+  hud.button.addEventListener('click', () => {
     hud.start.classList.add('hidden');
+    sounds.unlock();
+    playing = true;
+    document.body.classList.add('playing');
+    if (district) hud.showArea(district);
     Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(() => {});
+  });
+  // Left click punches once the mouse is captured. (Without capture, clicking is how you
+  // drag the camera round, so use F there.)
+  renderer.domElement.addEventListener('mousedown', (e) => {
+    if (e.button === 0 && playing && document.pointerLockElement === renderer.domElement) fights.punch(view.yaw);
   });
 
   const clock = new THREE.Clock();
   const stats = { fps: 0, frameMs: 0, drawCalls: 0, triangles: 0 };
   // Handy from the dev-tools console, and used for benchmarking.
-  window.__humansim = { stats, settings, layout, dayNight, player, camera: view, npcs };
+  window.__humansim = { stats, settings, layout, dayNight, player, camera: view, npcs, fights };
 
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
     player.update(dt, view.yaw, collision, city.heightAt, npcs.colliders());
     npcs.update(dt, player);
+    fights.update(dt);
     view.update(dt, player.position);
     dayNight.update(dt, player.position, city);
     hud.update(dt);
 
-    const near = npcs.nearest(player.position, 2.6);
-    hud.setPrompt(near ? `E: talk to ${near.name}` : null);
+    const near = player.down ? null : npcs.nearest(player.position, 2.6, (p) => p.state === 'wander' || p.state === 'watch');
+    hud.setPrompt(near && playing ? `E  talk to ${near.name}` : null);
+    hud.setHealth(player.health);
+    hud.setStars(fights.stars);
+    minimap.draw(player.position, player.heading, view.yaw,
+      npcs.people.map((p) => ({ x: p.position.x, z: p.position.z, state: p.state })));
+    const here = districtAt(layout, player.position.x, player.position.z);
+    if (here && here !== district) {
+      district = here;
+      if (playing) hud.showArea(here);
+    }
     renderer.render(scene, camera);
 
     if (hud.tickFps(dt)) {
