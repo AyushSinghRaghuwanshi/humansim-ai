@@ -1,8 +1,11 @@
-import { ACTIONS, ACT, OBSERVATIONS } from '../npc/society.js';
+import { OBSERVATIONS } from '../npc/society.js';
+import { ACTIONS4 as ACTIONS, OBSERVATIONS4, believedUnwell } from '../npc/social.js';
+import { TEMPERATURE, VALUES, helpOrWork, utility } from '../npc/morality.js';
 import { SWEEPS, SWEEP_VALUES } from '../npc/residentPolicy.js';
 
 // The AI inspector (section 26 of the brief). Four tabs, cycled with U (or clicked while paused):
 //   Resident  who they are, their needs, emotions, plan, memories, and what they perceive
+//   Mind      moral preferences, feelings, beliefs about others, commitments, messages, reputation
 //   Decision  the controller's actual output: probabilities, latency, measured counterfactuals
 //   Ties      relationship graph and list
 //   Town      event timeline, police dispatch and models in use
@@ -13,7 +16,7 @@ const title = (name) => name[0].toUpperCase() + name.slice(1);
 const hour = (value) => `${String(Math.floor(value)).padStart(2, '0')}:${String(Math.floor((value % 1) * 60)).padStart(2, '0')}`;
 const clock = (minute) => hour((minute % 1440) / 60);
 const bar = (value, width = 10) => '█'.repeat(Math.round(value * width)).padEnd(width, '·');
-export const TABS = ['Resident', 'Decision', 'Ties', 'Town'];
+export const TABS = ['Resident', 'Mind', 'Decision', 'Ties', 'Town'];
 
 export class ResidentInspector {
   constructor(director) {
@@ -105,7 +108,7 @@ export class ResidentInspector {
     if (this.elapsed < 0.35) return;
     this.elapsed = 0;
     const person = this.person;
-    this.graph.hidden = this.tab !== 2 || !person;
+    this.graph.hidden = this.tab !== 3 || !person;
     if (!person) {
       this.summary.textContent = 'Residents';
       this.policySummary.hidden = true;
@@ -114,9 +117,9 @@ export class ResidentInspector {
     }
     const r = person.resident;
     const decision = person.residentEnabled ? r.decision : null;
-    this.showDecision(r, this.tab <= 1 ? decision : null, this.director.lastInferenceMs, this.tab === 1);
-    const lines = [this.residentTab, this.decisionTab, this.tiesTab, this.townTab][this.tab].call(this, person, r, decision);
-    if (this.tab === 2) this.drawGraph(r);
+    this.showDecision(r, this.tab === 0 || this.tab === 2 ? decision : null, this.director.lastInferenceMs, this.tab === 2);
+    const lines = [this.residentTab, this.mindTab, this.decisionTab, this.tiesTab, this.townTab][this.tab].call(this, person, r, decision);
+    if (this.tab === 3) this.drawGraph(r);
     this.summary.textContent = `${person.name} · ${TABS[this.tab]}`;
     const scroll = this.content.scrollTop;
     this.details.textContent = lines.join('\n');
@@ -189,6 +192,50 @@ export class ResidentInspector {
     return lines;
   }
 
+  mindTab(person, r) {
+    const world = this.director.world;
+    const mind = world.minds?.[r.id];
+    if (!mind) return ['No mind state for this resident.'];
+    const lines = [`Ambition        ${title(mind.ambition)}  [derived from personality and moral weights]`];
+    const rep = world.reputation(r.id);
+    lines.push(`Reputation      ${rep == null ? 'nobody has an opinion yet' : `${percent(rep)} mean respect from ${world.minds.filter((m, i) => i !== r.id && m.ties[r.id]).length} residents`}  [others' views; spreads only by conversation]`);
+    lines.push('', 'Moral preferences  [fixed per resident; weights in a softmax choice, not rules]');
+    for (const v of VALUES) lines.push(`${v.replace('_', ' ').padEnd(18)} ${bar(mind.profile[v])} ${percent(mind.profile[v])}`);
+    lines.push('', 'Counterfactual  [moral model only, if someone nearby fell badly ill right now]');
+    for (const [label, friendship] of [['a stranger', 0], ['a close friend', 0.7]]) {
+      const options = helpOrWork(0.8, false, friendship, false, 0.2);
+      const scores = options.map((o) => Math.exp(utility(mind.profile, o) / TEMPERATURE));
+      lines.push(`${`P(help ${label})`.padEnd(24)} ${percent(scores[0] / (scores[0] + scores[1]))}`);
+    }
+    lines.push('', 'Feelings after choices  [simple appraisal, decays over hours; no claim of experience]');
+    for (const k of ['guilt', 'gratitude', 'satisfaction', 'disappointment']) lines.push(`${k.padEnd(18)} ${bar(mind[k])} ${percent(mind[k])}`);
+    lines.push('', 'Intentions');
+    if (mind.checking != null) lines.push(`Checking on ${this.name(mind.checking)}`);
+    if (mind.item) lines.push(`Returning ${this.name(mind.item.owner)}'s ${mind.item.kind}`);
+    if (mind.ill) lines.push('Unwell: needs rest or help');
+    const open = mind.commitments.filter((c) => c.state === 'open');
+    for (const c of open.slice(0, 5)) lines.push(`Promise: ${c.kind} ${this.name(c.to)} ${clock(c.due)}–${clock(c.until)}`);
+    if (lines[lines.length - 1] === 'Intentions') lines.push('Nothing beyond the current activity.');
+    lines.push('', 'Beliefs about others  [formed only from what they saw or were told]');
+    const beliefs = Object.entries(mind.beliefs).sort((a, b) => b[1].seenAt - a[1].seenAt).slice(0, 6);
+    for (const [id, b] of beliefs) {
+      const unwell = believedUnwell(mind, id, world.minute);
+      lines.push(`${this.name(id).padEnd(18)} ${unwell > 0.05 ? `thinks unwell ${percent(unwell)}${b.unwellSource != null ? ` (told by ${this.name(b.unwellSource)})` : ''}` : 'no concern'}`
+        + `${b.seenAt > -1e8 ? ` · last seen ${clock(b.seenAt)}` : ''}${Object.keys(b.knowsClosed ?? {}).length ? ' · knows about a closure' : ''}`);
+    }
+    if (!beliefs.length) lines.push('None yet.');
+    lines.push('', 'Messages  [structured: warn, ask help, invite, thank, apologise, share]');
+    for (const m of mind.messages.slice(0, 8)) {
+      const out = m.sender === r.id;
+      lines.push(`${clock(m.minute)} ${out ? '→' : '←'} ${this.name(out ? m.receiver : m.sender)} · ${m.kind} · ${m.about}${m.effect ? ` → ${m.effect}` : ''}`);
+    }
+    if (!mind.messages.length) lines.push('None yet.');
+    lines.push('', 'Recent episodes');
+    for (const e of mind.history.slice(0, 6)) lines.push(`${clock(e.minute)} · ${e.text}`);
+    if (!mind.history.length) lines.push('None yet.');
+    return lines;
+  }
+
   decisionTab(person, r, decision) {
     const { policy } = this.director;
     if (!decision) return ['This resident is not under the resident controller right now (gameplay reaction or original script).'];
@@ -196,6 +243,7 @@ export class ResidentInspector {
     if (!decision.probs) {
       lines.push('Controller  Resident rules (hand-written)', '', `Rule that fired: ${decision.reason ?? 'n/a'}`, '',
         'For a rule-based resident the fired rule is the complete explanation.',
+        'Round 8 rules are the cooperative teacher: moral weights decide help and checking on friends.',
         'Switch the controller to Shared PPO (pause menu) to see the network\'s probabilities and counterfactuals.');
       return lines;
     }
@@ -214,9 +262,9 @@ export class ResidentInspector {
     lines.push('', `Sensitivity  [P(action) as one input goes ${SWEEP_VALUES.join(' / ')}]`);
     for (const { feature, action } of SWEEPS) {
       const values = policy.sweep(decision.obs, feature, action);
-      if (values) lines.push(`${feature.padEnd(11)} → P(${action.padEnd(9)}) ${values.map((v) => percent(v).padStart(4)).join(' ')}   (now ${percent(decision.obs[OBSERVATIONS.indexOf(feature)])})`);
+      if (values) lines.push(`${feature.padEnd(11)} → P(${action.padEnd(9)}) ${values.map((v) => percent(v).padStart(4)).join(' ')}   (now ${percent(decision.obs[OBSERVATIONS4.indexOf(feature)])})`);
     }
-    lines.push('', 'Policy observation', ...decision.obs.map((value, i) => `${OBSERVATIONS[i].padEnd(38)} ${value.toFixed(2)}`));
+    lines.push('', 'Policy observation', ...decision.obs.map((value, i) => `${OBSERVATIONS4[i].padEnd(38)} ${value.toFixed(2)}`));
     return lines;
   }
 
@@ -225,6 +273,8 @@ export class ResidentInspector {
     const lines = ['Relationship graph above: line width = friendship, colour = trust (red low, green high), dashed = conflict.', ''];
     for (const [id, edge] of ties) {
       lines.push(`${this.name(id).padEnd(18)} friendship ${percent(edge.friendship).padStart(4)} · trust ${percent(edge.trust).padStart(4)} · conflict ${percent(edge.conflict).padStart(4)} · met ${edge.encounters}×`);
+      const t = this.director.world.minds?.[r.id]?.ties[id];
+      if (t) lines.push(`${''.padEnd(18)} respect ${percent(t.respect)} · gratitude ${percent(t.gratitude)} · reliability ${percent(t.reliability)} · helped me ${t.helpedMe}× · I helped ${t.iHelped}×`);
     }
     if (!ties.length) lines.push('No encounters recorded yet.');
     return lines;
