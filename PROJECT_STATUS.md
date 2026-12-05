@@ -1,5 +1,25 @@
 # Project status
 
+## 5 December 2026, round 8: society layer (stable checkpoint)
+
+- **Residents now have minds.** Moral weights, feelings, beliefs about others, ties, promises and structured messages are simulated in Python and mirrored in the browser; a parity fixture checks they agree.
+- **Game integration.**
+  - The game runs the society layer.
+  - New events: lost property, where the finder's own moral weights decide what happens, and get-togethers that residents organise themselves.
+  - Minds are saved in format 2; old saves still load.
+  - The inspector has a new **Mind** tab, and the Ties tab shows respect, gratitude and help counts.
+- **Models.**
+  - The rules controller is now the cooperative teacher.
+  - The round 8 multi-objective actor is selectable but not the default. Its evaluation is mixed; details are in AI_RESEARCH.md, round 8.
+- **Tests.** 77 frontend tests and the Python suite pass, and the build succeeds. In-browser check: the Mind tab and the round 8 model load with no console errors. No FPS was measured this round.
+- **Open:**
+  - multi-day network analysis results;
+  - animation tied to personality and emotion;
+  - LLM phrasing of intents;
+  - community-graph view;
+  - vehicles, parking and building architecture: a separate branch (`worktree-agent-ab97c1d85a5b28f73`) not yet merged.
+  - Pushing and enabling GitHub Pages need the repository owner.
+
 ## 5 December 2026, round 7: generalisation, events, dispatch, explainability, benchmarks
 
 | Feature (brief section) | Status |
