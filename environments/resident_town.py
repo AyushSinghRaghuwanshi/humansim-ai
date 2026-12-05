@@ -22,7 +22,7 @@ class ResidentTown(ParallelEnv):
     render_mode = None
 
     def __init__(self, count: int = 16, horizon: int = 360, layout: Path | None = None, scenario: str = "town",
-                 assistance_credit: float = 0):
+                 assistance_credit: float = 0, team_weight: float = 0, closures: bool | None = None):
         if count < 2 or horizon < 1:
             raise ValueError("The town needs at least two residents and one decision")
         self.possible_agents = [f"resident_{index}" for index in range(count)]
@@ -34,6 +34,11 @@ class ResidentTown(ParallelEnv):
             raise ValueError("An assistance episode must include the incident step")
         if not np.isfinite(assistance_credit) or assistance_credit < 0 or (assistance_credit and scenario != "assistance"):
             raise ValueError("Assistance credit must be nonnegative and used in the assistance scenario")
+        if not 0 <= team_weight <= 1:
+            raise ValueError("Team weight must lie between 0 and 1")
+        # Mixed reward: (1 - w) * own change + w * the town's mean change. w = 0 is fully individual.
+        self.team_weight = team_weight
+        self.closures = scenario == "town" if closures is None else closures
         self.scenario = scenario
         self.assistance_credit = assistance_credit
         self.assistance: AssistanceScenario | None = None
@@ -66,7 +71,7 @@ class ResidentTown(ParallelEnv):
         self.agents = self.possible_agents.copy()
         self.elapsed = 0
         hour = float((options or {}).get("hour", self.rng.choice([6.0, 12.0, 17.5, 22.0])))
-        self.world = ResidentSimulation(self.layout, self.nav, len(self.agents), seed, hour * 60)
+        self.world = ResidentSimulation(self.layout, self.nav, len(self.agents), seed, hour * 60, closures=self.closures)
         if self.scenario == "assistance":
             incident = options["incident"] if options and "incident" in options else self.rng.random() < 0.75
             onset = int(self.rng.integers(0, INCIDENT_STEP + 1)) if self.assistance_credit else INCIDENT_STEP
@@ -95,6 +100,9 @@ class ResidentTown(ParallelEnv):
         if self.assistance_credit:
             for agent, resident, before in zip(self.agents, self.world.residents, previous_aid, strict=True):
                 rewards[agent] += self.assistance_credit * (resident.assists - before)
+        if self.team_weight:
+            mean = float(np.mean(list(rewards.values())))
+            rewards = {agent: (1 - self.team_weight) * value + self.team_weight * mean for agent, value in rewards.items()}
         done = self.elapsed >= self.horizon
         terminations = dict.fromkeys(self.agents, False)
         truncations = dict.fromkeys(self.agents, done)

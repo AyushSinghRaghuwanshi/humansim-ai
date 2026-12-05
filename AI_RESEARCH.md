@@ -184,3 +184,79 @@ off as a fresh observation. This is a simulation mechanism. The Python and brows
 verify that it changes destination selection and expires. The current 42-episode replay
 matched the earlier return, goal, health, social, assistance, hunger, fatigue and action
 entropy outcomes. [Current full-day replay](experiments/resident_evaluation_current.json)
+
+## Round 2: memory under service closures, and cooperation (5 December 2026)
+
+Pre-registered hypotheses and the one documented deviation are in
+[docs/HYPOTHESES_V2.md](docs/HYPOTHESES_V2.md). The raw per-episode data is in
+`experiments/v2_evaluation.json`. The first, superseded round is in `experiments/v2a_evaluation.json`.
+
+**Task.** Cafés now close for 6–10 hours at a time. A resident only learns about a closure by
+seeing the door (within 8 m) or by being told. Each memory is tagged as first-hand or reported
+by a named source, and it decays over about 8 hours. A report later found to be wrong lowers
+trust in its source; one found to be right raises it. Schema 2 appends four observations to
+schema 1:
+- remembered closure of the usual meal place;
+- heard closure of the usual meal place;
+- distance to an open alternative;
+- whether someone nearby is heading to a café this resident knows is shut.
+
+It also appends two actions, Eat elsewhere and Inform. Closure status is not observable
+except through memory.
+
+**Training.** Parameter-sharing PPO, 2×32 tanh, 16 residents, 262,144 samples per run. That is
+3 variants × 3 seeds (7, 21, 43). The 9 runs train in parallel on the laptop CPU in about
+4 min 45 s of wall time, at about 1,030 samples/s per run.
+
+**Evaluation.** 12 paired held-out episodes (seeds 9101–9112) on the training layout and on an
+unseen generated layout. Each episode is 12 residents for 24 simulated hours, played through
+the exported JSON actors. The episode is the unit of analysis. For PPO, each episode's value is
+averaged over the three training seeds. Tests use a paired bootstrap 95% CI, a sign-flip
+permutation p and Cohen's dz.
+
+| Wasted trips to a shut café, per resident per day | Training layout | Unseen layout |
+|---|---:|---:|
+| Rules without memory | 0.743 | 0.924 |
+| Rules with memory | 0.014 | 0.014 |
+| PPO v1 (schema 1 baseline) | 0.174 | 0.146 |
+| PPO trained without memory features | 0.102 | 0.127 |
+| PPO with memory, memory masked at test | 0.109 | 0.167 |
+| **PPO with memory** | **0.044** | **0.044** |
+
+| Paired comparison (PPO with memory minus …) | Layout | Wasted trips, 95% CI | Return, 95% CI |
+|---|---|---|---|
+| … PPO trained without memory (H1) | training | −0.058 [−0.100, −0.025], p=0.002 | +0.92 [+0.61, +1.31], p<0.001 |
+| | unseen | −0.083 [−0.125, −0.049], p=0.002 | +1.39 [+0.96, +1.85], p<0.001 |
+| … itself with memory masked (H2) | training | −0.065 [−0.116, −0.021], p=0.023 | +1.07 [+0.87, +1.28], p<0.001 |
+| | unseen | −0.123 [−0.169, −0.076], p=0.002 | +1.35 [+1.18, +1.53], p<0.001 |
+| … hand-written rules with memory (RQ1) | training | +0.030 [−0.002, +0.062] | +14.2 [+13.8, +14.7] |
+| … PPO v1 baseline (RQ2) | training | −0.130 [−0.234, −0.044] | +2.35 [+1.80, +2.94] |
+
+**Findings.**
+- **H1, H2 and H4 are supported.** With memory, PPO makes 57% fewer wasted trips than the same
+  architecture trained without memory features on the training layout, and 65% fewer on the
+  unseen layout. Masking memory at test time removes most of the benefit, so the policy really
+  uses those inputs.
+- **Learning beats the rules.** PPO's return is far above the memory-aware rules, mainly
+  because hunger stays lower. The rules are nearly perfect at avoiding shut cafés, but they
+  meet needs worse.
+- **H3 is not supported.** No team-reward or individual-reward policy ever informed another
+  resident in evaluation. The memory-aware rules took the opportunity in only about 1.4% of
+  resident-days, so the chance to inform is too rare for a mixed reward to make a difference.
+  PPO picks Inform in 10–13% of decisions while it has no target, which makes it a no-op that
+  behaves like Continue. This is a known gap. The next step is a task where informing is
+  frequent and its benefit is directly measurable.
+- **The deviation is documented.** The first round (seeds 9001–9012) found no memory effect.
+  The action mix showed a shortcut that needed no memory: closures only hit usual cafés, so
+  PPO always ate elsewhere, and eating was free. Reward revision 5 fixed the task (closures
+  drawn uniformly, a meal price of 0.05, a cost of 0.1 for a wasted trip). Both rounds are kept.
+
+**Limitations.** These are 12 episodes per layout with no correction for multiple
+comparisons. The simulator is stylised. The memory features are hand-engineered
+retrievals, not learned recurrent state. A GRU policy was not needed to show the effect
+and was not trained.
+
+**Deployment.** The conditioned seed-7 actor ships as `frontend/public/models/residents-ppo.json`.
+It is 71 KB, and in Node 24 a 70-resident batch takes 0.39 ms median and 0.88 ms at p95. The
+schema 1 actor still ships as `residents-ppo-v1.json`. Browser and Python loaders accept older
+prefix schemas, and PyTorch/browser parity tests pass for the shipped actor.

@@ -26,6 +26,8 @@ class Action(IntEnum):
     AVOID = 9
     INVESTIGATE = 10
     SHOP = 11
+    EAT_ELSEWHERE = 12
+    INFORM = 13
 
 
 ACTIONS = tuple(action.name.replace("_", " ").capitalize() for action in Action)
@@ -36,10 +38,20 @@ FEATURES = (
     "time sine", "time cosine", "work hours", "sleep hours",
     "food distance", "home distance", "work distance", "park distance", "shop distance", "local danger", "event distance",
     "at destination", "work progress", *(f"activity: {name}" for name in ACTIONS),
+    # Schema 2. The first 51 features are schema 1 unchanged, so older actors still run on a prefix.
+    "remembered closure: usual meal", "heard closure: usual meal", "open alternative distance",
+    "nearby resident heading to a known closure",
 )
 DECISION_SECONDS = 4
-SCHEMA_VERSION = 1
-REWARD_REVISION = 3
+SCHEMA_VERSION = 2
+REWARD_REVISION = 5
+MEAL_PRICE = 0.05  # revision 5: eating is no longer free
+LOST_TIME = 0.1  # revision 5: a wasted trip costs time
+# Memories of a shut café fade faster than memories of danger: shops reopen.
+MEMORY_DAYS = {"closed": 1 / 3, "closure report": 1 / 3}
+KNOWN = 0.3
+SEE_CLOSURE = 8
+EATING = (Action.EAT, Action.EAT_ELSEWHERE)
 MASK_32 = 0xFFFFFFFF
 
 
@@ -137,6 +149,10 @@ class Resident:
     assists: float = 0.0
     social: float = 0.0
     metres: float = 0.0
+    meals: int = 0
+    wasted_trips: int = 0
+    informs: int = 0
+    useful_informs: int = 0
     route: deque[int] = field(default_factory=deque)
     memories: list[Memory] = field(default_factory=list)
     relationships: dict[int, Relationship] = field(default_factory=dict)
@@ -154,6 +170,8 @@ class Perception:
     friend: Resident | None
     needs_help: Resident | None
     food: NavNode | None
+    alternative: NavNode | None
+    informee: Resident | None
     park: NavNode | None
     shop: NavNode | None
     home: NavNode
@@ -167,7 +185,11 @@ class Observation:
 
 
 class ResidentSimulation:
-    def __init__(self, layout: CityLayout, nav: NavGraph, count: int, seed: int, start_minute=360.0):
+    def __init__(self, layout: CityLayout, nav: NavGraph, count: int, seed: int, start_minute=360.0,
+                 closures: bool = True):
+        self.closures = closures
+        self.closed: dict[int, float] = {}
+        self.closure_due = start_minute
         self.nodes = {node.id: node for node in layout.nav_nodes}
         self.nav = nav
         self.minute = start_minute
@@ -205,7 +227,57 @@ class ResidentSimulation:
         )
 
     def memory_weight(self, memory: Memory) -> float:
-        return memory.importance * exp(-max(0.0, self.minute - memory.at) / 1440)
+        days = MEMORY_DAYS.get(memory.kind, 1.0)
+        return memory.importance * exp(-max(0.0, self.minute - memory.at) / (1440 * days))
+
+    def knows_closed(self, r: Resident, node: int | None, kinds=("closed", "closure report")) -> float:
+        if node is None:
+            return 0.0
+        return max((self.memory_weight(m) for m in r.memories if m.kind in kinds and m.who == node), default=0.0)
+
+    def schedule_closures(self):
+        """Service disruptions: any café may shut for several hours (uniformly, so avoiding
+        one's usual café is not a memory-free shortcut)."""
+        self.closed = {node: until for node, until in self.closed.items() if until > self.minute}
+        if not self.closures or self.minute < self.closure_due or not self.residents:
+            return
+        foods = self.groups["food"]
+        self.closed[foods[int(self.rand() * len(foods))].id] = self.minute + 360 + self.rand() * 240
+        self.closure_due = self.minute + 60 + self.rand() * 30
+
+    def notice_closures(self, r: Resident):
+        """Closures are only seen at the door. Seeing a café open corrects stale or wrong reports."""
+        relevant = set(self.closed) | {m.who for m in r.memories if m.kind in ("closed", "closure report")}
+        for node in relevant:
+            food = self.nodes[node]
+            if distance(r, food) > SEE_CLOSURE:
+                continue
+            reports = [m for m in r.memories if m.kind == "closure report" and m.who == food.id]
+            shut = food.id in self.closed
+            for report in reports:
+                edge = r.relationships.get(report.source) if report.source is not None else None
+                if edge is not None:
+                    edge.trust = clip(edge.trust + (0.05 if shut else -0.08))
+            if shut:
+                self.remember(r, "closed", food.id, food, 1.0)
+            else:
+                r.memories = [m for m in r.memories if not (m.who == food.id and m.kind in ("closed", "closure report"))]
+
+    def share_closure(self, speaker: Resident, listener: Resident, deliberate: bool = False) -> bool:
+        """Pass on the most relevant closure the speaker knows, tagged with its source."""
+        edge = listener.relationships.get(speaker.id)
+        trust = edge.trust if edge else 0.5
+        if not deliberate and trust < 0.55:
+            return False
+        known = sorted((m for m in speaker.memories if m.kind in ("closed", "closure report")
+                        and self.memory_weight(m) >= KNOWN), key=lambda m: (m.who != listener.goal, -self.memory_weight(m)))
+        for memory in known:
+            if self.knows_closed(listener, memory.who) >= KNOWN:
+                continue
+            self.remember(listener, "closure report", memory.who, memory,
+                          self.memory_weight(memory) * (0.6 + 0.4 * trust), source=speaker.id)
+            return True
+        return False
 
     def remember(self, resident: Resident, kind: str, who: str | int, place: Point, importance: float,
                  source: int | None = None):
@@ -276,6 +348,8 @@ class ResidentSimulation:
             m.kind == "danger" and distance(m, e) < 10 and self.memory_weight(m) > 0.15 for m in r.memories))
             for e in self.events)
         meal = food if r.hunger < 0.66 and distance(r, food) < 65 and not danger else self.nearest(r, "food")
+        known_closed = {m.who for m in r.memories if m.kind in ("closed", "closure report")
+                        and self.memory_weight(m) >= KNOWN}
 
         def warns_about(node: NavNode) -> bool:
             return any(m.kind == "warning" and self.minute - m.at <= 120
@@ -284,7 +358,12 @@ class ResidentSimulation:
         if meal is not None and warns_about(meal):
             meal = min((node for node in self.groups["food"] if not warns_about(node)),
                        key=lambda node: distance(r, node), default=meal)
-        return Perception(nearby, event, friend, needs_help, meal,
+        alternative = min((node for node in self.groups["food"] if node is not meal and node.id not in known_closed),
+                          key=lambda node: distance(r, node), default=None)
+        # Someone visibly walking to a café this resident knows is shut.
+        informee = next((other for other in nearby if other.action in EATING and not other.reached
+                         and other.goal in known_closed), None)
+        return Perception(nearby, event, friend, needs_help, meal, alternative, informee,
                           park if distance(r, park) < 95 else self.nearest(r, "park", "rest"),
                           self.nearest(r, "shop"), self.nodes[r.home], self.nodes[r.work])
 
@@ -312,16 +391,21 @@ class ResidentSimulation:
                 dist(s.food), dist(s.home), dist(s.work), dist(s.park), dist(s.shop),
                 s.event.intensity if s.event else 0.0, dist(s.event), float(r.reached), r.work_done,
                 *(float(r.action == a) for a in Action),
+                self.knows_closed(r, s.food.id if s.food else None, ("closed",)),
+                self.knows_closed(r, s.food.id if s.food else None, ("closure report",)),
+                dist(s.alternative), float(s.informee is not None),
             ]
             rows.append(Observation(features, s))
         return rows
 
-    def rule(self, r: Resident, row: Observation) -> Action:
+    def rule(self, r: Resident, row: Observation, memory: bool = True) -> Action:
+        """Hand-written controller. With memory=False it ignores what it knows about closures."""
         danger = row.senses.event.intensity if row.senses.event else 0
         if danger > 0.4 and r.fear + 0.38 * (1 - r.traits[5]) + 0.3 * row.features[24] > 0.48:
             return Action.AVOID
         if r.hunger > 0.45:
-            return Action.EAT
+            known = max(row.features[53], row.features[54]) >= KNOWN
+            return Action.EAT_ELSEWHERE if memory and known and row.senses.alternative else Action.EAT
         if r.fatigue > 0.62 or r.energy < 0.34:
             return Action.REST
         if r.health < 0.52:
@@ -330,6 +414,8 @@ class ResidentSimulation:
             return Action.GO_HOME
         if row.senses.needs_help and r.traits[6] > 0.5:
             return Action.HELP
+        if memory and row.senses.informee and r.traits[6] > 0.45:
+            return Action.INFORM
         if r.shift <= self.hour < r.shift + 8 and r.work_done < 0.93:
             return Action.WORK
         if r.loneliness > 0.45 - r.traits[2] * 0.15:
@@ -348,6 +434,10 @@ class ResidentSimulation:
         match action:
             case Action.EAT:
                 return s.food.id if s.food else None
+            case Action.EAT_ELSEWHERE:
+                return s.alternative.id if s.alternative else None
+            case Action.INFORM:
+                return approach(s.informee) if s.informee else None
             case Action.REST:
                 public = self.nearest(r, "park", "rest", "community")
                 rest = public if public and distance(r, public) < distance(r, s.home) else s.home
@@ -380,8 +470,9 @@ class ResidentSimulation:
     def assign(self, r: Resident, action: Action, s: Perception):
         if r.unavailable or action == Action.CONTINUE:
             return
-        if action != Action.AVOID:
-            if r.action == Action.EAT and (not r.reached or r.hunger > 0.22):
+        # Plans are commitments, broken by an observed hazard or by learning the destination is shut.
+        if action != Action.AVOID and not (r.action in EATING and self.knows_closed(r, r.goal) >= KNOWN):
+            if r.action in EATING and (not r.reached or r.hunger > 0.22):
                 return
             if r.action == Action.REST and (not r.reached or r.fatigue > 0.33 or r.energy < 0.58):
                 return
@@ -421,17 +512,32 @@ class ResidentSimulation:
         before = r.need
         self.walk(r, seconds)
         at_goal = distance(r, self.nodes[r.goal]) <= 1
+        shut = r.goal in self.closed
         if at_goal and not r.reached and not r.unavailable:
-            r.goals += 1
-            self.remember(r, "visited", r.goal, r, 0.26)
+            if r.action in EATING and shut:
+                # Appraisal: a wasted trip annoys impatient, disagreeable residents more.
+                r.wasted_trips += 1
+                r.reward -= LOST_TIME
+                r.anger = clip(r.anger + 0.12 * (1.2 - r.traits[3]))
+                r.stress = clip(r.stress + 0.06 + 0.06 * r.traits[4])
+            else:
+                r.goals += 1
+                if r.action in EATING:
+                    r.meals += 1
+                    r.reward -= MEAL_PRICE
+                self.remember(r, "visited", r.goal, r, 0.26)
+        if not r.unavailable:
+            self.notice_closures(r)
         r.reached = at_goal
         active = r.action if at_goal and not r.unavailable else Action.CONTINUE
+        if active in EATING and shut:
+            active = Action.CONTINUE
         sleeping = active == Action.GO_HOME and (self.hour >= r.sleep or self.hour < 5.5)
         resting = active in (Action.REST, Action.GO_HOME)
-        eating = active in (Action.EAT, Action.SHOP)
+        eating = active in (*EATING, Action.SHOP)
         place = self.places.get(r.goal)
         r.indoors = bool(place and place.building and (resting or eating or active == Action.WORK))
-        food_rate = (-0.035 if active == Action.EAT else -0.015) if eating else 0.00155
+        food_rate = (-0.035 if active in EATING else -0.015) if eating else 0.00155
         r.hunger = clip(r.hunger + minutes * food_rate)
         quality = 0.65 if not place and active == Action.REST else 1.0
         r.energy = clip(r.energy + minutes * ((0.023 if sleeping else 0.013) * quality if resting else -0.00115))
@@ -462,9 +568,22 @@ class ResidentSimulation:
     def interact(self, minutes: float):
         self.refresh_neighbours()
         for r in self.residents:
-            if r.indoors or r.unavailable or r.action not in (Action.SOCIALISE, Action.HELP):
+            if r.indoors or r.unavailable or r.action not in (Action.SOCIALISE, Action.HELP, Action.INFORM):
                 continue
             nearby = (other for other in self.area.near(r, 3) if other is not r and self.area.clear(r, other))
+            if r.action == Action.INFORM:
+                other = next((other for other in nearby if self.knows_closed(r, other.goal) >= KNOWN
+                              and self.knows_closed(other, other.goal) < KNOWN), None)
+                if other is None:
+                    continue
+                heading_there = other.action in EATING and not other.reached
+                self.share_closure(r, other, deliberate=True)
+                r.informs += 1
+                r.useful_informs += heading_there
+                r.action, r.reached = Action.CONTINUE, True
+                for source, target in ((r, other), (other, r)):
+                    self.meet(source, target, 0.04)
+                continue
             if r.action == Action.HELP:
                 other = next((other for other in nearby if other.health < 0.74
                               or (other.action == Action.SEEK_HELP and other.health < 0.91)), None)
@@ -492,6 +611,8 @@ class ResidentSimulation:
             if r.action == Action.SOCIALISE:
                 self.share_warning(r, other)
                 self.share_warning(other, r)
+                self.share_closure(r, other)
+                self.share_closure(other, r)
 
     def step(self, actions: list[Action], rows: list[Observation]) -> list[Observation]:
         for resident, action, row in zip(self.residents, actions, rows, strict=True):
@@ -500,6 +621,7 @@ class ResidentSimulation:
         previous_day = floor(self.minute / 1440)
         self.minute += seconds
         self.events = [event for event in self.events if event.expires > self.minute]
+        self.schedule_closures()
         if self.minute >= self.event_due and self.residents:
             nearby = self.residents[int(self.rand() * len(self.residents))]
             self.add_event(nearby.x + 4, nearby.z, 0.45 + self.rand() * 0.45)
@@ -512,5 +634,6 @@ class ResidentSimulation:
         return self.observe()
 
     def metrics(self) -> list[dict[str, float]]:
-        fields = ("health", "hunger", "energy", "fatigue", "loneliness", "goals", "assists", "social", "metres", "reward")
+        fields = ("health", "hunger", "energy", "fatigue", "loneliness", "goals", "assists", "social", "metres", "reward",
+                  "meals", "wasted_trips", "informs", "useful_informs")
         return [{**{field: getattr(r, field) for field in fields}, "workDone": r.work_done} for r in self.residents]

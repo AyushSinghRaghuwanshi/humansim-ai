@@ -166,12 +166,16 @@ function lean(bone, axis, angle) {
   bone.updateWorldMatrix(false, true);
 }
 
+import { bodyLanguage, chooseFall, fallCurve, movementProfile } from './motion.js';
+import { seededRandom } from '../world/random.js';
+
+const UP = new THREE.Vector3(0, 1, 0);
 const MOVE_LENGTH = { punch: 0.62, pull: 0.9, flinch: 0.5, fall: 0.7, stand: 0.6, cuffed: 1, cuffing: 1.2 };
 const FADE = 0.15;
 
 export class Person {
   // Call preloadOutfits() first; building a person is synchronous after that.
-  constructor(outfit, rand, { castShadow = true, height = 1 } = {}) {
+  constructor(outfit, rand, { castShadow = true, height = 1, profile = null } = {}) {
     const { template, clips } = loaded.get(outfit);
     this.object3d = new THREE.Group();
     const body = SkeletonUtils.clone(template);
@@ -188,7 +192,21 @@ export class Person {
       spine: bone('Bip01_Spine1'), neck: bone('Bip01_Neck'), head: bone('Bip01_Head'),
       rUpper: bone('Bip01_R_UpperArm'), rFore: bone('Bip01_R_Forearm'), rHand: bone('Bip01_R_Hand'),
       lUpper: bone('Bip01_L_UpperArm'), lFore: bone('Bip01_L_Forearm'), lHand: bone('Bip01_L_Hand'),
+      lCalf: bone('Bip01_L_Calf'), rCalf: bone('Bip01_R_Calf'),
     };
+    this.height = height;
+    // A fixed seed rather than the caller's generator, so adding a profile doesn't shift
+    // everybody else's random draws.
+    this.profile = profile ?? movementProfile(seededRandom(9157));
+    this.fallRand = seededRandom(Math.floor(this.profile.balance * 1e6) + 3);
+    this.mood = null; // {fatigue, sadness, fear, confidence, happiness} from the resident model
+    this.lookTarget = null; // world point to turn the head towards
+    this.headYaw = 0;
+    this.glance = 0;
+    this.glanceTimer = 2;
+    this.fall = null; // the chosen fall while down
+    this.fallTime = 0;
+    this.rise = 0; // 0 → 1 while getting up
 
     this.mixer = new THREE.AnimationMixer(body);
     this.actions = {};
@@ -232,14 +250,29 @@ export class Person {
     this.shot = { move, t: 0, length: this.moveLength(move, speed), hold };
   }
 
-  // The library has no falling clip, so the whole body tips over backwards.
-  knockDown() {
-    this.shot = { move: 'fall', t: 0, length: MOVE_LENGTH.fall, hold: true };
+  // The library has no falling clip. The fall is chosen from the push direction, the momentum
+  // they had and their sense of balance, then played procedurally (see motion.js).
+  // `impulse` is a world direction {x, z}; without one they go over backwards.
+  knockDown(impulse = null, speed = this.speed) {
+    const facing = this.object3d.rotation.y;
+    const push = impulse ?? { x: -Math.sin(facing), z: -Math.cos(facing) };
+    this.fall = chooseFall(push, facing, Math.abs(speed), this.profile, this.fallRand);
+    this.fallTime = 0;
+    this.rise = 0;
+    this.shot = { move: 'fall', t: 0, length: this.fall.stumbleTime + this.fall.dropTime, hold: true };
     this.toppleTarget = 1;
+  }
+
+  // A rocking hit: a step or two with the arms out, then back to normal.
+  stagger(fall) {
+    this.fall = { ...fall, stagger: true };
+    this.fallTime = 0;
+    this.shot = { move: 'stagger', t: 0, length: fall.length, hold: false };
   }
 
   getUp() {
     this.toppleTarget = 0;
+    this.rise = this.fall ? 0.0001 : 0;
     this.shot = null;
   }
 
@@ -248,8 +281,10 @@ export class Person {
     this.seated = false;
     this.cheering = 0;
     this.topple = this.toppleTarget = 0;
-    this.figure.rotation.x = 0;
-    this.figure.position.y = 0;
+    this.fall = null;
+    this.rise = 0;
+    this.figure.rotation.set(0, 0, 0);
+    this.figure.position.set(0, 0, 0);
   }
 
   braceForDrag(weight) {
@@ -298,7 +333,7 @@ export class Person {
   // their bones posed sixty times a second; the time they skip is caught up in one step.
   update(dt, speed, every = 1) {
     this.saved += dt;
-    if (++this.frame < every && !this.shot && this.topple === this.toppleTarget) return;
+    if (++this.frame < every && !this.shot && this.topple === this.toppleTarget && !this.rise) return;
     this.frame = 0;
     dt = this.saved;
     this.saved = 0;
@@ -325,9 +360,12 @@ export class Person {
       w.run = walkBlend * runBlend;
     }
     for (const key of Object.keys(w)) a[key]?.setEffectiveWeight(w[key]);
-    a.walk.setEffectiveTimeScale((this.speed < 0 ? -1 : 1) * THREE.MathUtils.clamp(s / this.walkSpeed, 0.5, 2));
-    a.run.setEffectiveTimeScale(THREE.MathUtils.clamp(s / this.runSpeed, 0.7, 1.8));
+    // Cadence follows ground speed over stride length, and stride scales with body height,
+    // so feet don't slide whatever speed a person's profile walks at.
+    a.walk.setEffectiveTimeScale((this.speed < 0 ? -1 : 1) * THREE.MathUtils.clamp(s / (this.walkSpeed * this.height), 0.5, 2));
+    a.run.setEffectiveTimeScale(THREE.MathUtils.clamp(s / (this.runSpeed * this.height), 0.7, 1.8));
     this.mixer.update(dt);
+    if (!this.shot && !this.fall && !this.seated) this.expressBody(dt);
 
     if (this.shot) {
       const shot = this.shot;
@@ -337,14 +375,87 @@ export class Person {
       if (t >= 1 && !shot.hold) this.shot = null;
     }
 
-    if (this.topple !== this.toppleTarget) {
-      const rate = this.toppleTarget > this.topple ? 1.8 : 1.2;
-      this.topple = this.toppleTarget > this.topple
-        ? Math.min(1, this.topple + rate * dt) : Math.max(0, this.topple - rate * dt);
-      const t = this.toppleTarget ? this.topple ** 2 : 1 - (1 - this.topple) ** 2;
-      this.figure.rotation.x = -t * Math.PI / 2;
-      this.figure.position.y = t * 0.12;
+    if (this.fall) this.animateFall(dt);
+  }
+
+  // Subtle, always-on body language layered over the clips.
+  expressBody(dt) {
+    const b = this.bones;
+    const look = bodyLanguage(this.profile, this.mood ?? undefined);
+    const side = _v1.set(1, 0, 0).applyQuaternion(this.object3d.quaternion);
+    lean(b.spine, side, look.spineLean);
+    // Where to look: someone they're talking to or wary of, else the odd glance around.
+    let yaw = 0;
+    if (this.lookTarget) {
+      const p = this.object3d.position;
+      const bearing = Math.atan2(this.lookTarget.x - p.x, this.lookTarget.z - p.z) - this.object3d.rotation.y;
+      yaw = THREE.MathUtils.clamp(Math.atan2(Math.sin(bearing), Math.cos(bearing)), -1.1, 1.1);
+    } else {
+      this.glanceTimer -= dt;
+      if (this.glanceTimer <= 0) {
+        this.glance = this.fallRand() < look.glanceRate ? (this.fallRand() - 0.5) * 1.6 : 0;
+        this.glanceTimer = 1.2 + this.fallRand() * 3.5;
+      }
+      yaw = this.glance;
     }
+    this.headYaw = THREE.MathUtils.lerp(this.headYaw, yaw, 1 - Math.exp(-(3 + this.profile.turnRate * 0.3) * dt));
+    lean(b.neck, UP, this.headYaw * 0.45);
+    lean(b.head, UP, this.headYaw * 0.55);
+    lean(b.head, _v1.set(1, 0, 0).applyQuaternion(this.object3d.quaternion), look.headPitch);
+    if (look.shrug > 0.01) {
+      lean(b.lUpper, _v2.set(0, 0, 1).applyQuaternion(this.object3d.quaternion), -look.shrug * 0.4);
+      lean(b.rUpper, _v2.set(0, 0, 1).applyQuaternion(this.object3d.quaternion), look.shrug * 0.4);
+    }
+  }
+
+  // Tip the whole figure about its feet in the chosen direction, with stumble steps first and a
+  // small settle on landing. Getting up plays the same curve backwards at the person's pace.
+  animateFall(dt) {
+    const f = this.fall;
+    const fig = this.figure;
+    let stumble, tip;
+    if (f.stagger) {
+      this.fallTime += dt;
+      const k = Math.sin(Math.min(this.fallTime / f.length, 1) * Math.PI);
+      stumble = k;
+      tip = k * 0.12;
+      if (this.fallTime >= f.length) this.fall = null;
+    } else if (this.rise > 0) {
+      this.rise = Math.min(1, this.rise + dt / (0.9 + (1 - this.profile.endurance) * 0.8));
+      const r = ease(this.rise);
+      const curve = fallCurve(f, 99);
+      stumble = curve.stumble;
+      tip = curve.tip * (1 - r);
+      if (f.direction === 'forward' && this.rise < 0.6) this.pose('pushup', this.rise / 0.6);
+      if (this.rise >= 1) {
+        this.fall = null;
+        this.rise = 0;
+        this.topple = 0;
+        fig.rotation.set(0, 0, 0);
+        fig.position.set(0, 0, 0);
+        return;
+      }
+    } else {
+      this.fallTime += dt;
+      const curve = fallCurve(f, this.fallTime);
+      stumble = curve.stumble;
+      tip = curve.tip;
+      this.topple = tip;
+    }
+    if (!this.fall) {
+      fig.rotation.set(0, 0, 0);
+      fig.position.set(0, 0, 0);
+      return;
+    }
+    const angle = tip * Math.PI / 2;
+    fig.rotation.set(0, 0, 0);
+    if (f.direction === 'forward') fig.rotation.x = angle;
+    else if (f.direction === 'backward') fig.rotation.x = -angle;
+    else fig.rotation.z = f.direction === 'left' ? -angle : angle;
+    fig.rotation.y = f.twist * tip;
+    fig.position.set(f.stumble.x * stumble, tip * 0.12, f.stumble.z * stumble);
+    if (!f.stagger && this.rise === 0) this.pose('fall', Math.min(this.fallTime / (f.stumbleTime + f.dropTime), 1));
+    if (f.stagger) this.pose('stagger', stumble);
   }
 
   // Bend bones for the coded moves. Directions are in the character's own frame (z forward,
@@ -378,10 +489,38 @@ export class Person {
       lean(b.spine, side, -0.35 * k);
       lean(b.head, side, -0.45 * k);
     } else if (move === 'fall') {
-      // Arms flung up as they go over.
-      const k = ease(Math.min(t * 1.5, 1));
-      aim(b.lUpper, b.lFore, dir(0.7, 0.5, 0.2), k);
-      aim(b.rUpper, b.rFore, dir(-0.7, 0.5, 0.2), k);
+      // Three arm reactions, never mirrored exactly: brace towards the ground, flail for
+      // balance, or pull in to protect the head. Knees give a little; the head turns aside.
+      const f = this.fall;
+      if (!f) return;
+      const k = ease(Math.min(t * 1.4, 1));
+      const a = f.armAsymmetry;
+      const towards = { forward: [0, -0.4, 1], backward: [0, -0.6, -0.8], left: [1, -0.5, 0.1], right: [-1, -0.5, 0.1] }[f.direction];
+      if (f.armVariant === 0) {
+        aim(b.lUpper, b.lFore, dir(towards[0] + 0.3, towards[1], towards[2]), k);
+        aim(b.rUpper, b.rFore, dir(towards[0] - 0.3, towards[1], towards[2]), k * a);
+      } else if (f.armVariant === 1) {
+        aim(b.lUpper, b.lFore, dir(0.8, 0.3 * a, 0.2), k * a);
+        aim(b.rUpper, b.rFore, dir(-0.8, -0.1, 0.3), k);
+      } else {
+        aim(b.lUpper, b.lFore, dir(0.2, -0.3, 0.9), k);
+        aim(b.lFore, b.lHand, dir(-0.4, 0.9, 0.1), k);
+        aim(b.rUpper, b.rFore, dir(-0.3, -0.7, 0.5), k * a);
+      }
+      lean(b.head, UP, f.headTurn * k);
+      lean(b.spine, side, (f.direction === 'backward' ? 0.25 : -0.1) * k);
+      if (b.lCalf) lean(b.lCalf, side, -f.kneeBend * k);
+      if (b.rCalf) lean(b.rCalf, side, -f.kneeBend * 0.6 * k * a);
+    } else if (move === 'pushup') {
+      // Palms under the shoulders, pushing up off the pavement.
+      const k = bump(t, 0, 0.3, 1);
+      aim(b.lUpper, b.lFore, dir(0.3, -0.9, 0.2), k);
+      aim(b.rUpper, b.rFore, dir(-0.3, -0.9, 0.2), k);
+    } else if (move === 'stagger') {
+      // Arms out for balance, head ducking.
+      aim(b.lUpper, b.lFore, dir(0.9, -0.2, 0.2), t * 0.8);
+      aim(b.rUpper, b.rFore, dir(-0.9, -0.1, 0.3), t * 0.7);
+      lean(b.head, side, 0.2 * t);
     } else if (move === 'cuffed') {
       // Hands held together behind the back.
       const k = ease(Math.min(t * 3, 1));

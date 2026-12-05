@@ -7,21 +7,33 @@ from pathlib import Path
 
 import numpy as np
 
-from simulation.residents import ACTIONS, FEATURES, schema
+from simulation.residents import ACTIONS, FEATURES, SCHEMA_VERSION
+
+
+def compatible(model: dict) -> bool:
+    """Older schemas are prefixes of the current one, so a version 1 actor still runs on version 2 rows."""
+    features, actions = model.get("features"), model.get("actions")
+    return (isinstance(model.get("version"), int) and 1 <= model["version"] <= SCHEMA_VERSION
+            and isinstance(features, list) and features == list(FEATURES[:len(features)])
+            and isinstance(actions, list) and actions == list(ACTIONS[:len(actions)])
+            and (model["version"] < SCHEMA_VERSION or (len(features), len(actions)) == (len(FEATURES), len(ACTIONS))))
 
 
 class ResidentActor:
     def __init__(self, path: Path):
         model = json.loads(path.read_text(encoding="utf-8"))
-        if any(model.get(key) != value for key, value in schema().items()):
+        if not compatible(model):
             raise ValueError("The actor's observation and action contract differs from the simulator")
+        self.version = model["version"]
+        self.features = len(model["features"])
+        self.actions = len(model["actions"])
         self.variant = model["variant"]
         self.steps = model["steps"]
         self.mask = model["mask"]
-        if any(type(i) is not int or not 0 <= i < len(FEATURES) for i in self.mask):
+        if any(type(i) is not int or not 0 <= i < self.features for i in self.mask):
             raise ValueError("Invalid observation mask")
         self.layers = []
-        inputs = len(FEATURES)
+        inputs = self.features
         layers = model["layers"]
         if not layers or len(layers) > 5:
             raise ValueError("Invalid actor depth")
@@ -30,7 +42,7 @@ class ResidentActor:
             bias = np.asarray(layer["bias"], dtype=np.float32)
             last = index == len(layers) - 1
             if (bias.ndim != 1 or not 1 <= bias.size <= 128 or weights.shape != (bias.size, inputs)
-                    or (last and bias.size != len(ACTIONS)) or not np.isfinite(weights).all()
+                    or (last and bias.size != self.actions) or not np.isfinite(weights).all()
                     or not np.isfinite(bias).all() or layer["activation"] != ("linear" if last else "tanh")):
                 raise ValueError("Invalid actor layer dimensions, values or activation")
             self.layers.append((weights, bias))
@@ -38,8 +50,9 @@ class ResidentActor:
 
     def probabilities(self, observations) -> np.ndarray:
         values = np.array(observations, dtype=np.float32, copy=True)
-        if values.ndim != 2 or values.shape[1] != len(FEATURES) or not np.isfinite(values).all():
+        if values.ndim != 2 or values.shape[1] not in (self.features, len(FEATURES)) or not np.isfinite(values).all():
             raise ValueError("Expected a finite two-dimensional observation batch")
+        values = values[:, :self.features]
         values[:, self.mask] = 0.5
         for index, (weights, bias) in enumerate(self.layers):
             values = values @ weights.T + bias

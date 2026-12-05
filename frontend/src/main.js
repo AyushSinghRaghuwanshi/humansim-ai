@@ -14,6 +14,7 @@ import { ThirdPersonCamera } from './camera/thirdPersonCamera.js';
 import { NavGraph } from './nav/navGraph.js';
 import { Wanderers, outfitsFor } from './npc/wanderers.js';
 import { ResidentDirector } from './npc/residentDirector.js';
+import { buildPrompt, composeLine, groundedFacts, LocalVoice, speak, speechStyle } from './npc/dialogue.js';
 import { ResidentInspector } from './ui/residentInspector.js';
 import { Hud } from './ui/hud.js';
 import { Minimap, districtAt } from './ui/minimap.js';
@@ -170,6 +171,29 @@ async function start() {
     postFx.setSize(window.innerWidth, window.innerHeight);
   });
 
+  // Grounded procedural dialogue, optionally rephrased by a local model when one answers in time.
+  const voice = new LocalVoice();
+  const talkRand = seededRandom(404);
+  const talkTo = (npc) => {
+    const r = npc.resident;
+    const style = speechStyle(r.traits);
+    const facts = groundedFacts(r, director.world, (id) => director.people[id]?.name.split(' ')[0] ?? 'someone');
+    const context = { resident: r, style, facts, doing: npc.doing, occupation: r.occupation, stars: fights.stars, hour: dayNight.hours };
+    const { text } = composeLine(context, talkRand);
+    hud.showDialogue(npc.name, text, 'procedural · grounded');
+    if (settings.voice) speak(text, r);
+    if (!settings.localModel) return;
+    const mood = { happiness: r.happiness, fear: r.fear, stress: r.stress, fatigue: r.fatigue };
+    const key = `${r.id}:${JSON.stringify(facts)}:${Math.round(r.happiness * 4)}`;
+    voice.rephrase(key, buildPrompt({ name: npc.name, occupation: r.occupation, doing: npc.doing, style, facts, mood }), facts)
+      .then((reply) => {
+        if (!reply || nearbyTalker() !== npc) return;
+        hud.showDialogue(npc.name, reply.line, `local LLM · ${reply.intent}`);
+        if (settings.voice) speak(reply.line, r);
+      });
+  };
+  window.__humansimVoice = voice;
+
   window.addEventListener('keydown', (e) => {
     if (!playing || e.repeat) return;
     switch (e.code) {
@@ -227,12 +251,25 @@ async function start() {
           driving.toggle();
           break;
         }
-        const line = npc.greeting(fights.stars);
         director.greet(npc);
         if (npc.state === 'wander') npc.chat();
-        hud.showDialogue(npc.name, line, npc.residentEnabled ? 'resident' : 'scripted');
+        if (!npc.residentEnabled) {
+          hud.showDialogue(npc.name, npc.greeting(fights.stars), 'scripted');
+          break;
+        }
+        talkTo(npc);
         break;
       }
+      case 'KeyO':
+        settings.voice = !settings.voice;
+        saveSettings(settings);
+        hud.showNotice(`Resident voices ${settings.voice ? 'on' : 'off'}`);
+        break;
+      case 'KeyL':
+        settings.localModel = !settings.localModel;
+        saveSettings(settings);
+        hud.showNotice(settings.localModel ? 'Local model on (needs Ollama at localhost:11434)' : 'Local model off');
+        break;
       case 'KeyF':
         if (!driving.driving && !inspector.following) fights.punch(view.facingYaw);
         break;

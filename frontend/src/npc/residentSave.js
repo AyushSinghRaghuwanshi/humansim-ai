@@ -1,3 +1,5 @@
+import { ACTIONS } from './society.js';
+
 const FORMAT = 1;
 const STATE = ['x', 'z', 'heading', 'health', 'hunger', 'energy', 'fatigue', 'fear', 'anger', 'happiness',
   'sadness', 'stress', 'confidence', 'trust', 'loneliness', 'action', 'goal', 'workDone', 'activitySince'];
@@ -21,9 +23,11 @@ export class ResidentSave {
     this.society.minute = Math.max(0, snapshot.minute);
     this.society.eventDue = this.society.minute + 55;
     this.rows = snapshot.rows;
+    this.society.closed = new Map((Array.isArray(snapshot.closed) ? snapshot.closed : [])
+      .filter(([node, until]) => this.society.nav.nodes[node] && Number.isFinite(until) && until > this.society.minute));
     for (const resident of this.society.residents) {
       const row = snapshot.rows[resident.id];
-      if (!row || !this.society.nav.nodes[row.goal] || !Number.isInteger(row.action) || row.action < 0 || row.action >= 12) continue;
+      if (!row || !this.society.nav.nodes[row.goal] || !Number.isInteger(row.action) || row.action < 0 || row.action >= ACTIONS.length) continue;
       if (!STATE.every((field) => Number.isFinite(row[field]))) continue;
       for (const field of STATE) resident[field] = row[field];
       resident.memories = Array.isArray(row.memories) ? row.memories.filter((memory) => memory &&
@@ -47,7 +51,7 @@ export class ResidentSave {
       this.rows[resident.id] = row;
     }
     try {
-      this.storage?.setItem(this.key, JSON.stringify({ version: FORMAT, minute: this.society.minute, rows: this.rows }));
+      this.storage?.setItem(this.key, JSON.stringify({ version: FORMAT, minute: this.society.minute, rows: this.rows, closed: [...this.society.closed] }));
     } catch {
       return false;
     }
