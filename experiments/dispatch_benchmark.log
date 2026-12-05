@@ -1,0 +1,34 @@
+
+incident every 45 s
+  broadcast    response_seconds=139.307 completed_within_deadline=0.797 redundant_per_incident=0.696 coverage=0.139 utilisation=0.668
+  nearest      response_seconds=89.762 completed_within_deadline=0.962 redundant_per_incident=0.000 coverage=0.276 utilisation=0.340
+  coordinated  response_seconds=85.100 completed_within_deadline=0.966 redundant_per_incident=0.000 coverage=0.298 utilisation=0.325
+  coordinated - broadcast
+    response_seconds           -54.207 CI [-64.847, -44.002] p=0.0001
+    completed_within_deadline  +0.169 CI [0.124, 0.215] p=0.0001
+    redundant_per_incident     -0.696 CI [-0.813, -0.582] p=0.0001
+    coverage                   +0.160 CI [0.147, 0.172] p=0.0001
+    utilisation                -0.343 CI [-0.369, -0.317] p=0.0001
+  coordinated - nearest
+    response_seconds           -4.662 CI [-11.561, 2.377] p=0.2218
+    completed_within_deadline  +0.004 CI [-0.015, 0.025] p=0.7215
+    redundant_per_incident     +0.000 CI [0.000, 0.000] p=1.0000
+    coverage                   +0.022 CI [0.012, 0.032] p=0.0013
+    utilisation                -0.014 CI [-0.032, 0.003] p=0.1375
+
+incident every 20 s
+  broadcast    response_seconds=277.449 completed_within_deadline=0.301 redundant_per_incident=0.119 coverage=0.026 utilisation=0.946
+  nearest      response_seconds=223.130 completed_within_deadline=0.443 redundant_per_incident=0.000 coverage=0.064 utilisation=0.859
+  coordinated  response_seconds=146.915 completed_within_deadline=0.776 redundant_per_incident=0.000 coverage=0.080 utilisation=0.828
+  coordinated - broadcast
+    response_seconds           -130.533 CI [-151.290, -110.628] p=0.0001
+    completed_within_deadline  +0.475 CI [0.426, 0.520] p=0.0001
+    redundant_per_incident     -0.119 CI [-0.147, -0.097] p=0.0001
+    coverage                   +0.054 CI [0.039, 0.071] p=0.0001
+    utilisation                -0.118 CI [-0.153, -0.086] p=0.0001
+  coordinated - nearest
+    response_seconds           -76.214 CI [-99.057, -54.526] p=0.0001
+    completed_within_deadline  +0.333 CI [0.268, 0.391] p=0.0001
+    redundant_per_incident     +0.000 CI [0.000, 0.000] p=1.0000
+    coverage                   +0.017 CI [0.005, 0.031] p=0.0084
+    utilisation                -0.031 CI [-0.063, -0.005] p=0.0431

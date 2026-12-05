@@ -151,3 +151,75 @@ layout and on the unseen layout.
 The following are reported without a hypothesis:
 - informs, useful informs and team return;
 - the SB3 round 5 actor, as a reference.
+
+## Round 7: curriculum and domain randomisation (written before training)
+
+Three conditions, each starting from the round 5 imitation actor, trained with the round 6
+MAPPO code (centralised critic, team weight 0.5) for 262,144 decisions, seeds 7, 21 and 43:
+
+- **fixed:** the round 6 MAPPO actors as trained. One layout, 12 residents, procedural plans
+  and café closures throughout.
+- **randomised:** every episode is drawn from the full set of variations from the first update:
+  - one of six generated training layouts;
+  - 8, 12 or 16 residents;
+  - random start hour and initial needs;
+  - pre-existing friendships;
+  - shifts moved by up to an hour;
+  - closures;
+  - town events: a community gathering, a resident taken ill, a moved shift.
+- **curriculum:** the same variations, introduced in seven stages over training (section 19 of
+  the brief):
+  1. needs only;
+  2. + day plans;
+  3. + more lonely starts;
+  4. + closures (memory);
+  5. + residents taken ill (helping);
+  6. + gatherings and moved shifts;
+  7. + other layouts and population sizes.
+
+Evaluation uses held-out seeds 9801–9812. Each episode has every event switched on and runs
+under two conditions:
+- **unseen:** layouts generated from seeds 42 and 77 (never trained on), with 20 residents
+  (a size never trained on);
+- **home:** the original training layout with 12 residents.
+
+- **H15 (generalisation).** On the unseen condition, the randomised actor achieves higher plan
+  adherence than the fixed actor.
+- **H16 (ordering).** On the unseen condition, the curriculum actor achieves higher plan
+  adherence than the randomised actor.
+- **H17 (event response).** On the unseen condition, gathering attendance (informed residents
+  present at the venue during the gathering) is higher for the randomised actor than for the
+  fixed actor.
+- **H18 (memory kept).** The curriculum actor wastes more trips to shut cafés when its memory
+  features are masked at test time than when they are not (it still uses memory).
+- **H19 (no cost to wellbeing).** Neither the randomised nor the curriculum actor has mean hunger
+  more than 0.05 above the fixed actor on the home condition.
+
+The following are reported without a hypothesis:
+- meetups;
+- minutes until an ill resident is helped;
+- informs;
+- team return;
+- the rules and the imitation start, for reference.
+
+## Round 7b: police dispatch (written before the full benchmark)
+
+evaluation/benchmark_dispatch.mjs compares three strategies on the game's walking graph:
+- **broadcast:** the game's original rule;
+- **nearest:** a nearest-officer rule;
+- **coordinated:** a planner with k-medoids patrol zones and exact assignment on walking distance.
+
+Each run has 8 officers and lasts 1,200 s, over 20 paired incident streams. There are two loads:
+one incident every 45 s, and one every 20 s. A 2-seed, 300-second smoke test was run first, to
+check the code, and is not counted.
+
+- **H20 (response under load).** At one incident every 20 s, the coordinated planner's mean
+  response time is lower than the nearest-officer rule's.
+- **H21 (coverage).** At both loads, coordinated zone patrols leave a larger share of the town
+  within 60 m of a free officer than the nearest-officer rule's random beats.
+
+The following are reported without a hypothesis:
+- completion within 240 s;
+- redundant assignments, which are zero by construction for nearest and coordinated, so only
+  the broadcast comparison is informative;
+- utilisation.

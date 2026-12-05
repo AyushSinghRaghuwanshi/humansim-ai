@@ -1,0 +1,31 @@
+C:\Users\ayush\humansim-ai\evaluation\evaluate_curriculum.py:101: RuntimeWarning: Mean of empty slice
+  summary = {c: {k: {m: float(np.nanmean([e[m] for e in eps.values()])) for m in METRICS} for k, eps in cs.items()}
+
+unseen
+  rules                        plan_adherence=0.638 meetups=0.127 hunger=0.310 fatigue=0.138 wasted_trips=0.027 informs=0.008 assists=0.008 team_return=-4.158 gathering_attendance=0.382 helped_share=0.271 minutes_to_help=151.963
+  imitation start              plan_adherence=0.629 meetups=0.094 hunger=0.318 fatigue=0.147 wasted_trips=0.040 informs=0.001 assists=0.000 team_return=-5.597 gathering_attendance=0.297 helped_share=0.003 minutes_to_help=108.000
+  fixed (round 6 MAPPO)        plan_adherence=0.640 meetups=0.069 hunger=0.291 fatigue=0.151 wasted_trips=0.057 informs=0.000 assists=0.000 team_return=-4.143 gathering_attendance=0.279 helped_share=0.003 minutes_to_help=36.000
+  randomised                   plan_adherence=0.649 meetups=0.053 hunger=0.311 fatigue=0.137 wasted_trips=0.042 informs=0.001 assists=0.000 team_return=-4.673 gathering_attendance=0.281 helped_share=0.003 minutes_to_help=244.000
+  curriculum                   plan_adherence=0.646 meetups=0.062 hunger=0.304 fatigue=0.140 wasted_trips=0.058 informs=0.000 assists=0.000 team_return=-4.064 gathering_attendance=0.296 helped_share=0.010 minutes_to_help=50.667
+  curriculum, memory masked    plan_adherence=0.611 meetups=0.054 hunger=0.335 fatigue=0.165 wasted_trips=0.083 informs=0.000 assists=0.000 team_return=-7.817 gathering_attendance=0.285 helped_share=0.017 minutes_to_help=154.000
+
+home
+  rules                        plan_adherence=0.640 meetups=0.049 hunger=0.286 fatigue=0.105 wasted_trips=0.021 informs=0.000 assists=0.012 team_return=-5.647 gathering_attendance=0.369 helped_share=0.250 minutes_to_help=51.889
+  imitation start              plan_adherence=0.644 meetups=0.090 hunger=0.307 fatigue=0.112 wasted_trips=0.030 informs=0.000 assists=0.000 team_return=-6.719 gathering_attendance=0.381 helped_share=0.000 minutes_to_help=nan
+  fixed (round 6 MAPPO)        plan_adherence=0.651 meetups=0.069 hunger=0.290 fatigue=0.118 wasted_trips=0.025 informs=0.000 assists=0.000 team_return=-4.292 gathering_attendance=0.366 helped_share=0.007 minutes_to_help=204.000
+  randomised                   plan_adherence=0.661 meetups=0.056 hunger=0.313 fatigue=0.114 wasted_trips=0.025 informs=0.000 assists=0.000 team_return=-4.911 gathering_attendance=0.353 helped_share=0.000 minutes_to_help=nan
+  curriculum                   plan_adherence=0.652 meetups=0.067 hunger=0.294 fatigue=0.117 wasted_trips=0.028 informs=0.000 assists=0.000 team_return=-4.862 gathering_attendance=0.303 helped_share=0.000 minutes_to_help=nan
+  curriculum, memory masked    plan_adherence=0.618 meetups=0.023 hunger=0.322 fatigue=0.131 wasted_trips=0.069 informs=0.000 assists=0.000 team_return=-8.299 gathering_attendance=0.365 helped_share=0.007 minutes_to_help=276.000
+
+H15 randomised - fixed, plan adherence (unseen)            +0.010 CI [+0.007, +0.013] p=0.0005 n=12
+H16 curriculum - randomised, plan adherence (unseen)       -0.004 CI [-0.007, -0.001] p=0.0394 n=12
+H17 randomised - fixed, gathering attendance (unseen)      +0.002 CI [-0.030, +0.036] p=0.8953 n=12
+H18 curriculum masked - curriculum, wasted trips (home)    +0.042 CI [+0.007, +0.076] p=0.0644 n=12
+H19 randomised - fixed, hunger (home)                      +0.024 CI [+0.015, +0.033] p=0.0011 n=12
+H19 curriculum - fixed, hunger (home)                      +0.004 CI [-0.008, +0.015] p=0.5445 n=12
+curriculum - fixed, plan adherence (unseen)                +0.006 CI [+0.003, +0.010] p=0.0039 n=12
+curriculum - fixed, gathering attendance (unseen)          +0.018 CI [-0.030, +0.068] p=0.5137 n=12
+randomised - fixed, meetups (unseen)                       -0.015 CI [-0.037, +0.008] p=0.2381 n=12
+randomised - fixed, plan adherence (home)                  +0.010 CI [+0.006, +0.015] p=0.0013 n=12
+curriculum - fixed, plan adherence (home)                  +0.001 CI [-0.003, +0.006] p=0.6279 n=12
+randomised - fixed, team return (unseen)                   -0.530 CI [-1.125, +0.041] p=0.1080 n=12

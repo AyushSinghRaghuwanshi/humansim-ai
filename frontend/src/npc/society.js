@@ -82,6 +82,14 @@ export class Society {
     this.setPlans(plans);
   }
 
+  // Redraw one resident's plan (a moved shift). Others keep theirs.
+  makePlanFor(r) {
+    r.plan = proceduralPlan(r, this.planRand, this.partnerFor(r), r.preferredPark);
+    r.planBy = 'procedural planner';
+    r.metSlots = new Set();
+    r.meetupsPlanned += r.plan.filter((s) => s.activity === 'socialise' && s.with != null).length;
+  }
+
   // plans: Map(resident id -> plan). Residents missing from the map keep the plan they had.
   setPlans(plans) {
     reconcile(plans);
@@ -303,28 +311,38 @@ export class Society {
   // Hand-written controller. With memory off it ignores what it knows about closures; with plan
   // off it ignores the day plan.
   rule(r, row, memory = true, plan = true) {
+    return this.ruleWithReason(r, row, memory, plan).action;
+  }
+
+  // The same rules, also returning which one fired (the inspector's explanation for rule-driven
+  // residents: for rules, the rule that fired is the whole explanation).
+  ruleWithReason(r, row, memory = true, plan = true) {
     const o = row.obs;
-    if (o[35] > 0.4 && (r.fear + 0.38 * (1 - r.traits[5]) + 0.3 * o[24]) > 0.48) return ACT.AVOID;
-    if (r.hunger > 0.45) return memory && Math.max(o[53], o[54]) >= KNOWN && row.senses.alternative ? ACT.EAT_ELSEWHERE : ACT.EAT;
-    if (r.fatigue > 0.62 || r.energy < 0.34) return ACT.REST;
-    if (r.health < 0.52) return row.senses.nearby.length ? ACT.SEEK_HELP : ACT.REST;
-    if (o[29]) return ACT.GO_HOME;
-    if (o[23] && r.traits[6] > 0.5) return ACT.HELP;
-    if (memory && row.senses.informee && r.traits[6] > 0.45) return ACT.INFORM;
+    const pick = (action, reason) => ({ action, reason });
+    if (o[35] > 0.4 && (r.fear + 0.38 * (1 - r.traits[5]) + 0.3 * o[24]) > 0.48) return pick(ACT.AVOID, 'danger nearby and fear (with low courage) above the threshold');
+    if (r.hunger > 0.45) {
+      return memory && Math.max(o[53], o[54]) >= KNOWN && row.senses.alternative
+        ? pick(ACT.EAT_ELSEWHERE, 'hungry, and remembers that the usual café is shut') : pick(ACT.EAT, 'hunger above 45%');
+    }
+    if (r.fatigue > 0.62 || r.energy < 0.34) return pick(ACT.REST, 'fatigue above 62% or energy below 34%');
+    if (r.health < 0.52) return row.senses.nearby.length ? pick(ACT.SEEK_HELP, 'unwell, with people nearby') : pick(ACT.REST, 'unwell, nobody nearby');
+    if (o[29]) return pick(ACT.GO_HOME, 'bedtime');
+    if (o[23] && r.traits[6] > 0.5) return pick(ACT.HELP, 'someone nearby needs help, and empathy above 50%');
+    if (memory && row.senses.informee && r.traits[6] > 0.45) return pick(ACT.INFORM, 'someone nearby is heading to a café it knows is shut');
     const slot = plan ? this.planSlot(r) : null;
     if (slot) {
       const wanted = ACTIVITY_ACTION[slot.activity];
       const sensible = { [ACT.WORK]: o[28] && r.workDone < 0.93, [ACT.EAT]: r.hunger > 0.15, [ACT.REST]: r.fatigue > 0.15 || r.energy < 0.85 };
       if (sensible[wanted] ?? true) {
-        if (wanted === ACT.EAT && memory && Math.max(o[53], o[54]) >= KNOWN && row.senses.alternative) return ACT.EAT_ELSEWHERE;
-        return wanted;
+        if (wanted === ACT.EAT && memory && Math.max(o[53], o[54]) >= KNOWN && row.senses.alternative) return pick(ACT.EAT_ELSEWHERE, 'plan says eat, and the usual café is known to be shut');
+        return pick(wanted, `the day plan says ${slot.activity}${slot.note ? ` (${slot.note})` : ''}`);
       }
     }
-    if (o[28] && r.workDone < 0.93) return ACT.WORK;
-    if (r.loneliness > 0.45 - r.traits[2] * 0.15) return ACT.SOCIALISE;
-    if (o[35] > 0.4 && r.traits[0] + r.traits[7] > 1.15) return ACT.INVESTIGATE;
-    if (!r.reached) return ACT.CONTINUE;
-    return r.hunger > 0.24 ? ACT.SHOP : ACT.EXPLORE;
+    if (o[28] && r.workDone < 0.93) return pick(ACT.WORK, 'within shift hours and the day\'s work is unfinished');
+    if (r.loneliness > 0.45 - r.traits[2] * 0.15) return pick(ACT.SOCIALISE, 'loneliness above a threshold that falls with extraversion');
+    if (o[35] > 0.4 && r.traits[0] + r.traits[7] > 1.15) return pick(ACT.INVESTIGATE, 'something is happening nearby, and curious and bold enough');
+    if (!r.reached) return pick(ACT.CONTINUE, 'still on the way to the current goal');
+    return r.hunger > 0.24 ? pick(ACT.SHOP, 'nothing pressing, a little peckish') : pick(ACT.EXPLORE, 'nothing pressing');
   }
 
   assign(r, action, s) {

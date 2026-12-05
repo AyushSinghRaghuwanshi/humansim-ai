@@ -4,6 +4,7 @@ import { ACT, ACTIONS, DECISION_SECONDS, Society } from './society.js';
 import { ResidentSave } from './residentSave.js';
 import { ResidentPolicy, sampleAction } from './residentPolicy.js';
 import { LlmPlanner } from './plans.js';
+import { TownEvents } from './townEvents.js';
 
 function browserStorage() {
   try {
@@ -35,6 +36,8 @@ export class ResidentDirector {
     this.planner = new LlmPlanner();
     this.planFocus = null;
     this.llmPlanned = new Set();
+    // Gatherings, illness, moved shifts and rain (npc/townEvents.js); the inspector shows the log.
+    this.events = new TownEvents(this.world, { names: (id) => this.people[id]?.name ?? `Resident ${id + 1}` });
     this.people.forEach((person, i) => {
       const r = this.world.residents[i];
       person.resident = r;
@@ -50,15 +53,18 @@ export class ResidentDirector {
     window.addEventListener('pagehide', () => this.save());
   }
 
-  async loadPolicy(url) {
+  async loadPolicy(url, label = 'Shared PPO') {
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      this.policy = new ResidentPolicy(await response.json());
+      const actor = await response.json();
+      this.policy = new ResidentPolicy(actor);
+      this.policyLabel = label;
+      this.policyAlgorithm = actor.algorithm ?? 'PPO (stable-baselines3)';
       this.decisionLeft = 0;
-      this.modelStatus = `PPO · ${this.policy.steps.toLocaleString()} decisions trained`;
+      this.modelStatus = `${label} · ${this.policy.steps.toLocaleString()} decisions trained`;
     } catch {
-      this.modelStatus = 'PPO unavailable';
+      this.modelStatus = `${label} unavailable`;
     }
   }
 
@@ -118,6 +124,7 @@ export class ResidentDirector {
       this.updateLeft = 0.25;
       this.sync();
       this.world.advance(minutes);
+      if (this.settings.townEvents !== false) this.events.update();
       for (const person of this.people) {
         const r = person.resident;
         if (!r.unavailable) {
@@ -189,7 +196,8 @@ export class ResidentDirector {
         return;
       }
       const probs = results.get(r.id);
-      const action = probs ? sampleAction(probs, this.random) : this.world.rule(r, rows[i]);
+      const ruled = probs ? null : this.world.ruleWithReason(r, rows[i]);
+      const action = probs ? sampleAction(probs, this.random) : ruled.action;
       const controller = probs ? 'Shared PPO' : 'Resident rules';
       const previous = r.goal;
       const previousAction = r.action;
@@ -199,7 +207,7 @@ export class ResidentDirector {
         if (r.timeline.length > 16) r.timeline.pop();
       }
       r.controller = controller;
-      r.decision = { obs, probs, action, at: this.world.minute, nearby: senses.nearby.length };
+      r.decision = { obs, probs, action, at: this.world.minute, nearby: senses.nearby.length, reason: ruled?.reason };
       if (previous !== r.goal || person.residentGoal !== r.goal) {
         person.residentGoal = r.goal;
         const startNode = this.town.nav.nearest(r.x, r.z);

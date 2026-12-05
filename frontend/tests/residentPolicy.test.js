@@ -24,7 +24,11 @@ test('the shipped PyTorch checkpoint matches the browser forward pass', () => {
   const [probabilities] = model.batch([observation]);
   assert.ok(probabilities.every((p, i) => Math.abs(p - actor.parity.probabilities[i]) < 1e-6));
   assert.ok(Math.abs(probabilities.reduce((a, b) => a + b, 0) - 1) < 1e-10);
-  assert.equal(model.explain(observation).ablations.length, 4);
+  assert.equal(model.explain(observation).ablations.length, 5);
+  const sweep = model.sweep(observation, "fatigue", "Rest");
+  assert.equal(sweep.length, 5);
+  assert.ok(sweep.every((p) => p >= 0 && p <= 1));
+  assert.equal(model.sweep(observation, "no such input", "Rest"), null);
   assert.deepEqual(model.explain(observation).before, probabilities);
   assert.equal(sampleAction([0.1, 0.3, 0.6], () => 0.2), 1);
   assert.throws(() => new ResidentPolicy({ ...actor, version: 0 }), /schema/);

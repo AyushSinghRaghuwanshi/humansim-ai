@@ -488,3 +488,210 @@ halves delay against the timer. Beating max-pressure would need either:
 - information it lacks, such as upstream platoons or neighbouring junctions (coordinated
   multi-junction control);
 - or an objective it doesn't optimise, such as fairness across axes or emissions.
+
+## Town events (5 December 2026)
+
+There are four reusable scenarios rather than a list of missions (`simulation/events.py` and
+`frontend/src/npc/townEvents.js`). Each one acts only through things residents already
+perceive, so a trained policy meets them with no new inputs or rewards:
+
+| Event | What happens | What decides the response |
+|---|---|---|
+| Community gathering | Residents near the venue and two organisers hear first-hand; others hear in conversation. A keen resident who is free adds it to their day plan, leaving early enough to walk there. | Hearing: procedural. Joining: a rule on extraversion + loneliness. Going: the resident's controller following its plan. |
+| Resident taken ill | Health drops to 0.45; nearby residents see someone needing help. | The resident's controller (help or not); the police dispatcher sends a welfare check. |
+| Moved shift | A shift moves by 0.5–1.5 h and that resident's plan is redrawn. | Procedural replanning. |
+| Rain (game only) | Visible rain; outdoor plans are rained off. | A rule; presentation. |
+
+Café closures, the existing service interruption, appear in the same timeline. In the game the
+pause menu can start any event, and the inspector's Town tab shows each event's outcome: who
+heard, who came, who helped, and when the police arrived.
+
+Walking takes simulated time: at 1.45 m per simulated minute, 200 m takes over two hours. The
+first version gave only 30–60 minutes' notice, and almost nobody could reach a gathering in
+time. Notice is now 1.5–2.5 hours, and a joiner's plan slot starts when they need to set off.
+
+## Round 7b: police dispatch as multi-agent resource allocation (5 December 2026)
+
+Pre-registered as H20–H21. Fictional and non-violent: the incidents are welfare checks and a
+presence at gatherings. Movement is deterministic (shortest walking paths); the strategies
+differ only in who is sent and where idle officers patrol.
+
+| Strategy | What it does |
+|---|---|
+| Broadcast (the game's original rule) | Every idle officer within 180 m answers. |
+| Nearest | The nearest idle officer answers, in arrival order. |
+| Coordinated (planner) | Officers patrol their own k-medoids zone of the walking graph; idle officers are matched to waiting incidents by exact minimum-cost assignment on walking distance. |
+
+8 officers, 1,200 s, 20 paired incident streams per load (`experiments/dispatch_benchmark.json`):
+
+| Incident every 20 s | Response | Done within 240 s | Redundant sends | Town within 60 m of a free officer | Officer time busy |
+|---|---|---|---|---|---|
+| Broadcast | 277 s | 30% | 0.12 per incident | 2.6% | 95% |
+| Nearest | 223 s | 44% | 0 | 6.4% | 86% |
+| **Coordinated** | **147 s** | **78%** | 0 | **8.0%** | 83% |
+
+| Incident every 45 s | Response | Done within 240 s | Redundant sends | Coverage | Busy |
+|---|---|---|---|---|---|
+| Broadcast | 139 s | 80% | 0.70 | 13.9% | 67% |
+| Nearest | 90 s | 96% | 0 | 27.6% | 34% |
+| **Coordinated** | **85 s** | **97%** | 0 | **29.8%** | 33% |
+
+- **H20 supported.** Under heavy load the planner answers 76 s faster than the nearest-officer
+  rule [−99, −55], p = 0.0001, and completes 33 points more incidents in time. At light load
+  the difference is not significant (−4.7 s, p = 0.22). Assignment matters when incidents
+  compete for officers.
+- **H21 supported, small.** Zone patrols cover 2.2 [1.2, 3.2] and 1.7 [0.5, 3.1] points more of
+  the town than random beats (p = 0.001, 0.008).
+- The original broadcast rule sends 0.7 extra officers per incident at light load and is the
+  worst on every measure. The game now uses the coordinated planner by default; all three are
+  selectable in the pause menu.
+
+The coordinator is planning, not learning. A learned allocator would have to beat an exact
+assignment on the same information, and this setting gives it little room to do so.
+
+## Conversation quality (5 December 2026)
+
+`evaluation/evaluate_dialogue.mjs` uses a fixed dataset, `evaluation/dialogue_scenarios.json`.
+It has 48 scenarios built with the game's own code, stratified by what the resident knows:
+- a closure seen first-hand;
+- a closure heard from a named person;
+- recent trouble;
+- needs only;
+- nothing notable.
+
+Each scenario was run twice through the game's unchanged prompt and settings. Scoring is
+automatic and written in the script's header:
+- valid JSON;
+- the game validator's verdict;
+- grounding (the key fact mentioned);
+- attribution (the source named);
+- unsupported claims (a place, person, closure or trouble with no fact behind it);
+- relevance;
+- a register check for persona;
+- latency.
+
+| 96 replies | Procedural | Qwen 2.5 1.5B, raw | As shipped (LLM if accepted, else procedural) |
+|---|---|---|---|
+| Valid JSON | n/a | 96.9% | n/a |
+| Accepted by the validator | n/a | 46.9% (96.9% before the grounding check) | n/a |
+| Mentions the key fact (closure or trouble) | 96.7% | 16.7% | 95.0% |
+| Names the source when it was told | 92.9% | 21.4% | 67.9% |
+| Replies with an unsupported claim | 0% | 1.0% | 1.0% |
+| Relevant to a fact or current activity | 95.8% | 26.0% | 68.8% |
+| Register check passed | 93.8% | 63.5% | 76.0% |
+| Latency, median / p90 | instant | 766 / 1,803 ms | n/a |
+
+**Finding and fix.** The 1.5B model rarely invents anything (1%), but it leaves out the one
+thing that matters in most replies: a pleasant greeting with no mention of the shut café. The
+original validator only rejected invented closures, so 97% of these replies reached players.
+
+The validator now also requires the reply to name a known closed café and to mention known
+trouble. Otherwise the procedural line is used. This raised grounding in what players see from
+18% to 95%, while the model still voices 47% of lines.
+
+Attribution of reported facts stays below the procedural line (68% vs 93%), so a further check
+could require the source's name.
+
+**Bug in the first scoring run.** Places were first matched by their first word, so "Coral Bean
+Café 6" counted as also mentioning "Coral Bean Café 3". That reported 38% of procedural lines
+as unsupported, which is impossible by construction. Full-name matching fixed it, and saved
+replies were rescored (`--rescore`) without new model calls.
+
+## Round 7: curriculum and domain randomisation (5 December 2026)
+
+Pre-registered as H15–H19 in [docs/HYPOTHESES_V2.md](docs/HYPOTHESES_V2.md).
+- **Training** (`training/curriculum.py`) uses the round 6 learner unchanged: MAPPO with a
+  central critic and team weight 0.5, starting from the round 5 imitation actor, 262,144
+  decisions, seeds 7, 21 and 43.
+- **Fixed** is the round 6 actors: one layout, 12 residents.
+- **Randomised** draws every variation in every episode:
+  - six generated training layouts;
+  - 8, 12 or 16 residents;
+  - random initial needs;
+  - lonely starts;
+  - existing friendships;
+  - shifts moved by up to an hour;
+  - closures;
+  - all town events.
+- **Curriculum** adds these in seven equal stages:
+  1. needs;
+  2. plans;
+  3. social;
+  4. memory;
+  5. illness;
+  6. gatherings and moved shifts;
+  7. other layouts and sizes.
+- **Speed:** each run takes about 2 minutes on the laptop CPU.
+- **Evaluation** (`evaluation/evaluate_curriculum.py`) uses held-out seeds 9801–9812, with
+  every event on:
+  - unseen: layouts 42 and 77, never trained on, with 20 residents, a size never trained on;
+  - home: the training layout with 12 residents.
+
+| Unseen layouts, 20 residents | Plan adherence | Meetups | Hunger | Wasted trips | Gathering attendance | Ill residents helped |
+|---|---|---|---|---|---|---|
+| Rules | 0.638 | 0.127 | 0.310 | 0.027 | 38% | 27% |
+| Imitation start | 0.629 | 0.094 | 0.318 | 0.040 | 30% | 0% |
+| Fixed (round 6 MAPPO) | 0.640 | 0.069 | 0.291 | 0.057 | 28% | 0% |
+| Randomised | 0.649 | 0.053 | 0.311 | 0.042 | 28% | 0% |
+| Curriculum | 0.646 | 0.062 | 0.304 | 0.058 | 30% | 1% |
+
+| Hypothesis | Result | Verdict |
+|---|---|---|
+| H15 randomised > fixed, plan adherence (unseen) | +0.010 [+0.007, +0.013], p = 0.0005 | Supported, but about 1 point |
+| H16 curriculum > randomised, plan adherence (unseen) | −0.004 [−0.007, −0.001], p = 0.04 | Not supported (reversed) |
+| H17 randomised > fixed, gathering attendance (unseen) | +0.002 [−0.030, +0.036], p = 0.90 | Not supported |
+| H18 masking memory raises the curriculum actor's wasted trips (home) | +0.042 [+0.007, +0.076], p = 0.064 | Inconclusive: the CI excludes 0, the permutation test does not reach 0.05 |
+| H19 hunger no more than 0.05 above fixed (home) | randomised +0.024 [+0.015, +0.033]; curriculum +0.004 [−0.008, +0.015] | Supported for both |
+
+**What this shows.**
+- The fixed actor already generalised: on unseen layouts with a never-seen population, its
+  plan adherence (0.640) equals the home value (0.651) to within a point. Randomisation and
+  curriculum had almost no gap to close.
+- The curriculum ordering is not robust. A first run, made before a bug in gathering
+  organisers was fixed (the same resident could be drawn twice), gave the curriculum a
+  +0.003 edge over randomised (p = 0.016). After the fix and retraining, the sign flipped.
+  The first run's JSON was overwritten by the rerun; its numbers are recorded only here.
+- Learned helping is still absent. Under the rules, 27% of ill residents are helped; under any
+  learned actor, about none are. The help reward is real but rare, and every learned policy
+  started from an imitation of rules that seldom fire Help. This is the same gap as round 2's
+  informing, so cooperation remains the project's main open problem.
+- Event responses come from the plan layer. Gathering attendance is set by who adds the
+  gathering to their plan (a rule) and whether they can walk there in time. All controllers
+  land at 28–38%.
+
+The round 6 actor stays the default. The seed 7 curriculum and randomised actors ship as
+options in the pause menu (`residents-ppo-curriculum.json`, `residents-ppo-randomised.json`).
+
+## Browser performance (5 December 2026)
+
+Benchmark mode (`?bench=<label>&npcs=&quality=&controller=&llm`) warms up for 5 s, then
+measures 20 s on a fixed slow camera pan and writes the result to `window.__bench`. Results
+are in `experiments/browser_benchmark.json`. Hardware: 12 logical CPUs, 16 GB, Intel UHD
+Graphics (integrated, ANGLE/D3D11), viewport 751×622, 22 cars, town events on.
+
+| Configuration | FPS mean | 1% low | Frame p50 / p95 (ms) | Sim CPU (ms) | Render CPU (ms) | Policy batch (ms) | Draw calls | JS heap (MB) |
+|---|---|---|---|---|---|---|---|---|
+| 30 residents, medium, learned | 54.1 | 19.8 | 20.7 / 21.0 | 1.64 | 3.33 | 0.42 | 180 | 145 |
+| 70 residents, medium, learned | 52.8 | 28.8 | 20.7 / 27.6 | 2.26 | 4.89 | 0.67 | 197 | 146 |
+| 120 residents, medium, learned | 45.4 | 28.2 | 20.8 / 27.8 | 3.24 | 7.29 | 0.81 | 294 | 300 |
+| 70 residents, medium, rules | 51.7 | 33.5 | 20.7 / 21.0 | 2.21 | 3.62 | n/a | 153 | 143 |
+| 70 residents, low, learned | 101.0 | 42.2 | 7.1 / 14.0 | 1.72 | 3.39 | 0.63 | 109 | 146 |
+| 70 residents, high, learned | 37.2 | 8.8 | 27.7 / 34.7 | 3.31 | 4.69 | 0.74 | 134 | 270 |
+| 70 residents, medium, learned, LLM on | 46.7 | 16.4 | 20.8 / 27.8 | 2.49 | 5.73 | 0.65 | 252 | 148 |
+
+**What this shows.**
+- The learned policy is cheap: a batch for 120 residents costs 0.81 ms, against a 16.7 ms
+  budget at 60 FPS. The learned and rule controllers at 70 residents are within 1.1 FPS of
+  each other, which is within the noise of a single run.
+- Frame time is set by rendering on this integrated GPU, not by the AI. At medium quality the
+  median frame sits at about 20.7 ms whatever the population, which points to a frame cap in
+  the embedded browser pane; low quality reaches 101 FPS with the same simulation.
+- Simulation CPU grows roughly linearly with population (1.6 ms at 30, 3.2 ms at 120).
+
+**Caveats.** One run per configuration, no repeats. Run in the desktop app's embedded browser
+pane rather than a dedicated full-screen tab, at a small viewport; full-HD numbers on this GPU
+will be lower. GPU time isn't measured separately ("render CPU" is the CPU cost of submitting a
+frame). Draw calls vary with what the camera sees and how many speech bubbles are up, so the LLM
+run's higher count (252 vs 197) is not attributed to the model itself. In the LLM run the model was enabled, but the benchmark doesn't
+count how many requests completed in the 20 s window; LLM calls are asynchronous and off the
+frame loop.

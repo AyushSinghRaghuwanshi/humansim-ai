@@ -4,6 +4,7 @@ import { POLICE_OUTFITS } from '../characters/people.js';
 import { arrestFine } from '../economy/rules.js';
 import { NPC_PUNCH_DAMAGE } from '../combat/rules.js';
 import { canArrest } from './arrestRules.js';
+import { WalkingDistances, beat, dispatch, patrolZones } from './dispatch.js';
 
 // The town's police. Officers walk a beat. Hit one of them, or hit anyone while one of them
 // is close enough to see it, and they come after you on foot. An officer has to win a
@@ -16,7 +17,8 @@ const REPLAN_EVERY = 1.2; // seconds between fresh routes while chasing
 const JOIN_CHASE_WITHIN = 180; // metres: how far away officers are called in from
 const LOSE_THEM_AFTER = 12; // seconds with no officer close by
 const PHONED_IN_AT = 3; // stars: at this level a witness has already called it in
-const SURNAMES = ['Alvarez', 'Brennan', 'Okoye', 'Hartley', 'Quinn', 'Moreno', 'Kaplan', 'Dubois', 'Reid', 'Santos'];
+const ON_SCENE = 30; // seconds an officer stays at a welfare check or a gathering
+const SURNAMES =['Alvarez', 'Brennan', 'Okoye', 'Hartley', 'Quinn', 'Moreno', 'Kaplan', 'Dubois', 'Reid', 'Santos'];
 
 // What happens over an arrest, in seconds from the moment you're grabbed.
 const CUFFED_AT = 0.4;
@@ -54,8 +56,14 @@ class Officer extends Wanderer {
   setState(state, duration = 0) {
     if (state === 'wander' || state === 'flee') state = this.police.wanted ? 'chase' : 'patrol';
     super.setState(state, duration);
-    if (state === 'patrol') this.doing = 'on patrol';
-    if (state === 'chase') this.doing = 'after you';
+    if (state === 'patrol') {
+      this.doing = 'on patrol';
+      this.task = null;
+    }
+    if (state === 'chase') {
+      this.doing = 'after you';
+      this.task = null;
+    }
   }
 
   takeHit(damage, attacker, stars) {
@@ -125,15 +133,40 @@ class Officer extends Wanderer {
       case 'cuffing':
         this.targetHeading = Math.atan2(player.position.x - pos.x, player.position.z - pos.z);
         return 0;
+      // Answering a town incident (police/dispatch.js decides who goes).
+      case 'respond': {
+        if (!this.route.length || this.followRoute(this.walkSpeed * 1.25) === 0 || !this.route.length) {
+          if (Math.hypot(this.task.x - pos.x, this.task.z - pos.z) < 6) {
+            this.state = 'attend';
+            this.onScene = ON_SCENE;
+            this.doing = this.task.kind === 'welfare check' ? 'checking on a resident' : 'keeping an eye on the gathering';
+            this.police.arrived(this);
+          } else if (!this.route.length) {
+            this.police.sendTo(this, this.task);
+          }
+          return 0;
+        }
+        return this.walkSpeed * 1.25;
+      }
+      case 'attend':
+        this.onScene -= dt;
+        this.targetHeading = Math.atan2(this.task.x - pos.x, this.task.z - pos.z);
+        if (this.onScene <= 0) this.setState('patrol');
+        return 0;
       default:
         return super.think(dt, player, events);
     }
   }
 
-  // Somewhere within a couple of blocks.
+  // Somewhere within a couple of blocks, or (coordinated dispatch) somewhere in this officer's zone.
   walkBeat() {
     const { nav } = this.town;
     const pos = this.position;
+    if (this.police.strategy === 'coordinated') {
+      const node = beat('coordinated', { node: nav.nearest(pos.x, pos.z), zone: this.zone }, nav, this.rand, this.police.zones);
+      this.setRoute(nav.path(nav.nearest(pos.x, pos.z), node), this.lane);
+      return;
+    }
     for (let attempt = 0; attempt < 10; attempt++) {
       const node = nav.nodes[Math.floor(this.rand() * nav.nodes.length)];
       if (Math.hypot(node.x - pos.x, node.z - pos.z) < 140) {
@@ -158,8 +191,17 @@ export class Police {
       ? { x: station.entrance.x, z: station.entrance.z, name: station.name }
       : { x: 0, z: 0, name: 'the police station' };
 
+    // Town incidents (welfare checks, gatherings) come from the resident director's events.
+    this.strategy = 'coordinated';
+    this.incidents = () => [];
+    this.zones = patrolZones(town.nav, count, rand);
+    this.walking = new WalkingDistances(town.nav);
+    this.assigned = new Map(); // incident id -> officers on it
+    this.dispatchLeft = 0;
+    this.stats = { dispatched: 0, arrived: 0, responseSeconds: 0 };
     for (let i = 0; i < count; i++) {
       const officer = new Officer(10000 + i, POLICE_OUTFITS[i % POLICE_OUTFITS.length], town, rand, castShadow, this, i);
+      officer.zone = i;
       // The first two start outside the station; the rest are spread around town.
       if (i < 2) officer.position.set(this.station.x + (i ? 1.5 : -1.5), town.heightAt(this.station.x, this.station.z), this.station.z);
       this.officers.push(npcs.add(officer));
@@ -188,7 +230,7 @@ export class Police {
     this.fights.heat = Math.max(this.fights.heat, 2);
     const near = this.suspectPosition();
     for (const cop of this.officers) {
-      if ((cop.state === 'patrol' || cop.state === 'watch') && cop.position.distanceTo(near) < JOIN_CHASE_WITHIN) {
+      if (['patrol', 'watch', 'respond', 'attend'].includes(cop.state) && cop.position.distanceTo(near) < JOIN_CHASE_WITHIN) {
         cop.pinned = true;
         cop.setState('chase');
       }
@@ -234,7 +276,14 @@ export class Police {
         this.alert(nearest);
       }
     }
-    if (!this.wanted) return;
+    if (!this.wanted) {
+      this.dispatchLeft -= dt;
+      if (this.dispatchLeft <= 0) {
+        this.dispatchLeft = 1;
+        this.dispatchIncidents();
+      }
+      return;
+    }
 
     // Still being chased while any officer on the case is close.
     const where = this.suspectPosition();
@@ -255,6 +304,46 @@ export class Police {
       cop.resetExchange();
       if (cop.state === 'chase' || cop.state === 'cuffing') cop.setState('patrol');
     }
+  }
+
+  // Match free officers to open town incidents (police/dispatch.js), once a second.
+  dispatchIncidents() {
+    const { nav } = this.town;
+    const open = this.incidents();
+    const live = new Set(open.map((incident) => incident.id));
+    for (const cop of this.officers) {
+      if ((cop.state === 'respond' || cop.state === 'attend') && !live.has(cop.task?.id)) cop.setState('patrol');
+    }
+    for (const id of this.assigned.keys()) if (!live.has(id)) this.assigned.delete(id);
+    const waiting = open.filter((incident) => !this.assigned.has(incident.id))
+      .map((incident) => ({ ...incident, node: nav.nearest(incident.x, incident.z) }));
+    if (!waiting.length) return;
+    const officers = this.officers.map((cop, i) => ({ id: i, zone: cop.zone, node: nav.nearest(cop.position.x, cop.position.z),
+      idle: cop.state === 'patrol' && cop.standing && !cop.pinned }));
+    for (const [i, incidentId] of dispatch(this.strategy, officers, waiting, nav, this.walking)) {
+      const cop = this.officers[i];
+      const incident = waiting.find((x) => x.id === incidentId);
+      cop.task = { ...incident, sentAt: performance.now() };
+      this.assigned.set(incidentId, [...(this.assigned.get(incidentId) ?? []), cop]);
+      this.stats.dispatched++;
+      cop.setState('respond');
+      cop.doing = incident.kind === 'welfare check' ? 'answering a welfare check' : 'heading to a gathering';
+      this.sendTo(cop, incident);
+    }
+  }
+
+  sendTo(cop, incident) {
+    const { nav } = this.town;
+    cop.setRoute(nav.path(nav.nearest(cop.position.x, cop.position.z), nav.nearest(incident.x, incident.z)), cop.lane);
+    cop.route.push(new THREE.Vector3(incident.x, 0, incident.z));
+  }
+
+  arrived(cop) {
+    const seconds = (performance.now() - cop.task.sentAt) / 1000;
+    this.stats.arrived++;
+    this.stats.responseSeconds += seconds;
+    const entry = cop.task.entry;
+    if (entry && !entry.police) entry.police = `${cop.name} arrived (${this.strategy} dispatch, ${Math.round(seconds)} s walk)`;
   }
 
   updateArrest(dt) {

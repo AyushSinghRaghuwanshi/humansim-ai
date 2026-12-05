@@ -80,6 +80,18 @@ body.captured { cursor: none; }
 #resident-inspector p { margin: 5px 0 8px; color: #f1cde5; font-size: 12px; }
 #resident-inspector .resident-scroll { flex: 1; overflow: auto; min-height: 0; scrollbar-color: #78537b transparent; }
 #resident-inspector pre { margin: 0; white-space: pre-wrap; font: 13px/1.44 Consolas, monospace; }
+#resident-inspector { width: min(460px, calc(100% - 32px)); }
+.inspector-tabs { display: flex; gap: 4px; margin: 0 0 8px; }
+.inspector-tabs button {
+  flex: 1; padding: 4px 0; border: 1px solid #594166; border-radius: 4px; background: #221b38;
+  color: #c9b3d6; font: 600 11px/1.2 system-ui, sans-serif; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.inspector-tabs button.active { background: var(--aqua); border-color: var(--aqua); color: #1a112d; }
+.relationship-graph { display: block; margin: 0 auto 8px; background: #221b38; border: 1px solid #594166; border-radius: 6px; }
+.relationship-graph[hidden] { display: none; }
+#pause-menu .scenarios p { margin: 6px 0 4px; font-size: 12px; }
+#pause-menu .scenario-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+#pause-menu .scenario-buttons button { padding: 5px 9px; font-size: 12px; }
 .resident-policy-summary { margin: 0 0 12px; padding: 10px 11px; background: #221b38; border: 1px solid #594166; border-radius: 6px; }
 .resident-policy-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .resident-policy-heading h3 { margin: 0; font-size: 15px; color: #f9f0ff; }
@@ -266,3 +278,7 @@ body.demo #start { display: none; }
 }
 #objective .time { color: var(--sun); font-size: 28px; }
 #objective.hurry .time { color: #ff5a5a; animation: pulse 0.6s ease-in-out infinite; }
+.bench-result {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; margin: 0; padding: 10px 14px;
+  background: #1a112df0; border: 1px solid var(--aqua); color: #f1e8ff; font: 13px/1.45 Consolas, monospace; white-space: pre;
+}

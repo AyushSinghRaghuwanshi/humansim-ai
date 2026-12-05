@@ -1,0 +1,1346 @@
+{
+ "seeds": 20,
+ "seconds": 1200,
+ "officers": 8,
+ "runtime_seconds": 9.598274100000001,
+ "summary": {
+  "incident every 45 s": {
+   "broadcast": {
+    "response_seconds": 139.3068370840507,
+    "completed_within_deadline": 0.7974113567806561,
+    "redundant_per_incident": 0.6960976119110157,
+    "coverage": 0.13860798611111122,
+    "utilisation": 0.66840625
+   },
+   "nearest": {
+    "response_seconds": 89.76183075233732,
+    "completed_within_deadline": 0.9621304142650082,
+    "redundant_per_incident": 0,
+    "coverage": 0.27578229166666673,
+    "utilisation": 0.3395520833333333
+   },
+   "coordinated": {
+    "response_seconds": 85.1001358545669,
+    "completed_within_deadline": 0.9660168128126971,
+    "redundant_per_incident": 0,
+    "coverage": 0.29815868055555556,
+    "utilisation": 0.32514583333333336
+   }
+  },
+  "incident every 20 s": {
+   "broadcast": {
+    "response_seconds": 277.44851427482024,
+    "completed_within_deadline": 0.30094368095048674,
+    "redundant_per_incident": 0.11931547625258274,
+    "coverage": 0.0263795138888889,
+    "utilisation": 0.9461510416666664
+   },
+   "nearest": {
+    "response_seconds": 223.12950378376837,
+    "completed_within_deadline": 0.4432098842256945,
+    "redundant_per_incident": 0,
+    "coverage": 0.06362708333333332,
+    "utilisation": 0.8592604166666667
+   },
+   "coordinated": {
+    "response_seconds": 146.91544000390476,
+    "completed_within_deadline": 0.7761787730614742,
+    "redundant_per_incident": 0,
+    "coverage": 0.0803680555555556,
+    "utilisation": 0.8278802083333334
+   }
+  }
+ },
+ "tests": {
+  "incident every 45 s": {
+   "coordinated - broadcast": {
+    "response_seconds": {
+     "mean_difference": -54.20670122948381,
+     "ci95": [
+      -64.84698018216196,
+      -44.002239403317
+     ],
+     "p_permutation": 0.00009999000099990002,
+     "seeds": 20
+    },
+    "completed_within_deadline": {
+     "mean_difference": 0.16860545603204108,
+     "ci95": [
+      0.12394427794427795,
+      0.2152494482405495
+     ],
+     "p_permutation": 0.00009999000099990002,
+     "seeds": 20
+    },
+    "redundant_per_incident": {
+     "mean_difference": -0.6960976119110157,
+     "ci95": [
+      -0.8129563250369702,
+      -0.5822292936948108
+     ],
+     "p_permutation": 0.00009999000099990002,
+     "seeds": 20
+    },
+    "coverage": {
+     "mean_difference": 0.15955069444444442,
+     "ci95": [
+      0.14747395833333346,
+      0.17218923611111103
+     ],
+     "p_permutation": 0.00009999000099990002,
+     "seeds": 20
+    },
+    "utilisation": {
+     "mean_difference": -0.34326041666666657,
+     "ci95": [
+      -0.36920312499999997,
+      -0.31724479166666664
+     ],
+     "p_permutation": 0.00009999000099990002,
+     "seeds": 20
+    }
+   },
+   "coordinated - nearest": {
+    "response_seconds": {
+     "mean_difference": -4.66169489777044,
+     "ci95": [
+      -11.561217763625432,
+      2.376908877839914
+     ],
+     "p_permutation": 0.22177782221777823,
+     "seeds": 20
+    },
+    "completed_within_deadline": {
+     "mean_difference": 0.0038863985476888575,
+     "ci95": [
+      -0.01510599078341015,
+      0.025151515151515137
+     ],
+     "p_permutation": 0.7215278472152785,
+     "seeds": 20
+    },
+    "redundant_per_incident": {
+     "mean_difference": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "p_permutation": 1,
+     "seeds": 20
+    },
+    "coverage": {
+     "mean_difference": 0.022376388888888883,
+     "ci95": [
+      0.011857291666666828,
+      0.03194965277777737
+     ],
+     "p_permutation": 0.0012998700129987,
+     "seeds": 20
+    },
+    "utilisation": {
+     "mean_difference": -0.014406249999999992,
+     "ci95": [
+      -0.03191145833333332,
+      0.003354166666666672
+     ],
+     "p_permutation": 0.1374862513748625,
+     "seeds": 20
+    }
+   }
+  },
+  "incident every 20 s": {
+   "coordinated - broadcast": {
+    "response_seconds": {
+     "mean_difference": -130.53307427091553,
+     "ci95": [
+      -151.29011655114624,
+      -110.62787535331742
+     ],
+     "p_permutation": 0.00009999000099990002,
+     "seeds": 20
+    },
+    "completed_within_deadline": {
+     "mean_difference": 0.47523509211098725,
+     "ci95": [
+      0.4261683114953326,
+      0.5198224887675366
+     ],
+     "p_permutation": 0.00009999000099990002,
+     "seeds": 20
+    },
+    "redundant_per_incident": {
+     "mean_difference": -0.11931547625258274,
+     "ci95": [
+      -0.14719081733804737,
+      -0.09662581824367975
+     ],
+     "p_permutation": 0.00009999000099990002,
+     "seeds": 20
+    },
+    "coverage": {
+     "mean_difference": 0.05398854166666671,
+     "ci95": [
+      0.03867430555555563,
+      0.07087986111111108
+     ],
+     "p_permutation": 0.00009999000099990002,
+     "seeds": 20
+    },
+    "utilisation": {
+     "mean_difference": -0.1182708333333333,
+     "ci95": [
+      -0.15324999999999997,
+      -0.08642708333333332
+     ],
+     "p_permutation": 0.00009999000099990002,
+     "seeds": 20
+    }
+   },
+   "coordinated - nearest": {
+    "response_seconds": {
+     "mean_difference": -76.21406377986364,
+     "ci95": [
+      -99.05730184010237,
+      -54.52576597377581
+     ],
+     "p_permutation": 0.00009999000099990002,
+     "seeds": 20
+    },
+    "completed_within_deadline": {
+     "mean_difference": 0.3329688888357796,
+     "ci95": [
+      0.268000687376906,
+      0.39080443213481353
+     ],
+     "p_permutation": 0.00009999000099990002,
+     "seeds": 20
+    },
+    "redundant_per_incident": {
+     "mean_difference": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "p_permutation": 1,
+     "seeds": 20
+    },
+    "coverage": {
+     "mean_difference": 0.0167409722222223,
+     "ci95": [
+      0.004969097222222303,
+      0.031029861111111258
+     ],
+     "p_permutation": 0.008399160083991601,
+     "seeds": 20
+    },
+    "utilisation": {
+     "mean_difference": -0.03138020833333334,
+     "ci95": [
+      -0.06273437499999998,
+      -0.0049218750000000035
+     ],
+     "p_permutation": 0.0430956904309569,
+     "seeds": 20
+    }
+   }
+  }
+ },
+ "runs": {
+  "incident every 45 s": {
+   "broadcast": [
+    {
+     "strategy": "broadcast",
+     "incidents": 21,
+     "response_seconds": 132.95238095238096,
+     "completed_within_deadline": 0.8095238095238095,
+     "redundant_per_incident": 0.7142857142857143,
+     "coverage": 0.17729861111111112,
+     "utilisation": 0.6186458333333333
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 21,
+     "response_seconds": 157.04761904761904,
+     "completed_within_deadline": 0.7142857142857143,
+     "redundant_per_incident": 0.5238095238095238,
+     "coverage": 0.1522777777777781,
+     "utilisation": 0.6228125
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 22,
+     "response_seconds": 129.5909090909091,
+     "completed_within_deadline": 0.8636363636363636,
+     "redundant_per_incident": 0.9090909090909091,
+     "coverage": 0.10546527777777773,
+     "utilisation": 0.7182291666666667
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 14,
+     "response_seconds": 89.42857142857143,
+     "completed_within_deadline": 0.9285714285714286,
+     "redundant_per_incident": 0.9285714285714286,
+     "coverage": 0.22595138888888996,
+     "utilisation": 0.4334375
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 25,
+     "response_seconds": 107.66666666666667,
+     "completed_within_deadline": 0.92,
+     "redundant_per_incident": 0.44,
+     "coverage": 0.18058333333333343,
+     "utilisation": 0.5801041666666666
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 29,
+     "response_seconds": 169.88888888888889,
+     "completed_within_deadline": 0.6206896551724138,
+     "redundant_per_incident": 0.41379310344827586,
+     "coverage": 0.118722222222222,
+     "utilisation": 0.7164583333333333
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 18,
+     "response_seconds": 151.11111111111111,
+     "completed_within_deadline": 0.8333333333333334,
+     "redundant_per_incident": 0.7222222222222222,
+     "coverage": 0.15909722222222278,
+     "utilisation": 0.5989583333333334
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 26,
+     "response_seconds": 115.58333333333333,
+     "completed_within_deadline": 0.8076923076923077,
+     "redundant_per_incident": 0.7692307692307693,
+     "coverage": 0.10699999999999993,
+     "utilisation": 0.76
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 18,
+     "response_seconds": 124.05555555555556,
+     "completed_within_deadline": 0.7777777777777778,
+     "redundant_per_incident": 1.1666666666666667,
+     "coverage": 0.14908333333333332,
+     "utilisation": 0.6192708333333333
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 26,
+     "response_seconds": 146.07692307692307,
+     "completed_within_deadline": 0.8076923076923077,
+     "redundant_per_incident": 0.34615384615384615,
+     "coverage": 0.13556944444444444,
+     "utilisation": 0.6889583333333333
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 20,
+     "response_seconds": 124.35,
+     "completed_within_deadline": 0.9,
+     "redundant_per_incident": 0.85,
+     "coverage": 0.1546944444444445,
+     "utilisation": 0.6317708333333333
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 16,
+     "response_seconds": 94.0625,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 1.125,
+     "coverage": 0.1857291666666662,
+     "utilisation": 0.57
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 22,
+     "response_seconds": 115.45454545454545,
+     "completed_within_deadline": 0.9545454545454546,
+     "redundant_per_incident": 1.0909090909090908,
+     "coverage": 0.12163888888888877,
+     "utilisation": 0.6985416666666666
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 25,
+     "response_seconds": 183.12,
+     "completed_within_deadline": 0.64,
+     "redundant_per_incident": 0.56,
+     "coverage": 0.1086527777777777,
+     "utilisation": 0.7469791666666666
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 22,
+     "response_seconds": 121.31818181818181,
+     "completed_within_deadline": 0.9090909090909091,
+     "redundant_per_incident": 0.6818181818181818,
+     "coverage": 0.18647222222222243,
+     "utilisation": 0.5819791666666667
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 20,
+     "response_seconds": 154.4,
+     "completed_within_deadline": 0.8,
+     "redundant_per_incident": 0.85,
+     "coverage": 0.16104166666666708,
+     "utilisation": 0.5919791666666666
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 31,
+     "response_seconds": 179.13793103448276,
+     "completed_within_deadline": 0.6129032258064516,
+     "redundant_per_incident": 0.45161290322580644,
+     "coverage": 0.06374999999999996,
+     "utilisation": 0.8590625
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 20,
+     "response_seconds": 94.78947368421052,
+     "completed_within_deadline": 0.9,
+     "redundant_per_incident": 0.7,
+     "coverage": 0.1817430555555556,
+     "utilisation": 0.52375
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 33,
+     "response_seconds": 210.93548387096774,
+     "completed_within_deadline": 0.5151515151515151,
+     "redundant_per_incident": 0.21212121212121213,
+     "coverage": 0.03624305555555549,
+     "utilisation": 0.9253125
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 30,
+     "response_seconds": 185.16666666666666,
+     "completed_within_deadline": 0.6333333333333333,
+     "redundant_per_incident": 0.4666666666666667,
+     "coverage": 0.061145833333333524,
+     "utilisation": 0.881875
+    }
+   ],
+   "nearest": [
+    {
+     "strategy": "nearest",
+     "incidents": 21,
+     "response_seconds": 100.14285714285714,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.28172916666666803,
+     "utilisation": 0.3234375
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 21,
+     "response_seconds": 73.42857142857143,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.322409722222222,
+     "utilisation": 0.2796875
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 22,
+     "response_seconds": 84,
+     "completed_within_deadline": 0.9545454545454546,
+     "redundant_per_incident": 0,
+     "coverage": 0.2780625000000014,
+     "utilisation": 0.3353125
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 14,
+     "response_seconds": 74.64285714285714,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.3417291666666673,
+     "utilisation": 0.1775
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 25,
+     "response_seconds": 89.96,
+     "completed_within_deadline": 0.96,
+     "redundant_per_incident": 0,
+     "coverage": 0.2805416666666661,
+     "utilisation": 0.3623958333333333
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 29,
+     "response_seconds": 101.5925925925926,
+     "completed_within_deadline": 0.9310344827586207,
+     "redundant_per_incident": 0,
+     "coverage": 0.22597222222222346,
+     "utilisation": 0.47802083333333334
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 18,
+     "response_seconds": 65.5,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.29002777777777783,
+     "utilisation": 0.2484375
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 26,
+     "response_seconds": 80.03846153846153,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.2802916666666666,
+     "utilisation": 0.34020833333333333
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 18,
+     "response_seconds": 78.11111111111111,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.31648611111111047,
+     "utilisation": 0.23135416666666667
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 26,
+     "response_seconds": 96.03846153846153,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.24958333333333285,
+     "utilisation": 0.39760416666666665
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 20,
+     "response_seconds": 78.75,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.2938472222222211,
+     "utilisation": 0.2946875
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 16,
+     "response_seconds": 106.3125,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.2965208333333347,
+     "utilisation": 0.31104166666666666
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 22,
+     "response_seconds": 71.31818181818181,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.3130486111111108,
+     "utilisation": 0.24677083333333333
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 25,
+     "response_seconds": 112.92,
+     "completed_within_deadline": 0.92,
+     "redundant_per_incident": 0,
+     "coverage": 0.21398611111111127,
+     "utilisation": 0.38875
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 22,
+     "response_seconds": 62.04545454545455,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.34959027777777807,
+     "utilisation": 0.229375
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 20,
+     "response_seconds": 130.10526315789474,
+     "completed_within_deadline": 0.8,
+     "redundant_per_incident": 0,
+     "coverage": 0.25434027777777724,
+     "utilisation": 0.370625
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 31,
+     "response_seconds": 93.46666666666667,
+     "completed_within_deadline": 0.8709677419354839,
+     "redundant_per_incident": 0,
+     "coverage": 0.22020833333333362,
+     "utilisation": 0.49125
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 20,
+     "response_seconds": 80.1,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.27984722222222125,
+     "utilisation": 0.2838541666666667
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 33,
+     "response_seconds": 107.03030303030303,
+     "completed_within_deadline": 0.9393939393939394,
+     "redundant_per_incident": 0,
+     "coverage": 0.20676388888888872,
+     "utilisation": 0.5267708333333333
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 30,
+     "response_seconds": 109.73333333333333,
+     "completed_within_deadline": 0.8666666666666667,
+     "redundant_per_incident": 0,
+     "coverage": 0.22065972222222172,
+     "utilisation": 0.4739583333333333
+    }
+   ],
+   "coordinated": [
+    {
+     "strategy": "coordinated",
+     "incidents": 21,
+     "response_seconds": 89.47619047619048,
+     "completed_within_deadline": 0.9523809523809523,
+     "redundant_per_incident": 0,
+     "coverage": 0.3070069444444446,
+     "utilisation": 0.28875
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 21,
+     "response_seconds": 77.38095238095238,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.3159791666666674,
+     "utilisation": 0.28041666666666665
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 22,
+     "response_seconds": 74.22727272727273,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.2982708333333328,
+     "utilisation": 0.32375
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 14,
+     "response_seconds": 75.14285714285714,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.37119444444444344,
+     "utilisation": 0.17145833333333332
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 25,
+     "response_seconds": 73.16666666666667,
+     "completed_within_deadline": 0.96,
+     "redundant_per_incident": 0,
+     "coverage": 0.28990972222222244,
+     "utilisation": 0.3409375
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 29,
+     "response_seconds": 92.65517241379311,
+     "completed_within_deadline": 0.9310344827586207,
+     "redundant_per_incident": 0,
+     "coverage": 0.27669444444444374,
+     "utilisation": 0.38864583333333336
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 18,
+     "response_seconds": 72.16666666666667,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.33107638888888835,
+     "utilisation": 0.2526041666666667
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 26,
+     "response_seconds": 76.88461538461539,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.3050694444444447,
+     "utilisation": 0.33239583333333333
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 18,
+     "response_seconds": 82.77777777777777,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.3485208333333325,
+     "utilisation": 0.23395833333333332
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 26,
+     "response_seconds": 82.5,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.29118750000000054,
+     "utilisation": 0.3646875
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 20,
+     "response_seconds": 68.95,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.35137500000000005,
+     "utilisation": 0.2678125
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 16,
+     "response_seconds": 64.5,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.3374999999999994,
+     "utilisation": 0.24989583333333334
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 22,
+     "response_seconds": 75.13636363636364,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.3216458333333332,
+     "utilisation": 0.25083333333333335
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 25,
+     "response_seconds": 114.52,
+     "completed_within_deadline": 0.88,
+     "redundant_per_incident": 0,
+     "coverage": 0.23780555555555674,
+     "utilisation": 0.41291666666666665
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 22,
+     "response_seconds": 68.27272727272727,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.3204791666666666,
+     "utilisation": 0.243125
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 20,
+     "response_seconds": 94.3,
+     "completed_within_deadline": 0.95,
+     "redundant_per_incident": 0,
+     "coverage": 0.3015902777777787,
+     "utilisation": 0.2790625
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 31,
+     "response_seconds": 127.46666666666667,
+     "completed_within_deadline": 0.7741935483870968,
+     "redundant_per_incident": 0,
+     "coverage": 0.19074999999999992,
+     "utilisation": 0.5840625
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 20,
+     "response_seconds": 81.8,
+     "completed_within_deadline": 1,
+     "redundant_per_incident": 0,
+     "coverage": 0.3114930555555562,
+     "utilisation": 0.26875
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 33,
+     "response_seconds": 93.21212121212122,
+     "completed_within_deadline": 0.9393939393939394,
+     "redundant_per_incident": 0,
+     "coverage": 0.22054861111111138,
+     "utilisation": 0.4716666666666667
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 30,
+     "response_seconds": 117.46666666666667,
+     "completed_within_deadline": 0.9333333333333333,
+     "redundant_per_incident": 0,
+     "coverage": 0.23507638888888935,
+     "utilisation": 0.4971875
+    }
+   ]
+  },
+  "incident every 20 s": {
+   "broadcast": [
+    {
+     "strategy": "broadcast",
+     "incidents": 44,
+     "response_seconds": 210.34146341463415,
+     "completed_within_deadline": 0.5454545454545454,
+     "redundant_per_incident": 0.13636363636363635,
+     "coverage": 0.017618055555555553,
+     "utilisation": 0.9679166666666666
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 51,
+     "response_seconds": 199.85106382978722,
+     "completed_within_deadline": 0.45098039215686275,
+     "redundant_per_incident": 0.0784313725490196,
+     "coverage": 0.016333333333333342,
+     "utilisation": 0.9738541666666667
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 53,
+     "response_seconds": 273.64102564102564,
+     "completed_within_deadline": 0.22641509433962265,
+     "redundant_per_incident": 0.09433962264150944,
+     "coverage": 0.025687499999999995,
+     "utilisation": 0.9513541666666666
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 39,
+     "response_seconds": 172.9189189189189,
+     "completed_within_deadline": 0.6923076923076923,
+     "redundant_per_incident": 0.3076923076923077,
+     "coverage": 0.05839583333333336,
+     "utilisation": 0.8834375
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 49,
+     "response_seconds": 284.0769230769231,
+     "completed_within_deadline": 0.2857142857142857,
+     "redundant_per_incident": 0.08163265306122448,
+     "coverage": 0.023458333333333338,
+     "utilisation": 0.9601041666666666
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 57,
+     "response_seconds": 332.43243243243245,
+     "completed_within_deadline": 0.17543859649122806,
+     "redundant_per_incident": 0.07017543859649122,
+     "coverage": 0.03065277777777774,
+     "utilisation": 0.9344791666666666
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 47,
+     "response_seconds": 253.97222222222223,
+     "completed_within_deadline": 0.3191489361702128,
+     "redundant_per_incident": 0.10638297872340426,
+     "coverage": 0.03175000000000003,
+     "utilisation": 0.9126041666666667
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 57,
+     "response_seconds": 307.5,
+     "completed_within_deadline": 0.24561403508771928,
+     "redundant_per_incident": 0.10526315789473684,
+     "coverage": 0.01452777777777777,
+     "utilisation": 0.9735416666666666
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 51,
+     "response_seconds": 208.51282051282053,
+     "completed_within_deadline": 0.4117647058823529,
+     "redundant_per_incident": 0.17647058823529413,
+     "coverage": 0.03911805555555566,
+     "utilisation": 0.915625
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 51,
+     "response_seconds": 334.4102564102564,
+     "completed_within_deadline": 0.1568627450980392,
+     "redundant_per_incident": 0.0392156862745098,
+     "coverage": 0.022798611111111092,
+     "utilisation": 0.955625
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 55,
+     "response_seconds": 285.94871794871796,
+     "completed_within_deadline": 0.21818181818181817,
+     "redundant_per_incident": 0.07272727272727272,
+     "coverage": 0.012888888888888894,
+     "utilisation": 0.9748958333333333
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 51,
+     "response_seconds": 264.725,
+     "completed_within_deadline": 0.2549019607843137,
+     "redundant_per_incident": 0.1568627450980392,
+     "coverage": 0.04561805555555548,
+     "utilisation": 0.8976041666666666
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 48,
+     "response_seconds": 204.8,
+     "completed_within_deadline": 0.4166666666666667,
+     "redundant_per_incident": 0.125,
+     "coverage": 0.025923611111111116,
+     "utilisation": 0.9498958333333334
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 39,
+     "response_seconds": 227.46153846153845,
+     "completed_within_deadline": 0.5128205128205128,
+     "redundant_per_incident": 0.1794871794871795,
+     "coverage": 0.024729166666666774,
+     "utilisation": 0.9502083333333333
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 42,
+     "response_seconds": 285.2631578947368,
+     "completed_within_deadline": 0.19047619047619047,
+     "redundant_per_incident": 0.14285714285714285,
+     "coverage": 0.011770833333333335,
+     "utilisation": 0.98125
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 46,
+     "response_seconds": 292.7647058823529,
+     "completed_within_deadline": 0.2391304347826087,
+     "redundant_per_incident": 0.13043478260869565,
+     "coverage": 0.051159722222222315,
+     "utilisation": 0.8814583333333333
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 58,
+     "response_seconds": 353.6923076923077,
+     "completed_within_deadline": 0.13793103448275862,
+     "redundant_per_incident": 0.08620689655172414,
+     "coverage": 0.020756944444444415,
+     "utilisation": 0.9675
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 48,
+     "response_seconds": 301.6363636363636,
+     "completed_within_deadline": 0.2708333333333333,
+     "redundant_per_incident": 0.14583333333333334,
+     "coverage": 0.03535416666666666,
+     "utilisation": 0.9195833333333333
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 61,
+     "response_seconds": 404.0769230769231,
+     "completed_within_deadline": 0.14754098360655737,
+     "redundant_per_incident": 0.08196721311475409,
+     "coverage": 0.008520833333333337,
+     "utilisation": 0.9890625
+    },
+    {
+     "strategy": "broadcast",
+     "incidents": 58,
+     "response_seconds": 350.94444444444446,
+     "completed_within_deadline": 0.1206896551724138,
+     "redundant_per_incident": 0.06896551724137931,
+     "coverage": 0.010527777777777787,
+     "utilisation": 0.9830208333333333
+    }
+   ],
+   "nearest": [
+    {
+     "strategy": "nearest",
+     "incidents": 44,
+     "response_seconds": 170.44736842105263,
+     "completed_within_deadline": 0.5681818181818182,
+     "redundant_per_incident": 0,
+     "coverage": 0.04472916666666663,
+     "utilisation": 0.9023958333333333
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 51,
+     "response_seconds": 184.7111111111111,
+     "completed_within_deadline": 0.5294117647058824,
+     "redundant_per_incident": 0,
+     "coverage": 0.055472222222222076,
+     "utilisation": 0.8894791666666667
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 53,
+     "response_seconds": 216.2391304347826,
+     "completed_within_deadline": 0.4339622641509434,
+     "redundant_per_incident": 0,
+     "coverage": 0.06812500000000006,
+     "utilisation": 0.820625
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 39,
+     "response_seconds": 91.07894736842105,
+     "completed_within_deadline": 0.9230769230769231,
+     "redundant_per_incident": 0,
+     "coverage": 0.17973611111111068,
+     "utilisation": 0.581875
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 49,
+     "response_seconds": 232.3409090909091,
+     "completed_within_deadline": 0.4489795918367347,
+     "redundant_per_incident": 0,
+     "coverage": 0.04558333333333324,
+     "utilisation": 0.9067708333333333
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 57,
+     "response_seconds": 311.07894736842104,
+     "completed_within_deadline": 0.22807017543859648,
+     "redundant_per_incident": 0,
+     "coverage": 0.047222222222222165,
+     "utilisation": 0.8909375
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 47,
+     "response_seconds": 266.3529411764706,
+     "completed_within_deadline": 0.23404255319148937,
+     "redundant_per_incident": 0,
+     "coverage": 0.0680972222222223,
+     "utilisation": 0.8347916666666667
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 57,
+     "response_seconds": 276.85714285714283,
+     "completed_within_deadline": 0.2982456140350877,
+     "redundant_per_incident": 0,
+     "coverage": 0.04547222222222231,
+     "utilisation": 0.9077083333333333
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 51,
+     "response_seconds": 195.45,
+     "completed_within_deadline": 0.43137254901960786,
+     "redundant_per_incident": 0,
+     "coverage": 0.07843055555555561,
+     "utilisation": 0.8472916666666667
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 51,
+     "response_seconds": 229.55555555555554,
+     "completed_within_deadline": 0.39215686274509803,
+     "redundant_per_incident": 0,
+     "coverage": 0.03518055555555558,
+     "utilisation": 0.9259375
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 55,
+     "response_seconds": 165.75555555555556,
+     "completed_within_deadline": 0.509090909090909,
+     "redundant_per_incident": 0,
+     "coverage": 0.0667013888888889,
+     "utilisation": 0.8532291666666667
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 51,
+     "response_seconds": 194.84615384615384,
+     "completed_within_deadline": 0.43137254901960786,
+     "redundant_per_incident": 0,
+     "coverage": 0.08935416666666673,
+     "utilisation": 0.8038541666666666
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 48,
+     "response_seconds": 171.57142857142858,
+     "completed_within_deadline": 0.6041666666666666,
+     "redundant_per_incident": 0,
+     "coverage": 0.067826388888889,
+     "utilisation": 0.8567708333333334
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 39,
+     "response_seconds": 211.97368421052633,
+     "completed_within_deadline": 0.5384615384615384,
+     "redundant_per_incident": 0,
+     "coverage": 0.05120833333333339,
+     "utilisation": 0.8846875
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 42,
+     "response_seconds": 142.02380952380952,
+     "completed_within_deadline": 0.7380952380952381,
+     "redundant_per_incident": 0,
+     "coverage": 0.10356249999999999,
+     "utilisation": 0.7894791666666666
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 46,
+     "response_seconds": 239.4390243902439,
+     "completed_within_deadline": 0.3695652173913043,
+     "redundant_per_incident": 0,
+     "coverage": 0.06424305555555553,
+     "utilisation": 0.8410416666666667
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 58,
+     "response_seconds": 316.8205128205128,
+     "completed_within_deadline": 0.29310344827586204,
+     "redundant_per_incident": 0,
+     "coverage": 0.04663194444444434,
+     "utilisation": 0.9033333333333333
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 48,
+     "response_seconds": 194.39473684210526,
+     "completed_within_deadline": 0.4375,
+     "redundant_per_incident": 0,
+     "coverage": 0.07726388888888898,
+     "utilisation": 0.8144791666666666
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 61,
+     "response_seconds": 340.55555555555554,
+     "completed_within_deadline": 0.19672131147540983,
+     "redundant_per_incident": 0,
+     "coverage": 0.017527777777777784,
+     "utilisation": 0.9715625
+    },
+    {
+     "strategy": "nearest",
+     "incidents": 58,
+     "response_seconds": 311.0975609756098,
+     "completed_within_deadline": 0.25862068965517243,
+     "redundant_per_incident": 0,
+     "coverage": 0.020173611111111125,
+     "utilisation": 0.9589583333333334
+    }
+   ],
+   "coordinated": [
+    {
+     "strategy": "coordinated",
+     "incidents": 44,
+     "response_seconds": 110.72727272727273,
+     "completed_within_deadline": 0.9090909090909091,
+     "redundant_per_incident": 0,
+     "coverage": 0.15140277777777822,
+     "utilisation": 0.69375
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 51,
+     "response_seconds": 117.01960784313725,
+     "completed_within_deadline": 0.8431372549019608,
+     "redundant_per_incident": 0,
+     "coverage": 0.09279861111111089,
+     "utilisation": 0.8042708333333334
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 53,
+     "response_seconds": 149.26415094339623,
+     "completed_within_deadline": 0.8301886792452831,
+     "redundant_per_incident": 0,
+     "coverage": 0.08058333333333334,
+     "utilisation": 0.816875
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 39,
+     "response_seconds": 109.3076923076923,
+     "completed_within_deadline": 0.8717948717948718,
+     "redundant_per_incident": 0,
+     "coverage": 0.17546527777777748,
+     "utilisation": 0.6302083333333334
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 49,
+     "response_seconds": 153.79591836734693,
+     "completed_within_deadline": 0.7346938775510204,
+     "redundant_per_incident": 0,
+     "coverage": 0.044854166666666855,
+     "utilisation": 0.8985416666666667
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 57,
+     "response_seconds": 169.859649122807,
+     "completed_within_deadline": 0.7368421052631579,
+     "redundant_per_incident": 0,
+     "coverage": 0.06540972222222222,
+     "utilisation": 0.8603125
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 47,
+     "response_seconds": 161.95744680851064,
+     "completed_within_deadline": 0.8297872340425532,
+     "redundant_per_incident": 0,
+     "coverage": 0.06951388888888896,
+     "utilisation": 0.84125
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 57,
+     "response_seconds": 161.23636363636365,
+     "completed_within_deadline": 0.7192982456140351,
+     "redundant_per_incident": 0,
+     "coverage": 0.04306250000000008,
+     "utilisation": 0.906875
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 51,
+     "response_seconds": 134.06,
+     "completed_within_deadline": 0.8235294117647058,
+     "redundant_per_incident": 0,
+     "coverage": 0.11450000000000031,
+     "utilisation": 0.7501041666666667
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 51,
+     "response_seconds": 155.14,
+     "completed_within_deadline": 0.7254901960784313,
+     "redundant_per_incident": 0,
+     "coverage": 0.060208333333333426,
+     "utilisation": 0.8775
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 55,
+     "response_seconds": 148.90740740740742,
+     "completed_within_deadline": 0.7636363636363637,
+     "redundant_per_incident": 0,
+     "coverage": 0.07675694444444464,
+     "utilisation": 0.8394791666666667
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 51,
+     "response_seconds": 138.1875,
+     "completed_within_deadline": 0.8235294117647058,
+     "redundant_per_incident": 0,
+     "coverage": 0.08973611111111113,
+     "utilisation": 0.8180208333333333
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 48,
+     "response_seconds": 154.2391304347826,
+     "completed_within_deadline": 0.7708333333333334,
+     "redundant_per_incident": 0,
+     "coverage": 0.046826388888889,
+     "utilisation": 0.9023958333333333
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 39,
+     "response_seconds": 119.61538461538461,
+     "completed_within_deadline": 0.8461538461538461,
+     "redundant_per_incident": 0,
+     "coverage": 0.14135416666666673,
+     "utilisation": 0.6955208333333334
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 42,
+     "response_seconds": 136.609756097561,
+     "completed_within_deadline": 0.8095238095238095,
+     "redundant_per_incident": 0,
+     "coverage": 0.11108333333333358,
+     "utilisation": 0.7677083333333333
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 46,
+     "response_seconds": 171.67391304347825,
+     "completed_within_deadline": 0.717391304347826,
+     "redundant_per_incident": 0,
+     "coverage": 0.07627083333333334,
+     "utilisation": 0.791875
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 58,
+     "response_seconds": 157.36206896551724,
+     "completed_within_deadline": 0.6896551724137931,
+     "redundant_per_incident": 0,
+     "coverage": 0.04907638888888884,
+     "utilisation": 0.9019791666666667
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 48,
+     "response_seconds": 151.6086956521739,
+     "completed_within_deadline": 0.75,
+     "redundant_per_incident": 0,
+     "coverage": 0.07843750000000003,
+     "utilisation": 0.82375
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 61,
+     "response_seconds": 168.05263157894737,
+     "completed_within_deadline": 0.639344262295082,
+     "redundant_per_incident": 0,
+     "coverage": 0.019916666666666673,
+     "utilisation": 0.9708333333333333
+    },
+    {
+     "strategy": "coordinated",
+     "incidents": 58,
+     "response_seconds": 169.68421052631578,
+     "completed_within_deadline": 0.6896551724137931,
+     "redundant_per_incident": 0,
+     "coverage": 0.020104166666666656,
+     "utilisation": 0.9663541666666666
+    }
+   ]
+  }
+ }
+}

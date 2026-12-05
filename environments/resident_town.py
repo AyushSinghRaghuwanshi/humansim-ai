@@ -10,6 +10,7 @@ from gymnasium import spaces
 from pettingzoo import ParallelEnv
 
 from simulation.assistance import INCIDENT_STEP, AssistanceScenario
+from simulation.events import TownEvents, Variation, apply_variation
 from simulation.city.navgraph import NavGraph
 from simulation.city.schema import CityLayout
 from simulation.residents import Action, Observation, ResidentSimulation, schema
@@ -24,7 +25,10 @@ class ResidentTown(ParallelEnv):
 
     def __init__(self, count: int = 16, horizon: int = 360, layout: Path | None = None, scenario: str = "town",
                  assistance_credit: float = 0, team_weight: float = 0, closures: bool | None = None,
-                 personal_rewards: bool = False, plans: str | None = None):
+                 personal_rewards: bool = False, plans: str | None = None, events: tuple[str, ...] = (),
+                 variation: Variation | None = None):
+        """events: town events to run (simulation/events.py). variation: per-episode randomisation;
+        when given, its plans and closures settings replace the plans and closures arguments."""
         if count < 2 or horizon < 1:
             raise ValueError("The town needs at least two residents and one decision")
         self.possible_agents = [f"resident_{index}" for index in range(count)]
@@ -55,6 +59,9 @@ class ResidentTown(ParallelEnv):
         self._observation_space = spaces.Box(0.0, 1.0, (len(self.schema["features"]),), np.float32)
         self._action_space = spaces.Discrete(len(self.schema["actions"]))
         self.rules: dict[str, int] = {}
+        self.events = tuple(events)
+        self.variation = variation
+        self.town_events: TownEvents | None = None
 
     def observation_space(self, agent: str) -> spaces.Space:
         return self._observation_space
@@ -75,8 +82,14 @@ class ResidentTown(ParallelEnv):
         self.agents = self.possible_agents.copy()
         self.elapsed = 0
         hour = float((options or {}).get("hour", self.rng.choice([6.0, 12.0, 17.5, 22.0])))
-        self.world = ResidentSimulation(self.layout, self.nav, len(self.agents), seed, hour * 60, closures=self.closures,
-                                        personal_rewards=self.personal_rewards, plans=self.plans)
+        v = self.variation
+        self.world = ResidentSimulation(self.layout, self.nav, len(self.agents), seed, hour * 60,
+                                        closures=v.closures if v else self.closures, personal_rewards=self.personal_rewards,
+                                        plans=("procedural" if v.plans else None) if v else self.plans)
+        if v:
+            apply_variation(self.world, v, self.rng)
+        kinds = v.events if v else self.events
+        self.town_events = TownEvents(self.world, kinds) if kinds else None
         if self.scenario == "assistance":
             incident = options["incident"] if options and "incident" in options else self.rng.random() < 0.75
             onset = int(self.rng.integers(0, INCIDENT_STEP + 1)) if self.assistance_credit else INCIDENT_STEP
@@ -99,6 +112,11 @@ class ResidentTown(ParallelEnv):
         previous_aid = [r.assists for r in self.world.residents] if self.assistance_credit else ()
         self.rows = self.world.step([Action(actions[agent]) for agent in self.agents], self.rows)
         self.elapsed += 1
+        if self.town_events is not None:
+            logged = len(self.town_events.log)
+            self.town_events.step()
+            if len(self.town_events.log) != logged:
+                self.rows = self.world.observe()
         if self.assistance is not None and self.elapsed == self.assistance.onset:
             self.assistance.apply(self.elapsed)
             self.rows = self.world.observe()
@@ -123,3 +141,6 @@ class ResidentTown(ParallelEnv):
         if self.world is None:
             raise RuntimeError("Reset the town before reading resident metrics")
         return self.world.metrics()
+
+    def event_metrics(self) -> dict[str, float]:
+        return self.town_events.metrics() if self.town_events is not None else {}
