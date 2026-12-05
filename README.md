@@ -1,0 +1,87 @@
+# HumanSim AI
+
+**An Autonomous Multi-Agent Human Behaviour and Urban Intelligence Simulator**
+
+A playable third-person 3D neighbourhood whose residents are driven by a parameter-shared
+reinforcement-learning policy conditioned on personality, needs, emotions, memory and social
+relationships, with a rule-based baseline, ablations and explainability tooling to test
+whether that is actually better.
+
+> **Status: Phase 2 vertical slice.** The city, the player and the day-night cycle are
+> playable. NPCs are currently **scripted placeholders** (they walk the navigation graph to
+> random destinations). Nothing here is trained yet. See [`docs/PROGRESS.md`](docs/PROGRESS.md).
+
+## Quick start (Windows, PowerShell)
+
+Requirements: Python 3.12, Node.js 20+ (tested on 24), Git.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup_windows.ps1
+```
+
+This creates a venv at `C:\venvs\humansim`, installs CPU PyTorch and the project, generates the
+city, installs the frontend and runs the tests. Then:
+
+```powershell
+cd frontend; npm run dev
+```
+
+Open <http://localhost:5173>.
+
+### Controls
+
+| Key | Action |
+|---|---|
+| W A S D / arrows | move · **Shift** run |
+| Mouse | look (click to capture; drag works too) · wheel zoom |
+| E | talk to a nearby person |
+| T | time speed ×1 / ×10 / ×60 · **N** skip 3 hours |
+| 1 2 3 | quality low / medium / high |
+| [ ] | fewer / more NPCs |
+| H | toggle help |
+
+Benchmark overrides: `http://localhost:5173/?quality=high&npcs=30`.
+
+## Useful commands
+
+```powershell
+python -m pytest                       # tests
+python -m scripts.export_city --seed 7 # regenerate the shared city layout
+python -m scripts.check_stack          # verify the ML stack + quick throughput probe
+```
+
+## Architecture in one paragraph
+
+A Python process owns the world: city layout, navigation, NPC state, perception and the
+decision policy. The Three.js client renders it and sends player intents over WebSockets
+(from Phase 3). The same simulation code is wrapped as a headless Gymnasium/PettingZoo
+environment for PPO training, so learnt behaviour is exactly what runs in the game. The RL
+policy picks *high-level* actions (seek food, socialise, help, avoid…), and deterministic
+navigation and animation execute them. Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Documentation
+
+* [Architecture & feasibility](docs/ARCHITECTURE.md)
+* [Research plan & hypotheses](docs/RESEARCH_PLAN.md)
+* [Decision log](docs/DECISIONS.md)
+* [Progress](docs/PROGRESS.md)
+* [Asset licences](ASSET_LICENSES.md)
+
+## Troubleshooting
+
+* **`pip` fails with `ModuleNotFoundError: pip._internal...` or "path too long".** Windows
+  limits paths to 260 characters. Keep the venv at a short path (the setup script uses
+  `C:\venvs\humansim`), or enable long paths as administrator:
+  `New-ItemProperty -Path HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force`
+  and restart.
+* **Low FPS on a laptop with a discrete GPU.** Browsers often run on the integrated GPU.
+  In Windows Settings › System › Display › Graphics, set your browser to *High performance*,
+  then restart the browser. The HUD shows FPS and draw calls; press `1` for the low preset.
+* **Blank page / "Failed to start: city_layout.json".** Run `python -m scripts.export_city`
+  from the repo root, or check that `frontend/public/city/city_layout.json` exists.
+* **Mouse look doesn't capture.** Some embedded browsers block pointer lock; click-and-drag
+  to look instead.
+
+## Licence
+
+Code: MIT (see `LICENSE`). Third-party assets: see `ASSET_LICENSES.md`.

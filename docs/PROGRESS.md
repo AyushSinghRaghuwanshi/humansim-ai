@@ -1,0 +1,67 @@
+# Progress
+
+Read this first when resuming in a new conversation, then `DECISIONS.md`.
+
+## Current status — 2026-12-05
+
+**Phase 1 (architecture & feasibility): done.**
+**Phase 2 (playable 3D vertical slice): playable; asset upgrade pending.**
+
+### Done
+
+* Hardware measured; feasibility assessed (`docs/ARCHITECTURE.md`).
+* Stack installed and verified on this laptop (`python -m scripts.check_stack`).
+* Repository structure, pinned `pyproject.toml`, full `requirements-lock.txt`, `.gitignore`,
+  GitHub Actions CI (pytest on Windows + Ubuntu, layout drift check, frontend build),
+  Windows setup script.
+* Research plan with pre-registered hypotheses H1–H5 (`docs/RESEARCH_PLAN.md`).
+* `simulation/city`: seeded city generator (240 m × 240 m, 18 buildings, park, 300+ props),
+  pedestrian nav graph (368 nodes / 419 edges, A*), Pydantic schema, JSON export.
+* 3D client (Three.js 0.187, Vite 8): textured art-deco buildings with shopfronts, awnings,
+  lit signs; roads with markings and zebra crossings; raised sidewalks with curbs; lawns, park
+  with plaza and benches; instanced palms, trees, bushes, streetlights; beach and ocean;
+  physically based sky, moving sun with shadows, day-night cycle with lit windows, light pools
+  and stars; procedural animated humanoid player (idle/walk/run/talk blending); smooth
+  third-person camera with wall avoidance (pointer lock or drag-look fallback); collision
+  (spatial grid, AABB + circles, curb steps); 3 placeholder NPCs walking the nav graph (A*),
+  pausing at destinations, giving way, talking when you press E; HUD with clock, FPS, draw
+  calls; quality presets low/medium/high; adjustable NPC count.
+
+### Measured results (real, 2026-12-05)
+
+| Check | Result |
+|---|---|
+| `pytest` | 44 passed (layout invariants across 5 seeds, nav connectivity, reachability, JSON round-trip) |
+| `npm run build` | succeeds (609 kB JS, 157 kB gzip; mostly three.js) |
+| PettingZoo `parallel_api_test` | passed (Gymnasium 1.4.0, PettingZoo 1.28.0) |
+| SB3 PPO probe (CartPole, 2×64, CPU) | ≈1,240 env-steps/s incl. updates — an upper bound, not a city-sim number |
+| Batched policy inference, 30 agents | 0.29 ms per batch |
+| Client FPS, 751×622 pane, **Intel UHD iGPU** (browser did not use the RTX 2050) | low/3 NPCs 144 · medium/3 144 · high/3 141 · medium/30 144 · high/30 143 FPS (144 Hz vsync cap). Draw calls 50 / 223 / 219 / 386 / 388. Startup frame ≈30 FPS during shader compilation. |
+
+Limitations of the FPS numbers: small viewport, vsync-capped (so true headroom unknown), one
+viewpoint, integrated GPU. **Still to measure:** full-screen 1080p, worst-case viewpoints, and
+with the browser assigned to the RTX 2050 (Windows Settings › Display › Graphics).
+
+### Known issues / next steps
+
+1. **Characters are procedural placeholders** (D-007). Next: download CC0 rigged humanoids +
+   animation clips (Quaternius / Kenney), verify licences, record in `ASSET_LICENSES.md`,
+   convert if needed, swap into `characters/` with `AnimationMixer`. Needs user OK for downloads.
+2. ~20 draw calls per character → characters must be skinned single meshes before 30+ NPCs.
+3. No ambient audio yet (needs licensed CC0 sounds).
+4. No building interiors yet; entrances are destination zones only.
+5. NPCs are scripted wanderers. **Phase 3** replaces them: Python NPC state (identity,
+   personality, needs, emotions, memory, relationships), perception, rule-based baseline
+   (Model A), FastAPI WebSocket server streaming snapshots to the client.
+
+## Phase checklist
+
+- [x] Phase 1 — Architecture & feasibility
+- [~] Phase 2 — Playable vertical slice (playable; real character models + audio outstanding)
+- [ ] Phase 3 — Autonomous simulation (Python) + rule-based baseline + WebSocket link
+- [ ] Phase 4 — Gymnasium/PettingZoo env, rewards, first PPO
+- [ ] Phase 5 — Shared-policy multi-agent, personality, memory
+- [ ] Phase 6 — Integration, dashboard, persistence
+- [ ] Phase 7 — Experiments, ablations, benchmarks
+- [ ] Phase 8 — Optional (local LLM dialogue, image perception)
+- [ ] Phase 9 — Portfolio release
