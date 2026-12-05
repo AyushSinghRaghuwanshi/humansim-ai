@@ -91,7 +91,7 @@ export function preloadOutfits(names) {
 const WALK_CLIP_SPEED = 1.3; // ground speed (m/s) the walk cycle was animated for
 
 // One-off moves layered over idle/walk. `hold` keeps the last pose (lying on the ground).
-const MOVES = { punch: 'Punch', flinch: 'RecieveHit', fall: 'Defeat', cheer: 'Victory' };
+const MOVES = { punch: 'Punch', flinch: 'RecieveHit', fall: 'Defeat', cheer: 'Victory', sit: 'SitDown', stand: 'StandUp' };
 const FADE = 0.12;
 
 export class Person {

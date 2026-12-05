@@ -15,6 +15,8 @@ const NAMES = ['Marisol Vega', 'Theo Okafor', 'Priya Raman', 'Dale Whitcombe', '
   'Celeste Moreau', 'Jamal Brooks', 'Ingrid Holm', 'Rafael Cruz', 'Nadia Petrova', 'Wes Callahan'];
 
 const RADIUS = 0.3;
+const INDOOR_KINDS = new Set(['home', 'work', 'shop', 'food', 'community']);
+const isNight = (hours) => hours >= 22 || hours < 6;
 const NPC_PUNCH_SPEED = 1.5;
 const NPC_PUNCH_COOLDOWN = 1.3;
 
@@ -46,7 +48,9 @@ class Wanderer {
     this.doing = 'standing around';
 
     this.health = NPC_MAX_HEALTH;
-    this.state = 'wander'; // wander · flee · watch · fight · down · rising · cheer
+    this.state = 'wander'; // wander · flee · watch · fight · down · rising · cheer · inside · bench · sit
+    this.partner = null; // who we're chatting with
+    this.bench = null;
     this.stateTime = 0;
     this.punchCooldown = 0;
     this.pendingHit = -1; // seconds until our swing connects
@@ -61,8 +65,13 @@ class Wanderer {
     return this.object3d.position;
   }
 
+  // On their feet and out in the street (not lying down, sitting, or indoors).
   get standing() {
-    return this.state !== 'down' && this.state !== 'rising';
+    return this.state !== 'down' && this.state !== 'rising' && this.state !== 'inside' && this.state !== 'sit';
+  }
+
+  get visible() {
+    return this.state !== 'inside';
   }
 
   setRoute(nodeIds, lane) {
@@ -81,7 +90,10 @@ class Wanderer {
   goSomewhere() {
     const { nav, layout } = this.town;
     const pos = this.position;
-    const place = layout.destinations[Math.floor(this.rand() * layout.destinations.length)];
+    // Late at night most people head home.
+    const homes = layout.destinations.filter((d) => d.kind === 'home');
+    const pool = isNight(this.town.hours()) && this.rand() < 0.75 ? homes : layout.destinations;
+    const place = pool[Math.floor(this.rand() * pool.length)];
     this.setRoute(nav.path(nav.nearest(pos.x, pos.z), place.node), this.lane);
     this.place = place;
     this.doing = `walking to ${place.name}`;
@@ -105,7 +117,17 @@ class Wanderer {
     this.doing = 'running away';
   }
 
+  pick(lines) {
+    return lines[Math.floor(this.rand() * lines.length)];
+  }
+
   setState(state, duration = 0) {
+    if (state !== 'wander') this.endChat();
+    if (this.state === 'sit' && state !== 'sit') {
+      this.body.reset();
+      if (this.bench?.taken === this) this.bench.taken = null;
+      this.bench = null;
+    }
     this.state = state;
     this.stateTime = duration;
     this.chatTime = 0;
@@ -114,6 +136,7 @@ class Wanderer {
 
   // The player punched us. Returns 'hit' or 'knockout'.
   takeHit(damage, attacker, stars) {
+    if (this.state === 'sit') this.setState('wander');
     if (!this.standing) return null;
     this.health = Math.max(0, this.health - damage);
     this.timesHitByPlayer++;
@@ -136,10 +159,12 @@ class Wanderer {
     this.body.play('flinch', { speed: 1.5 });
     const reaction = reactionTo({ victim: true, bravery: this.bravery, health: this.health, stars });
     if (reaction === 'fight') {
-      this.setState('fight', 15);
+      this.setState('fight', 12);
       this.doing = 'squaring up to you';
+      this.shout = this.pick(['Hey! What was that for?', "You want a fight? You've got one!", 'Big mistake, pal.']);
     } else {
       this.runFrom(attacker);
+      this.shout = this.pick(['Help! Somebody help!', 'Leave me alone!', "Ow! What's wrong with you?"]);
     }
     return 'hit';
   }
@@ -150,7 +175,6 @@ class Wanderer {
     const distance = this.position.distanceTo(where);
     const reaction = reactionTo({ bravery: this.bravery, distance, stars, victim: false });
     if (reaction === 'flee') this.runFrom(where);
-    else if (reaction === 'fight') { this.setState('fight', 12); this.doing = 'coming to help'; }
     else if (reaction === 'watch') { this.setState('watch', 6 + this.rand() * 4); this.doing = 'watching you warily'; }
   }
 
@@ -182,6 +206,36 @@ class Wanderer {
       case 'rising':
         if (this.stateTime <= 0) this.runFrom(player.position);
         break;
+      case 'inside':
+        if (this.stateTime <= 0) {
+          this.object3d.visible = true;
+          this.setState('wander');
+          this.pause = 0.5 + this.rand();
+          this.doing = `just left ${this.place.name}`;
+        }
+        break;
+      case 'bench':
+        if (this.route.length && this.stateTime > 0) {
+          wantedSpeed = this.followRoute(this.walkSpeed);
+        } else if (this.bench && this.position.distanceTo(new THREE.Vector3(this.bench.seatX, pos.y, this.bench.seatZ)) < 1.2) {
+          pos.x = this.bench.seatX;
+          pos.z = this.bench.seatZ;
+          this.heading = this.targetHeading = this.bench.rotation;
+          this.speed = 0;
+          this.body.play('sit', { hold: true });
+          this.setState('sit', 20 + this.rand() * 30);
+          this.doing = 'sitting on a bench in the park';
+        } else {
+          this.leaveBench();
+        }
+        break;
+      case 'sit':
+        if (this.stateTime <= 0) {
+          this.body.play('stand');
+          this.leaveBench();
+          this.pause = this.body.moveLength('stand');
+        }
+        break;
       case 'cheer':
         if (this.stateTime <= 0) this.setState('wander');
         break;
@@ -196,7 +250,7 @@ class Wanderer {
           this.setState('cheer', this.body.moveLength('cheer'));
           this.body.play('cheer');
           this.doing = 'pleased with themself';
-        } else if (this.stateTime <= 0 || toPlayer > 18) {
+        } else if (this.stateTime <= 0 || toPlayer > 12) {
           this.setState('wander');
         } else if (this.health < 30) {
           this.runFrom(player.position);
@@ -218,7 +272,11 @@ class Wanderer {
         }
         break;
       default: // wander
-        if (this.chatTime > 0) {
+        if (this.partner && this.pause > 0) {
+          this.targetHeading = Math.atan2(this.partner.position.x - pos.x, this.partner.position.z - pos.z);
+          this.pause -= dt;
+          if (this.pause <= 0 || this.partner.state !== 'wander') this.endChat();
+        } else if (this.chatTime > 0) {
           this.chatTime -= dt;
           facePlayer();
           if (this.chatTime <= 0) this.body.setTalking(false);
@@ -227,10 +285,7 @@ class Wanderer {
           if (this.pause <= 0) this.goSomewhere();
         } else if (this.route.length) {
           wantedSpeed = this.followRoute(this.walkSpeed);
-          if (!this.route.length) {
-            this.pause = 4 + this.rand() * 8;
-            this.doing = `hanging around ${this.place.name}`;
-          }
+          if (!this.route.length) this.arrive();
         } else {
           this.pause = 0.5;
         }
@@ -252,11 +307,41 @@ class Wanderer {
       this.heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-8 * dt));
       pos.x += Math.sin(this.heading) * this.speed * dt;
       pos.z += Math.cos(this.heading) * this.speed * dt;
-      this.town.collision.resolve(pos, RADIUS);
+      const nearSeat = this.state === 'bench' && this.route.length === 1
+        && Math.hypot(this.route[0].x - pos.x, this.route[0].z - pos.z) < 2.5;
+      if (!nearSeat) this.town.collision.resolve(pos, RADIUS);
     }
     pos.y = THREE.MathUtils.lerp(pos.y, this.town.heightAt(pos.x, pos.z), 1 - Math.exp(-15 * dt));
     this.object3d.rotation.y = this.heading;
     this.body.update(dt, this.standing ? this.speed : 0);
+  }
+
+  // Got to where we were going: go in, find a bench, or just hang about.
+  arrive() {
+    const place = this.place;
+    const night = isNight(this.town.hours());
+    if (place.kind === 'park' || place.kind === 'rest') {
+      const bench = this.town.freeBench(this.position, 35);
+      if (bench) {
+        bench.taken = this;
+        this.bench = bench;
+        this.route = [new THREE.Vector3(bench.seatX, 0, bench.seatZ)];
+        this.setState('bench', 25);
+        this.doing = 'looking for somewhere to sit';
+        return;
+      }
+    }
+    const goIn = place.building && INDOOR_KINDS.has(place.kind) && this.rand() < (night && place.kind === 'home' ? 0.95 : 0.55);
+    if (goIn) {
+      // Night at home lasts a good while; a shop visit is quick.
+      const stay = night && place.kind === 'home' ? 60 + this.rand() * 90 : 12 + this.rand() * 25;
+      this.setState('inside', stay);
+      this.object3d.visible = false;
+      this.doing = place.kind === 'home' ? `at home in ${place.name}` : `inside ${place.name}`;
+      return;
+    }
+    this.pause = 4 + this.rand() * 8;
+    this.doing = `hanging around ${place.name}`;
   }
 
   // Head for the next point on the route; returns the speed to move at.
@@ -270,6 +355,28 @@ class Wanderer {
     }
     this.targetHeading = Math.atan2(dx, dz);
     return speed;
+  }
+
+  leaveBench() {
+    if (this.bench?.taken === this) this.bench.taken = null;
+    this.bench = null;
+    this.state = 'wander';
+    this.route = [];
+  }
+
+  startChat(other) {
+    this.partner = other;
+    other.partner = this;
+    const time = 6 + this.rand() * 6;
+    this.pause = other.pause = time;
+    this.doing = `chatting with ${other.name.split(' ')[0]}`;
+    other.doing = `chatting with ${this.name.split(' ')[0]}`;
+  }
+
+  endChat() {
+    const other = this.partner;
+    this.partner = null;
+    if (other?.partner === this) other.partner = null;
   }
 
   chat() {
@@ -296,6 +403,7 @@ export class Wanderers {
 
   update(dt, player) {
     for (const person of this.people) person.update(dt, player, this.events);
+    this.pairUp(dt);
     // Nudge apart anyone standing inside someone else. n^2, but n is small.
     const room = 0.75;
     for (let i = 0; i < this.people.length; i++) {
@@ -313,6 +421,27 @@ export class Wanderers {
         b.x += nx * push; b.z += nz * push;
       }
     }
+  }
+
+  // People idling near each other sometimes strike up a conversation.
+  pairUp(dt) {
+    this.pairTimer = (this.pairTimer ?? 0) - dt;
+    if (this.pairTimer > 0) return;
+    this.pairTimer = 0.5;
+    const idle = this.people.filter((p) => p.state === 'wander' && !p.partner && !p.route.length && p.pause > 1.5 && p.chatTime <= 0);
+    for (let i = 0; i < idle.length; i++) {
+      const a = idle[i];
+      if (a.partner) continue;
+      for (let j = i + 1; j < idle.length; j++) {
+        const b = idle[j];
+        if (!b.partner && a.position.distanceTo(b.position) < 4 && a.rand() < 0.5) { a.startChat(b); break; }
+      }
+    }
+  }
+
+  // Everyone visible on foot, for drivers to watch out for.
+  walkers() {
+    return this.people.filter((p) => p.visible).map((p) => ({ x: p.position.x, z: p.position.z }));
   }
 
   // Take the events raised since last frame (who hurt the player, and so on).

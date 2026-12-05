@@ -71,3 +71,19 @@ Node. The pack has no fall clip, so falling is a code-driven topple layered on t
 slump. Why this helps the research: fear, anger, avoidance and grudges are exactly the
 emotion, memory and relationship signals the Phase 3-5 agents will learn from; these
 hand-written reactions become Model A's baseline behaviour.
+
+**D-013 · 2026-12-05 · Only the victim fights back; punching must be deliberate.** In play,
+people seemed to attack unprovoked. Fights could only start after one of the player's
+punches landed, but a plain left click (the habit when looking around) punched and auto-aimed
+at anyone within 2.2 m, and brave bystanders within 9 m joined in. Now: F or right-mouse +
+left-click to punch, auto-aim cut to 1.8 m / ±45°, bystanders only flee or watch (enforced by
+a unit test), and victims shout so the cause is visible.
+
+**D-014 · 2026-12-05 · Client-side traffic and daily routines as scripted placeholders.**
+Cars drive the right-hand lanes of a junction graph built from the road list, U-turn at the
+town edge, queue, take junctions one at a time (a simple lock per junction) and stop for
+anyone in front. Drawn as two instanced meshes (body, lights), so 10 or 40 cars cost two draw
+calls. Pedestrians now go into buildings (hidden for a while), sit on park benches (the
+pack's SitDown/StandUp clips), chat in pairs, and mostly go home at night. Like the rest of
+the NPC logic these are hand-written stand-ins; Phase 3 moves NPC decisions to Python, and
+cars stay client-side scenery unless the research needs them.

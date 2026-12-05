@@ -30,12 +30,16 @@ test('four punches knock a fresh person down', () => {
   assert.ok(PUNCH_DAMAGE * 3 < NPC_MAX_HEALTH && PUNCH_DAMAGE * 4 >= NPC_MAX_HEALTH);
 });
 
-test('reactions: victims fight or flee, far bystanders ignore, a bad reputation scares people', () => {
+test('reactions: victims fight or flee, bystanders never fight, a bad reputation scares people', () => {
   assert.equal(reactionTo({ victim: true, bravery: 0.9, health: 80 }), 'fight');
   assert.equal(reactionTo({ victim: true, bravery: 0.9, health: 20 }), 'flee');
   assert.equal(reactionTo({ victim: true, bravery: 0.2, health: 80 }), 'flee');
   assert.equal(reactionTo({ bravery: 0.5, distance: 40, stars: 0 }), 'ignore');
-  assert.equal(reactionTo({ bravery: 0.95, distance: 4, stars: 0 }), 'fight');
+  for (const bravery of [0, 0.5, 0.99]) {
+    for (const distance of [1, 4, 10, 20]) {
+      for (const stars of [0, 2, 5]) assert.notEqual(reactionTo({ bravery, distance, stars, victim: false }), 'fight');
+    }
+  }
   assert.equal(reactionTo({ bravery: 0.95, distance: 4, stars: 5 }), 'flee');
   assert.equal(reactionTo({ bravery: 0.6, distance: 12, stars: 0 }), 'watch');
 });

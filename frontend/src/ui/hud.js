@@ -58,9 +58,9 @@ export class Hud {
     return true;
   }
 
-  setStats({ fps, frameMs, drawCalls, triangles, quality, npcCount, timeScale }) {
+  setStats({ fps, frameMs, drawCalls, triangles, quality, npcCount, carCount, timeScale }) {
     this.stats.textContent = `${fps.toFixed(0)} FPS · ${frameMs.toFixed(1)} ms · ${drawCalls} draws · `
-      + `${(triangles / 1000).toFixed(0)}k tris · ${quality} · ${npcCount} people · time ×${timeScale}`;
+      + `${(triangles / 1000).toFixed(0)}k tris · ${quality} · ${npcCount} people · ${carCount} cars · time ×${timeScale}`;
   }
 
   setClock(text, night) {

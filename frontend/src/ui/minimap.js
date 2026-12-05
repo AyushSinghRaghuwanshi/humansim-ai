@@ -67,7 +67,8 @@ export class Minimap {
   }
 
   // yaw: the camera's yaw. heading: the player's facing. people: [{x, z, state}].
-  draw(player, heading, yaw, people) {
+  // cars: [{position, heading}].
+  draw(player, heading, yaw, people, cars = []) {
     const { ctx, canvas } = this;
     const w = canvas.width, h = canvas.height;
     const scale = w / (VIEW_M * PX_PER_M);
@@ -79,6 +80,20 @@ export class Minimap {
     ctx.rotate(turn);
     ctx.scale(scale, scale);
     ctx.drawImage(this.base, -this.toPx(player.x), -this.toPx(player.z));
+
+    for (const car of cars) {
+      const dx = (car.position.x - player.x) * PX_PER_M, dz = (car.position.z - player.z) * PX_PER_M;
+      if (Math.abs(dx) > VIEW_M * PX_PER_M || Math.abs(dz) > VIEW_M * PX_PER_M) continue;
+      ctx.save();
+      ctx.translate(dx, dz);
+      ctx.rotate(-car.heading);
+      ctx.fillStyle = '#29e3e0';
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 1;
+      ctx.fillRect(-2.7, -6, 5.4, 12);
+      ctx.strokeRect(-2.7, -6, 5.4, 12);
+      ctx.restore();
+    }
 
     for (const p of people) {
       const dx = (p.x - player.x) * PX_PER_M, dz = (p.z - player.z) * PX_PER_M;
