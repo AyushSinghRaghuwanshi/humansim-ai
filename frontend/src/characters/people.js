@@ -166,7 +166,7 @@ function lean(bone, axis, angle) {
   bone.updateWorldMatrix(false, true);
 }
 
-const MOVE_LENGTH = { punch: 0.62, flinch: 0.5, fall: 0.7, stand: 0.6, cuffed: 1, cuffing: 1.2 };
+const MOVE_LENGTH = { punch: 0.62, pull: 0.9, flinch: 0.5, fall: 0.7, stand: 0.6, cuffed: 1, cuffing: 1.2 };
 const FADE = 0.15;
 
 export class Person {
@@ -227,7 +227,7 @@ export class Person {
   // punch · flinch · cheer · sit (hold: stays seated) · stand
   play(move, { speed = 1, hold = false } = {}) {
     if (move === 'sit') { this.seated = true; return; }
-    if (move === 'stand') { this.seated = false; return; }
+    if (move === 'stand') this.seated = false;
     if (move === 'cheer') { this.cheering = this.moveLength('cheer'); this.actions.cheer.reset(); return; }
     this.shot = { move, t: 0, length: this.moveLength(move, speed), hold };
   }
@@ -252,6 +252,44 @@ export class Person {
     this.figure.position.y = 0;
   }
 
+  braceForDrag(weight) {
+    const forward = this.object3d.getWorldDirection(new THREE.Vector3());
+    lean(this.bones.spine, forward, -0.42 * weight);
+  }
+
+  dragGrip(out) {
+    return this.bones.lUpper.getWorldPosition(out);
+  }
+
+  gripWithRightHand(target, weight) {
+    if (weight <= 0) return;
+    const { rUpper, rFore, rHand } = this.bones;
+    const shoulder = rUpper.getWorldPosition(new THREE.Vector3());
+    const elbow = rFore.getWorldPosition(new THREE.Vector3());
+    const wrist = rHand.getWorldPosition(new THREE.Vector3());
+    const upperLength = elbow.distanceTo(shoulder);
+    const foreLength = wrist.distanceTo(elbow);
+    const reach = target.clone().sub(shoulder);
+    const distance = reach.length();
+    if (distance < 1e-5) return;
+    reach.divideScalar(distance);
+
+    // Keep the elbow on the same side of the reach line as in the underlying pose.
+    const bend = elbow.sub(shoulder);
+    bend.addScaledVector(reach, -bend.dot(reach));
+    if (bend.lengthSq() < 1e-8) {
+      bend.crossVectors(reach, this.object3d.getWorldDirection(new THREE.Vector3()));
+      if (bend.lengthSq() < 1e-8) bend.crossVectors(reach, new THREE.Vector3(0, 1, 0));
+    }
+    const extension = THREE.MathUtils.clamp(distance, Math.abs(upperLength - foreLength) + 1e-5, upperLength + foreLength - 1e-5);
+    const along = (upperLength ** 2 + extension ** 2 - foreLength ** 2) / (2 * extension);
+    const offset = Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2));
+    const upperDirection = bend.normalize().multiplyScalar(offset).addScaledVector(reach, along).normalize();
+    aim(rUpper, rFore, upperDirection, weight);
+    const foreDirection = wrist.copy(shoulder).addScaledVector(reach, extension).sub(rFore.getWorldPosition(elbow)).normalize();
+    aim(rFore, rHand, foreDirection, weight);
+  }
+
   get busy() {
     return Boolean(this.shot) || this.cheering > 0;
   }
@@ -266,10 +304,13 @@ export class Person {
     this.saved = 0;
     this.speed = THREE.MathUtils.lerp(this.speed, speed, 1 - Math.exp(-10 * dt));
     const a = this.actions;
-    const s = this.speed;
+    const s = Math.abs(this.speed);
     const w = { idle: 0, walk: 0, run: 0, sit: 0, talk: 0, cheer: 0 };
     if (this.seated) {
       w.sit = 1;
+    } else if (this.shot?.move === 'stand') {
+      w.idle = THREE.MathUtils.smoothstep(this.shot.t + dt, 0, this.shot.length);
+      w.sit = 1 - w.idle;
     } else if (this.cheering > 0) {
       this.cheering -= dt;
       w.cheer = 1;
@@ -284,7 +325,7 @@ export class Person {
       w.run = walkBlend * runBlend;
     }
     for (const key of Object.keys(w)) a[key]?.setEffectiveWeight(w[key]);
-    a.walk.setEffectiveTimeScale(THREE.MathUtils.clamp(s / this.walkSpeed, 0.5, 2));
+    a.walk.setEffectiveTimeScale((this.speed < 0 ? -1 : 1) * THREE.MathUtils.clamp(s / this.walkSpeed, 0.5, 2));
     a.run.setEffectiveTimeScale(THREE.MathUtils.clamp(s / this.runSpeed, 0.7, 1.8));
     this.mixer.update(dt);
 
@@ -324,6 +365,14 @@ export class Person {
       aim(b.rUpper, b.rFore, dir(0.08, 0.12, 1), strike);
       aim(b.rFore, b.rHand, dir(0.08, 0.12, 1), strike);
       lean(b.spine, new THREE.Vector3(0, 1, 0), 0.35 * strike);
+    } else if (move === 'pull') {
+      const reach = bump(t, 0.04, 0.3, 0.69);
+      const draw = bump(t, 0.32, 0.58, 0.9);
+      for (const [sign, upper, fore, hand] of [[1, b.lUpper, b.lFore, b.lHand], [-1, b.rUpper, b.rFore, b.rHand]]) {
+        aim(upper, fore, dir(sign * 0.24, -0.31, 0.92), Math.max(reach, draw));
+        aim(fore, hand, dir(-sign * 0.22, 0.12 + draw * 0.65, 1 - draw * 0.8), Math.max(reach, draw));
+      }
+      lean(b.spine, side, reach * 0.18 - draw * 0.28);
     } else if (move === 'flinch') {
       const k = bump(t, 0, 0.25, 1);
       lean(b.spine, side, -0.35 * k);

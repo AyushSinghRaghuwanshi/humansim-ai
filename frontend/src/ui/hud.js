@@ -32,6 +32,8 @@ export class Hud {
     this.button = this.start.querySelector('button');
     this.frames = 0;
     this.elapsed = 0;
+    this.callsInSample = 0;
+    this.trianglesInSample = 0;
     this.fps = 0;
     this.frameMs = 0;
     this.dialogueLeft = 0;
@@ -57,14 +59,20 @@ export class Hud {
   }
 
   // Returns true roughly once a second, when the numbers have been refreshed.
-  tickFps(dt) {
+  tickFps(dt, { calls, triangles }) {
     this.frames++;
     this.elapsed += dt;
+    this.callsInSample += calls;
+    this.trianglesInSample += triangles;
     if (this.elapsed < 1) return false;
     this.fps = this.frames / this.elapsed;
     this.frameMs = (this.elapsed / this.frames) * 1000;
+    this.drawCalls = Math.round(this.callsInSample / this.frames);
+    this.triangles = Math.round(this.trianglesInSample / this.frames);
     this.frames = 0;
     this.elapsed = 0;
+    this.callsInSample = 0;
+    this.trianglesInSample = 0;
     return true;
   }
 

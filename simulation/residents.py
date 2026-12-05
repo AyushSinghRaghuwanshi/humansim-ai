@@ -1,0 +1,516 @@
+"""Python resident dynamics used by PettingZoo and scientific evaluation."""
+
+from __future__ import annotations
+
+from collections import defaultdict, deque
+from dataclasses import dataclass, field
+from enum import IntEnum
+from math import atan2, cos, exp, floor, hypot, pi, sin
+from typing import Callable
+
+from simulation.city.navgraph import NavGraph
+from simulation.city.schema import CityLayout, NavNode
+from simulation.resident_perception import Neighbourhood, Point
+
+
+class Action(IntEnum):
+    CONTINUE = 0
+    EAT = 1
+    REST = 2
+    WORK = 3
+    GO_HOME = 4
+    SOCIALISE = 5
+    EXPLORE = 6
+    HELP = 7
+    SEEK_HELP = 8
+    AVOID = 9
+    INVESTIGATE = 10
+    SHOP = 11
+
+
+ACTIONS = tuple(action.name.replace("_", " ").capitalize() for action in Action)
+FEATURES = (
+    "openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism", "courage", "empathy", "risk tolerance",
+    "health", "hunger", "energy", "fatigue", "fear", "anger", "happiness", "sadness", "stress", "confidence", "trust", "loneliness",
+    "nearby residents", "familiarity", "friendship", "need for help nearby", "recent danger memory", "recent social memory",
+    "time sine", "time cosine", "work hours", "sleep hours",
+    "food distance", "home distance", "work distance", "park distance", "shop distance", "local danger", "event distance",
+    "at destination", "work progress", *(f"activity: {name}" for name in ACTIONS),
+)
+DECISION_SECONDS = 4
+SCHEMA_VERSION = 1
+REWARD_REVISION = 3
+MASK_32 = 0xFFFFFFFF
+
+
+def schema():
+    return {"version": SCHEMA_VERSION, "reward_revision": REWARD_REVISION, "actions": list(ACTIONS), "features": list(FEATURES)}
+
+
+def seeded_random(seed: int) -> Callable[[], float]:
+    """Match the unsigned 32-bit generator used by the browser."""
+    state = seed & MASK_32
+
+    def sample() -> float:
+        nonlocal state
+        state = (state + 0x6D2B79F5) & MASK_32
+        value = ((state ^ (state >> 15)) * (state | 1)) & MASK_32
+        value ^= (value + (((value ^ (value >> 7)) * (value | 61)) & MASK_32)) & MASK_32
+        return (value ^ (value >> 14)) / (MASK_32 + 1)
+
+    return sample
+
+
+def clip(value: float) -> float:
+    return max(0.0, min(1.0, value))
+
+
+def distance(a: Point, b: Point) -> float:
+    return hypot(a.x - b.x, a.z - b.z)
+
+
+@dataclass(slots=True)
+class Memory:
+    kind: str
+    who: str | int
+    x: float
+    z: float
+    importance: float
+    at: float
+    source: int | None = None
+
+
+@dataclass(slots=True)
+class Relationship:
+    familiarity: float = 0.0
+    friendship: float = 0.0
+    trust: float = 0.5
+    conflict: float = 0.0
+    encounters: int = 0
+    at: float = 0.0
+
+
+@dataclass(slots=True)
+class Event:
+    id: str
+    x: float
+    z: float
+    intensity: float
+    expires: float
+
+
+@dataclass(slots=True)
+class Resident:
+    id: int
+    x: float
+    z: float
+    heading: float
+    home: int
+    work: int
+    age: int
+    shift: float
+    sleep: float
+    traits: tuple[float, ...]
+    preferred_food: int
+    preferred_park: int
+    health: float
+    hunger: float
+    energy: float
+    fatigue: float
+    loneliness: float
+    goal: int
+    activity_since: float
+    action: Action = Action.GO_HOME
+    reached: bool = True
+    indoors: bool = False
+    unavailable: bool = False
+    fear: float = 0.0
+    anger: float = 0.0
+    happiness: float = 0.55
+    sadness: float = 0.1
+    stress: float = 0.12
+    confidence: float = 0.6
+    trust: float = 0.5
+    work_done: float = 0.0
+    reward: float = 0.0
+    goals: int = 0
+    assists: float = 0.0
+    social: float = 0.0
+    metres: float = 0.0
+    route: deque[int] = field(default_factory=deque)
+    memories: list[Memory] = field(default_factory=list)
+    relationships: dict[int, Relationship] = field(default_factory=dict)
+
+    @property
+    def need(self) -> float:
+        return ((1 - self.health) * 1.6 + self.hunger * 0.8 + (1 - self.energy) * 0.65
+                + self.fatigue * 0.6 + self.loneliness * 0.45)
+
+
+@dataclass(slots=True)
+class Perception:
+    nearby: list[Resident]
+    event: Event | None
+    friend: Resident | None
+    needs_help: Resident | None
+    food: NavNode | None
+    park: NavNode | None
+    shop: NavNode | None
+    home: NavNode
+    work: NavNode
+
+
+@dataclass(slots=True)
+class Observation:
+    features: list[float]
+    senses: Perception
+
+
+class ResidentSimulation:
+    def __init__(self, layout: CityLayout, nav: NavGraph, count: int, seed: int, start_minute=360.0):
+        self.nodes = {node.id: node for node in layout.nav_nodes}
+        self.nav = nav
+        self.minute = start_minute
+        self.event_due = start_minute + 75
+        self.rand = seeded_random(seed)
+        self.events: list[Event] = []
+        self.places = {place.node: place for place in layout.destinations}
+        self.groups: dict[str, list[NavNode]] = defaultdict(list)
+        for place in layout.destinations:
+            self.groups[place.kind].append(self.nodes[place.node])
+        self.area = Neighbourhood[Resident](layout)
+        self.residents = [self.make_resident(seed, i) for i in range(count)]
+
+    @property
+    def hour(self) -> float:
+        return self.minute % 1440 / 60
+
+    def make_resident(self, seed: int, ident: int) -> Resident:
+        rand = seeded_random((seed + 11) * 65537 + ident)
+        homes = self.groups["home"]
+        home = homes[int(rand() * len(homes))]
+
+        def preferred(kind) -> int:
+            nearby = sorted(self.groups.get(kind, homes), key=lambda node: distance(home, node))[:4]
+            return nearby[int(rand() * len(nearby))].id
+
+        traits = tuple(0.15 + 0.7 * rand() for _ in range(8))
+        shift = 7.5 + rand() * 2
+        work = preferred("work")
+        return Resident(
+            ident, home.x, home.z, rand() * 2 * pi, home.id, work, 19 + int(rand() * 53),
+            shift, 21.5 + rand() * 2.5, traits, preferred("food"), preferred("park"),
+            0.85 + rand() * 0.15, rand() * 0.55, 0.45 + rand() * 0.55, rand() * 0.55,
+            rand() * 0.4, home.id, self.minute,
+        )
+
+    def memory_weight(self, memory: Memory) -> float:
+        return memory.importance * exp(-max(0.0, self.minute - memory.at) / 1440)
+
+    def remember(self, resident: Resident, kind: str, who: str | int, place: Point, importance: float,
+                 source: int | None = None):
+        for index, memory in enumerate(resident.memories):
+            if memory.kind == kind and memory.who == who and distance(memory, place) < 8:
+                resident.memories.pop(index)
+                break
+        resident.memories.insert(0, Memory(kind, who, place.x, place.z, importance, self.minute, source))
+        if len(resident.memories) > 20:
+            resident.memories.sort(key=self.memory_weight, reverse=True)
+            del resident.memories[20:]
+            resident.memories.sort(key=lambda memory: memory.at, reverse=True)
+
+    def meet(self, resident: Resident, other: Resident, change: float):
+        if other.id not in resident.relationships and len(resident.relationships) >= 16:
+            oldest = min(resident.relationships, key=lambda ident: resident.relationships[ident].at)
+            del resident.relationships[oldest]
+        edge = resident.relationships.setdefault(other.id, Relationship())
+        if self.minute - edge.at >= 5 or edge.encounters == 0:
+            edge.encounters += 1
+        edge.familiarity = clip(edge.familiarity + abs(change))
+        edge.friendship = clip(edge.friendship + change * 0.8)
+        edge.trust = clip(edge.trust + change)
+        edge.conflict = clip(edge.conflict - change * 0.6)
+        edge.at = self.minute
+        self.remember(resident, "met", other.id, other, 0.62)
+
+    def share_warning(self, speaker: Resident, listener: Resident):
+        edge = listener.relationships.get(speaker.id)
+        if edge is None or edge.trust < 0.55:
+            return
+        firsthand = next((memory for memory in speaker.memories if memory.kind == "danger"
+                          and self.minute - memory.at <= 60 and self.memory_weight(memory) >= 0.45), None)
+        if firsthand is None or any(memory.who == firsthand.who and memory.kind in ("danger", "warning")
+                                    and self.minute - memory.at <= 120 for memory in listener.memories):
+            return
+        self.remember(listener, "warning", firsthand.who, firsthand,
+                      self.memory_weight(firsthand) * edge.trust * 0.8, source=speaker.id)
+
+    def add_event(self, x: float, z: float, intensity: float):
+        self.events.append(Event(f"disturbance:{floor(x + .5)}:{floor(z + .5)}", x, z, intensity, self.minute + 26))
+        if len(self.events) > 24:
+            self.events.pop(0)
+
+    def refresh_neighbours(self):
+        self.area.rebuild(r for r in self.residents if not r.indoors and not r.unavailable)
+
+    def nearest(self, resident: Resident, *kinds: str) -> NavNode | None:
+        return min((node for kind in kinds for node in self.groups[kind]),
+                   key=lambda node: distance(resident, node), default=None)
+
+    def perceive(self, r: Resident) -> Perception:
+        nearby = [other for other in self.area.near(r, 20) if other is not r and self.area.can_see(r, other)]
+        nearby.sort(key=lambda other: (distance(r, other), other.id))
+        event = min((event for event in self.events if distance(r, event) <= 9
+                     or (distance(r, event) < 20 and self.area.can_see(r, event))),
+                    key=lambda event: distance(r, event), default=None)
+
+        friend = None
+        for other in nearby:
+            edge = r.relationships.get(other.id)
+            best = r.relationships.get(friend.id) if friend else None
+            if (edge.friendship if edge else 0) > (best.friendship if best else -1):
+                friend = other
+        needs_help = next((other for other in nearby if other.health < 0.74 or other.action == Action.SEEK_HELP), None)
+        food, park = self.nodes[r.preferred_food], self.nodes[r.preferred_park]
+        danger = any(distance(food, e) < 11 and (e is event or any(
+            m.kind == "danger" and distance(m, e) < 10 and self.memory_weight(m) > 0.15 for m in r.memories))
+            for e in self.events)
+        meal = food if r.hunger < 0.66 and distance(r, food) < 65 and not danger else self.nearest(r, "food")
+
+        def warns_about(node: NavNode) -> bool:
+            return any(m.kind == "warning" and self.minute - m.at <= 120
+                       and self.memory_weight(m) > 0.24 and distance(m, node) < 9 for m in r.memories)
+
+        if meal is not None and warns_about(meal):
+            meal = min((node for node in self.groups["food"] if not warns_about(node)),
+                       key=lambda node: distance(r, node), default=meal)
+        return Perception(nearby, event, friend, needs_help, meal,
+                          park if distance(r, park) < 95 else self.nearest(r, "park", "rest"),
+                          self.nearest(r, "shop"), self.nodes[r.home], self.nodes[r.work])
+
+    def observe(self) -> list[Observation]:
+        self.refresh_neighbours()
+        hour = self.hour
+        clock = hour / 24 * 2 * pi
+        rows = []
+        for r in self.residents:
+            s = self.perceive(r)
+
+            def dist(place: Point | None) -> float:
+                return clip(distance(r, place) / 160) if place else 1.0
+
+            def memory(*kinds: str) -> float:
+                return max((self.memory_weight(m) for m in r.memories if m.kind in kinds), default=0.0)
+
+            edge = r.relationships.get(s.friend.id) if s.friend else None
+            features = [
+                *r.traits, r.health, r.hunger, r.energy, r.fatigue, r.fear, r.anger, r.happiness, r.sadness,
+                r.stress, r.confidence, r.trust, r.loneliness, clip(len(s.nearby) / 6),
+                edge.familiarity if edge else 0.0, edge.friendship if edge else 0.0, float(s.needs_help is not None),
+                memory("danger", "harm", "warning"), memory("met", "greet"), (1 + sin(clock)) / 2, (1 + cos(clock)) / 2,
+                float(r.shift <= hour < r.shift + 8), float(hour >= r.sleep or hour < 5.5),
+                dist(s.food), dist(s.home), dist(s.work), dist(s.park), dist(s.shop),
+                s.event.intensity if s.event else 0.0, dist(s.event), float(r.reached), r.work_done,
+                *(float(r.action == a) for a in Action),
+            ]
+            rows.append(Observation(features, s))
+        return rows
+
+    def rule(self, r: Resident, row: Observation) -> Action:
+        danger = row.senses.event.intensity if row.senses.event else 0
+        if danger > 0.4 and r.fear + 0.38 * (1 - r.traits[5]) + 0.3 * row.features[24] > 0.48:
+            return Action.AVOID
+        if r.hunger > 0.45:
+            return Action.EAT
+        if r.fatigue > 0.62 or r.energy < 0.34:
+            return Action.REST
+        if r.health < 0.52:
+            return Action.SEEK_HELP if row.senses.nearby else Action.REST
+        if self.hour >= r.sleep or self.hour < 5.5:
+            return Action.GO_HOME
+        if row.senses.needs_help and r.traits[6] > 0.5:
+            return Action.HELP
+        if r.shift <= self.hour < r.shift + 8 and r.work_done < 0.93:
+            return Action.WORK
+        if r.loneliness > 0.45 - r.traits[2] * 0.15:
+            return Action.SOCIALISE
+        if danger > 0.4 and r.traits[0] + r.traits[7] > 1.15:
+            return Action.INVESTIGATE
+        if not r.reached:
+            return Action.CONTINUE
+        return Action.SHOP if r.hunger > 0.24 else Action.EXPLORE
+
+    def target(self, r: Resident, action: Action, s: Perception) -> int | None:
+        def approach(other: Resident) -> int:
+            location = r if distance(r, other) < 3 else other
+            return self.nav.nearest_node(location.x, location.z)
+
+        match action:
+            case Action.EAT:
+                return s.food.id if s.food else None
+            case Action.REST:
+                public = self.nearest(r, "park", "rest", "community")
+                rest = public if public and distance(r, public) < distance(r, s.home) else s.home
+                return rest.id if distance(r, rest) < 38 else self.nav.nearest_node(r.x, r.z)
+            case Action.WORK:
+                return r.work
+            case Action.GO_HOME:
+                return r.home
+            case Action.SOCIALISE:
+                return approach(s.friend) if s.friend else (s.park.id if s.park else None)
+            case Action.EXPLORE:
+                return s.park.id if s.park else None
+            case Action.HELP:
+                return approach(s.needs_help) if s.needs_help else r.goal
+            case Action.SEEK_HELP:
+                helper = next((other for other in s.nearby if other.traits[6] > 0.42), None)
+                shelter = self.nearest(r, "community", "police") if helper is None else None
+                return approach(helper) if helper else (shelter.id if shelter else None)
+            case Action.INVESTIGATE:
+                return self.nav.nearest_node(s.event.x, s.event.z) if s.event else r.goal
+            case Action.SHOP:
+                return s.shop.id if s.shop else None
+            case Action.AVOID if s.event:
+                current = self.nav.nearest_node(r.x, r.z)
+                safest = max((current, *self.nav.graph.neighbors(current)),
+                             key=lambda node_id: distance(self.nodes[node_id], s.event))
+                return r.home if safest == current and distance(r, s.event) > 10 else safest
+        return None
+
+    def assign(self, r: Resident, action: Action, s: Perception):
+        if r.unavailable or action == Action.CONTINUE:
+            return
+        if action != Action.AVOID:
+            if r.action == Action.EAT and (not r.reached or r.hunger > 0.22):
+                return
+            if r.action == Action.REST and (not r.reached or r.fatigue > 0.33 or r.energy < 0.58):
+                return
+            if not r.reached and self.minute - r.activity_since < 24:
+                return
+        target = self.target(r, action, s)
+        if target is None or (target == r.goal and action == r.action):
+            return
+        if not r.reached and r.goal != target:
+            r.reward -= 0.015
+        r.action, r.goal = action, target
+        r.reached = distance(r, self.nodes[target]) <= 1
+        r.indoors = False
+        r.activity_since = self.minute
+        r.route = deque() if r.reached else deque(self.nav.shortest_path(self.nav.nearest_node(r.x, r.z), target))
+
+    def walk(self, r: Resident, seconds: float):
+        if r.unavailable or r.reached:
+            return
+        budget = 1.45 * seconds
+        while r.route and budget > 0:
+            target = self.nodes[r.route[0]]
+            length = distance(r, target)
+            if length < 1e-8:
+                r.route.popleft()
+                continue
+            step = min(length, budget)
+            r.heading = atan2(target.x - r.x, target.z - r.z)
+            r.x += (target.x - r.x) * (step / length)
+            r.z += (target.z - r.z) * (step / length)
+            r.metres += step
+            budget -= step
+            if step == length:
+                r.route.popleft()
+
+    def activity_effects(self, r: Resident, seconds: float, minutes: float):
+        before = r.need
+        self.walk(r, seconds)
+        at_goal = distance(r, self.nodes[r.goal]) <= 1
+        if at_goal and not r.reached and not r.unavailable:
+            r.goals += 1
+            self.remember(r, "visited", r.goal, r, 0.26)
+        r.reached = at_goal
+        active = r.action if at_goal and not r.unavailable else Action.CONTINUE
+        sleeping = active == Action.GO_HOME and (self.hour >= r.sleep or self.hour < 5.5)
+        resting = active in (Action.REST, Action.GO_HOME)
+        eating = active in (Action.EAT, Action.SHOP)
+        place = self.places.get(r.goal)
+        r.indoors = bool(place and place.building and (resting or eating or active == Action.WORK))
+        food_rate = (-0.035 if active == Action.EAT else -0.015) if eating else 0.00155
+        r.hunger = clip(r.hunger + minutes * food_rate)
+        quality = 0.65 if not place and active == Action.REST else 1.0
+        r.energy = clip(r.energy + minutes * ((0.023 if sleeping else 0.013) * quality if resting else -0.00115))
+        r.fatigue = clip(r.fatigue + minutes * (-0.019 * quality if resting else 0.00135))
+        health_rate = -0.002 if r.hunger > 0.88 or r.fatigue > 0.94 else (0.0032 if resting else 0.00055)
+        r.health = clip(r.health + minutes * health_rate)
+        r.loneliness = clip(r.loneliness + minutes * (0.0007 + r.traits[2] * 0.00055))
+        if active == Action.WORK and r.shift <= self.hour < r.shift + 8:
+            progress = min(1 - r.work_done, minutes / 130)
+            r.work_done += progress
+            r.reward += progress * (0.65 + r.traits[1] * 0.4)
+
+        threat = next((event for event in self.events if distance(r, event) < 17 and (
+            distance(r, event) <= 9 or self.area.can_see(r, event))), None)
+        intensity = threat.intensity * max(0, 1 - distance(r, threat) / 18) if threat else 0
+        r.fear = clip(r.fear + minutes * (intensity * (1 - r.traits[5]) * 0.025 - 0.007))
+        r.anger = clip(r.anger - minutes * 0.003)
+        if threat:
+            self.remember(r, "danger", threat.id, threat, threat.intensity)
+        r.stress = clip(r.stress + minutes * (intensity * 0.022 + (r.hunger + r.fatigue - 0.72) * 0.004 - 0.002))
+        r.happiness = clip(1 - (r.hunger * 0.25 + r.fatigue * 0.21 + r.loneliness * 0.3 + r.stress * 0.25))
+        r.sadness = clip(r.loneliness * 0.62 + (1 - r.health) * 0.25)
+        r.confidence = clip(0.45 + r.traits[5] * 0.33 + r.work_done * 0.13 - r.fear * 0.4)
+        burden = (0.045 * r.hunger ** 2 + 0.024 * r.fatigue ** 2 + 0.015 * (1 - r.energy) ** 2
+                  + 0.045 * (1 - r.health) ** 2 + 0.009 * r.loneliness ** 2)
+        r.reward += (before - r.need) * 1.8 - minutes * (burden + intensity * 0.014 + (0 if at_goal else 0.0012))
+
+    def interact(self, minutes: float):
+        self.refresh_neighbours()
+        for r in self.residents:
+            if r.indoors or r.unavailable or r.action not in (Action.SOCIALISE, Action.HELP):
+                continue
+            nearby = (other for other in self.area.near(r, 3) if other is not r and self.area.clear(r, other))
+            if r.action == Action.HELP:
+                other = next((other for other in nearby if other.health < 0.74
+                              or (other.action == Action.SEEK_HELP and other.health < 0.91)), None)
+                if other is None:
+                    continue
+                help_given = min(0.95 - other.health, minutes * 0.018)
+                if help_given <= 0:
+                    continue
+                other.health += help_given
+                r.reward += help_given * (1.2 + r.traits[6])
+                other.reward += help_given * 1.6
+                r.assists += help_given
+            else:
+                other = next((other for other in nearby if other.action == Action.SOCIALISE and other.id > r.id), None)
+                if other is None:
+                    continue
+                for participant in (r, other):
+                    gain = min(participant.loneliness, minutes * 0.026)
+                    participant.loneliness -= gain
+                    participant.reward += gain * 1.05
+                    participant.social += gain
+            for source, target in ((r, other), (other, r)):
+                self.meet(source, target, min(0.08, minutes * 0.009))
+                source.trust = clip(source.trust + minutes * 0.001)
+            if r.action == Action.SOCIALISE:
+                self.share_warning(r, other)
+                self.share_warning(other, r)
+
+    def step(self, actions: list[Action], rows: list[Observation]) -> list[Observation]:
+        for resident, action, row in zip(self.residents, actions, rows, strict=True):
+            self.assign(resident, action, row.senses)
+        seconds = DECISION_SECONDS
+        previous_day = floor(self.minute / 1440)
+        self.minute += seconds
+        self.events = [event for event in self.events if event.expires > self.minute]
+        if self.minute >= self.event_due and self.residents:
+            nearby = self.residents[int(self.rand() * len(self.residents))]
+            self.add_event(nearby.x + 4, nearby.z, 0.45 + self.rand() * 0.45)
+            self.event_due = self.minute + 65 + self.rand() * 35
+        for resident in self.residents:
+            if floor(self.minute / 1440) > previous_day:
+                resident.work_done = 0
+            self.activity_effects(resident, seconds, seconds)
+        self.interact(seconds)
+        return self.observe()
+
+    def metrics(self) -> list[dict[str, float]]:
+        fields = ("health", "hunger", "energy", "fatigue", "loneliness", "goals", "assists", "social", "metres", "reward")
+        return [{**{field: getattr(r, field) for field in fields}, "workDone": r.work_done} for r in self.residents]

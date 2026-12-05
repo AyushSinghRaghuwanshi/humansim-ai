@@ -80,12 +80,14 @@ export class Fights {
 
   land() {
     const player = this.player;
+    if (player.down || player.arrested) return;
     const victims = this.npcs.people.filter((p) => p.standing && inPunchRange(player.position, player.heading, p.position));
     if (!victims.length) return;
     victims.sort((a, b) => a.position.distanceTo(player.position) - b.position.distanceTo(player.position));
     const victim = victims[0];
     const result = victim.takeHit(PUNCH_DAMAGE, player.position, this.stars);
     if (!result) return;
+    if (victim.police && result === 'hit') victim.punchesTaken++;
     this.lastTarget = victim;
     if (victim.shout) {
       this.hud.showDialogue(victim.name, victim.shout, 'scripted for now');

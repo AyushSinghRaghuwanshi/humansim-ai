@@ -131,7 +131,14 @@ export function buildBuildings(layout, root, { shadows }) {
     const front = new THREE.Matrix4().makeRotationY(FACING_ANGLE[b.facing]).setPosition(b.x, base, b.z);
     const wide = b.facing === 'n' || b.facing === 's' ? b.width : b.depth;
     const out = (b.facing === 'n' || b.facing === 's' ? b.depth : b.width) / 2;
-    const place = (g) => g.applyMatrix4(front);
+    const place = (geometry, blocksCamera = false) => {
+      geometry.applyMatrix4(front);
+      if (blocksCamera) {
+        geometry.computeBoundingBox();
+        blockers.push(geometry.boundingBox);
+      }
+      return geometry;
+    };
     const signUV = signs.uv(idx);
 
     if (SHOPS.has(b.kind)) {
@@ -139,7 +146,7 @@ export function buildBuildings(layout, root, { shadows }) {
       scaleUVs(glass, (u, v) => [(u * (wide - 0.4)) / 4, v]);
       buckets.add(`shopfront|${b.style}`, place(glass));
       const awning = new THREE.BoxGeometry(wide - 1, 0.12, 1.8).rotateX(0.18).translate(0, 4.2, out + 0.9);
-      buckets.add('detail', painted(place(awning), style.accent));
+      buckets.add('detail', painted(place(awning, true), style.accent));
       const signW = Math.min(wide * 0.75, 12);
       buckets.add('sign', place(scaleUVs(new THREE.PlaneGeometry(signW, signW * 0.1875).translate(0, 5.1, out + 0.06), signUV)));
     } else if (b.kind === 'police') {
@@ -147,12 +154,12 @@ export function buildBuildings(layout, root, { shadows }) {
       buckets.add('detail', painted(place(new THREE.BoxGeometry(wide + 0.1, 1.1, 0.14).translate(0, 4.4, out + 0.02)), '#1d3f9a'));
       buckets.add('detail', painted(place(new THREE.BoxGeometry(wide + 0.1, 0.25, 0.16).translate(0, 3.75, out + 0.02)), '#f4f6fa'));
       buckets.add('detail', painted(place(new THREE.BoxGeometry(3.2, 2.8, 0.12).translate(0, 1.4, out + 0.04)), '#203049'));
-      buckets.add('detail', painted(place(new THREE.BoxGeometry(5, 0.2, 2.2).translate(0, 3, out + 1.1)), '#f4f6fa'));
+      buckets.add('detail', painted(place(new THREE.BoxGeometry(5, 0.2, 2.2).translate(0, 3, out + 1.1), true), '#f4f6fa'));
       const signW = Math.min(wide * 0.8, 14);
       buckets.add('sign', place(scaleUVs(new THREE.PlaneGeometry(signW, signW * 0.1875).translate(0, 6.2, out + 0.06), signUV)));
     } else {
       buckets.add('detail', painted(place(new THREE.BoxGeometry(1.8, 2.6, 0.12).translate(0, 1.3, out + 0.04)), '#4a3426'));
-      buckets.add('detail', painted(place(new THREE.BoxGeometry(3.2, 0.15, 1.4).translate(0, 2.75, out + 0.7)), style.trim));
+      buckets.add('detail', painted(place(new THREE.BoxGeometry(3.2, 0.15, 1.4).translate(0, 2.75, out + 0.7), true), style.trim));
       buckets.add('sign', place(scaleUVs(new THREE.PlaneGeometry(4.2, 0.79).translate(0, 3.1, out + 0.06), signUV)));
     }
   });
@@ -171,11 +178,16 @@ export function buildBuildings(layout, root, { shadows }) {
     mesh.castShadow = shadows && kind !== 'sign' && kind !== 'shopfront';
     mesh.receiveShadow = shadows;
     root.add(mesh);
-    if (kind === 'walls') blockers.push(mesh);
   }
 
   const boxes = layout.buildings.map((b) => ({
     x0: b.x - b.width / 2, x1: b.x + b.width / 2, z0: b.z - b.depth / 2, z1: b.z + b.depth / 2,
   }));
+  boxes.forEach(({ x0, x1, z0, z1 }, i) => {
+    blockers.push(new THREE.Box3(
+      new THREE.Vector3(x0 - 0.25, 0, z0 - 0.25),
+      new THREE.Vector3(x1 + 0.25, base + layout.buildings[i].height + 0.5, z1 + 0.25),
+    ));
+  });
   return { nightMaterials, blockers, boxes };
 }

@@ -6,10 +6,15 @@ import { buildCity } from './world/city.js';
 import { DayNight } from './world/dayNight.js';
 import { CollisionWorld } from './world/collision.js';
 import { preloadOutfits, OUTFITS, POLICE_OUTFITS } from './characters/people.js';
+import { GameplayInput } from './player/gameplayInput.js';
+import { PauseMenu } from './ui/pauseMenu.js';
 import { Player } from './player/player.js';
+import { chooseOpeningSpot } from './player/openingSpot.js';
 import { ThirdPersonCamera } from './camera/thirdPersonCamera.js';
 import { NavGraph } from './nav/navGraph.js';
 import { Wanderers, outfitsFor } from './npc/wanderers.js';
+import { ResidentDirector } from './npc/residentDirector.js';
+import { ResidentInspector } from './ui/residentInspector.js';
 import { Hud } from './ui/hud.js';
 import { Minimap, districtAt } from './ui/minimap.js';
 import { Sounds } from './ui/sounds.js';
@@ -34,6 +39,7 @@ async function start() {
   const hud = new Hud();
 
   const renderer = new THREE.WebGLRenderer({ antialias: quality.antialias, powerPreference: 'high-performance' });
+  renderer.info.autoReset = false;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.pixelRatioCap));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -55,7 +61,6 @@ async function start() {
   // Every look is loaded up front: thrown-out drivers, bounty targets and the police can
   // appear at any time.
   await preloadOutfits([PLAYER_OUTFIT, ...OUTFITS, ...POLICE_OUTFITS]);
-  hud.setLoading(null);
 
   const city = buildCity(layout, scene, quality);
   const collision = new CollisionWorld(city.colliders, layout.half_extent);
@@ -78,21 +83,64 @@ async function start() {
     },
   };
 
-  // Start on the pavement outside a café.
+  let started = false;
+  let playing = false;
+  const input = new GameplayInput(renderer.domElement, {
+    onCapture(captured) {
+      playing = captured;
+      view.lookBack = false;
+      document.body.classList.toggle('captured', captured);
+      if (captured) {
+        pauseMenu.hide();
+        if (district) hud.showArea(district);
+      } else if (started) {
+        player.velocity.set(0, 0, 0);
+        saveSettings(settings);
+        director.save();
+        pauseMenu.show();
+      }
+    },
+    onLook: (dx, dy) => view.look(dx, dy),
+    onError: (message) => pauseMenu.show(message),
+  });
+
+  const npcs = new Wanderers(town, npcOutfits, quality.shadows);
+  const director = new ResidentDirector(town, npcs.people, settings, dayNight);
+  town.residentDirector = director;
+  await director.loadPolicy(`${import.meta.env.BASE_URL}models/residents-ppo.json`);
+  director.update(0, dayNight.hours);
+
   const cafe = layout.destinations.find((d) => d.name.includes('Café')) ?? layout.destinations[0];
-  const door = layout.nav_nodes[cafe.node];
+  const pedestrians = settings.residentController === 'legacy' ? []
+    : director.people.filter((person) => person.visible).map((person) => person.position);
+  const opening = chooseOpeningSpot(layout, cafe, pedestrians, director.world.map);
+  const { x, z } = opening.node;
   const player = new Player(scene, {
-    position: new THREE.Vector3(door.x, layout.sidewalk_height, door.z),
+    keys: input.keys,
+    position: new THREE.Vector3(x, city.heightAt(x, z), z),
     outfit: PLAYER_OUTFIT,
     rand: seededRandom(1),
     castShadow: quality.shadows,
   });
-  const npcs = new Wanderers(town, npcOutfits, quality.shadows);
-  const traffic = new Traffic(scene, layout, settings.carCount, quality.shadows);
-  const view = new ThirdPersonCamera(camera, renderer.domElement, city.cameraBlockers);
-  const cafeBuilding = layout.buildings.find((b) => b.id === cafe.building);
-  if (cafeBuilding) view.yaw = Math.atan2(door.x - cafeBuilding.x, door.z - cafeBuilding.z) + 1.2; // camera out over the street, looking along the pavement
+  const inspector = new ResidentInspector(director);
+  const traffic = new Traffic(scene, layout, settings.carCount, quality.shadows, () => npcs.createTrafficDriver());
+  const view = new ThirdPersonCamera(camera, city.cameraBlockers, city.heightAt, settings);
+  view.yaw = opening.yaw;
   const sounds = new Sounds();
+  const applyLiveSettings = () => {
+    sounds.setVolume(settings.audioVolume);
+    hud.stats.classList.toggle('hidden', !settings.showFps);
+  };
+  function reloadSettings() {
+    director.save();
+    saveSettings(settings);
+    const url = new URL(location.href);
+    url.searchParams.delete('quality');
+    url.searchParams.delete('npcs');
+    location.replace(url.href);
+  }
+  const pauseMenu = new PauseMenu(settings, { resume: () => input.capture(), applyLive: applyLiveSettings, reload: reloadSettings });
+  applyLiveSettings();
   const fights = new Fights(player, npcs, hud, sounds);
   const minimap = new Minimap(document.querySelector('#minimap canvas'), layout, document.querySelector('#minimap .north'));
   const driving = new Driving({ player, traffic, npcs, fights, collision, heightAt: city.heightAt, hud, sounds });
@@ -110,7 +158,9 @@ async function start() {
   };
   const missions = new Missions({ town, player, driving, npcs, wallet, hud, sounds, police, castShadow: quality.shadows, rand });
   let district = null;
-  let playing = false;
+
+  const nearbyTalker = () => player.down || player.arrested || driving.driving ? null
+    : npcs.nearest(player.position, 2.6, (p) => p.standing && (p.state === 'wander' || p.state === 'watch' || p.state === 'patrol'));
 
   const postFx = new PostFx(renderer, scene, camera, quality);
   window.addEventListener('resize', () => {
@@ -121,7 +171,25 @@ async function start() {
   });
 
   window.addEventListener('keydown', (e) => {
+    if (!playing || e.repeat) return;
     switch (e.code) {
+      case 'KeyI':
+        inspector.toggle();
+        break;
+      case 'KeyJ':
+      case 'KeyK':
+        inspector.select(e.code === 'KeyJ' ? -1 : 1);
+        break;
+      case 'KeyV':
+        inspector.follow();
+        break;
+      case 'PageUp':
+      case 'PageDown':
+        if (inspector.open) {
+          e.preventDefault();
+          inspector.content.scrollBy(0, e.code === 'PageUp' ? -180 : 180);
+        }
+        break;
       case 'KeyH':
         hud.toggleHelp();
         break;
@@ -136,91 +204,107 @@ async function start() {
       case 'Digit3':
         // Antialiasing and shadow maps need a fresh WebGL context, so reload.
         settings.quality = Object.values(QUALITY_PRESETS)[Number(e.code.slice(-1)) - 1];
-        saveSettings(settings);
-        location.reload();
+        reloadSettings();
         break;
       case 'BracketLeft':
       case 'BracketRight':
         settings.npcCount = THREE.MathUtils.clamp(settings.npcCount + (e.code === 'BracketRight' ? 10 : -10), 0, 120);
-        saveSettings(settings);
-        location.reload();
+        reloadSettings();
         break;
       case 'KeyG':
-        if (playing && !e.repeat) {
-          driving.toggle();
-          view.setDriving(driving.driving);
-        }
+        driving.toggle();
         break;
       case 'KeyE': {
-        if (!playing || e.repeat || missions.interact()) break;
-        if (driving.driving) break;
-        const npc = npcs.nearest(player.position, 2.6, (p) => p.state === 'wander' || p.state === 'watch' || p.state === 'patrol');
-        if (npc && !player.down && !player.arrested) {
-          const line = npc.greeting(fights.stars);
-          if (npc.state === 'wander') npc.chat();
-          hud.showDialogue(npc.name, line, 'scripted for now');
+        if (player.down || player.arrested) break;
+        const giver = missions.nearGiver();
+        if (giver?.kind === 'race' && !driving.driving && driving.nearestCar()) {
+          driving.toggle();
+          break;
         }
+        if (missions.interact()) break;
+        const npc = nearbyTalker();
+        if (!npc) {
+          driving.toggle();
+          break;
+        }
+        const line = npc.greeting(fights.stars);
+        director.greet(npc);
+        if (npc.state === 'wander') npc.chat();
+        hud.showDialogue(npc.name, line, npc.residentEnabled ? 'resident' : 'scripted');
         break;
       }
       case 'KeyF':
-        if (playing && !e.repeat && !driving.driving) fights.punch(view.yaw);
+        if (!driving.driving && !inspector.following) fights.punch(view.facingYaw);
         break;
     }
   });
 
   hud.button.addEventListener('click', () => {
+    started = true;
     hud.start.classList.add('hidden');
-    sounds.unlock();
-    playing = true;
-    view.active = true;
     document.body.classList.add('playing');
-    if (district) hud.showArea(district);
-    Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(() => {});
+    input.capture();
+    sounds.unlock();
   });
-  // Punching has to be deliberate: F, or hold the right mouse button to raise your fists and
-  // left-click. A plain left click only ever moves the camera, so you can't hit someone by
-  // accident while looking around.
-  let fistsUp = false;
-  renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+  renderer.domElement.addEventListener('wheel', (event) => {
+    if (!playing) return;
+    event.preventDefault();
+    const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
+    settings.cameraDistance = THREE.MathUtils.clamp(settings.cameraDistance + event.deltaY * scale * 0.004, 2.2, 12);
+  }, { passive: false });
   renderer.domElement.addEventListener('mousedown', (e) => {
-    if (e.button === 2) fistsUp = true;
-    if (e.button === 0 && fistsUp && playing && !driving.driving) fights.punch(view.yaw);
+    if (playing && e.button === 0 && !driving.driving && !inspector.following) fights.punch(view.facingYaw);
   });
-  window.addEventListener('mouseup', (e) => { if (e.button === 2) fistsUp = false; });
 
-  const clock = new THREE.Clock();
+  let lastFrame;
   const stats = { fps: 0, frameMs: 0, drawCalls: 0, triangles: 0 };
+  hud.setLoading(null);
   // Handy from the dev-tools console, and used for benchmarking.
   window.__humansim = {
     stats, settings, layout, dayNight, player, camera: view, npcs, fights, traffic, driving, postFx, renderer,
-    police, missions, wallet, pickups,
+    police, missions, wallet, pickups, director, inspector,
   };
 
-  renderer.setAnimationLoop(() => {
-    const dt = Math.min(clock.getDelta(), 0.05);
-    if (!driving.driving) player.update(dt, view.yaw, collision, city.heightAt, [...npcs.colliders(), ...traffic.colliders()]);
-    const carPrompt = playing ? driving.update(dt, view.yaw) : null;
-    npcs.update(dt, player, camera, quality.fogFar);
-    police.update(dt);
-    const jobPrompt = playing ? missions.update(dt) : null;
-    pickups.update(dt, driving.driving ? driving.car.position : player.position, !player.down && !player.arrested);
-    const walkers = npcs.walkers();
-    if (!driving.driving) walkers.push({ x: player.position.x, z: player.position.z });
-    for (const car of traffic.update(dt, walkers, dayNight.nightFactor, player.position)) {
-      if (car.position.distanceTo(player.position) < 30) sounds.horn();
+  renderer.setAnimationLoop((now) => {
+    renderer.info.reset();
+    const elapsed = lastFrame == null ? 0 : (now - lastFrame) / 1000;
+    lastFrame = now;
+    const dt = Math.min(elapsed, 0.05);
+    let jobPrompt = null;
+    view.lookBack = input.keys.has('KeyC');
+    if (playing && !driving.driving) {
+      player.update(dt, view.facingYaw, collision, city.heightAt, [...npcs.colliders(), ...traffic.colliders()], !inspector.following);
     }
-    fights.update(dt);
-    view.update(dt, driving.driving ? driving.car.position : player.position, driving.driving ? driving.car.heading : null);
-    dayNight.update(dt, player.position, city);
-    streetLights.update(dt, player.position, dayNight.nightFactor);
-    hud.update(dt);
+    const carPrompt = playing ? driving.update(dt) : null;
+    const inCar = driving.driving && !driving.takeover;
+    view.setDriving(inCar && !inspector.following);
+    const focus = inspector.following ? inspector.person.position
+      : (inCar ? driving.car.position : player.position);
+    view.update(dt, focus);
 
-    const near = player.down || player.arrested || driving.driving ? null
-      : npcs.nearest(player.position, 2.6, (p) => p.state === 'wander' || p.state === 'watch' || p.state === 'patrol');
+    if (!started || playing) {
+      director.update(dt, dayNight.hours);
+      npcs.update(dt, player, camera, quality.fogFar, focus);
+      police.update(dt);
+      jobPrompt = playing ? missions.update(dt) : null;
+      pickups.update(dt, driving.driving ? driving.car.position : player.position, !player.down && !player.arrested);
+      const walkers = npcs.walkers();
+      if (!driving.driving) walkers.push({ x: player.position.x, z: player.position.z });
+      for (const car of traffic.update(dt, walkers, dayNight.nightFactor, player.position, focus)) {
+        if (car.position.distanceTo(player.position) < 30) sounds.horn();
+      }
+      fights.update(dt);
+      dayNight.update(dt, player.position, city);
+      streetLights.update(dt, player.position, dayNight.nightFactor);
+      hud.update(dt);
+    }
+
+    const near = playing ? nearbyTalker() : null;
     hud.setPrompt(jobPrompt ?? (near && playing ? `E  talk to ${near.name}` : carPrompt));
+    inspector.update(dt);
     hud.setHealth(player.health);
     hud.setStars(fights.stars);
-    minimap.draw(player.position, player.heading, view.yaw,
+    minimap.draw(player.position, player.heading, view.facingYaw,
       npcs.people.filter((p) => p.visible).map((p) => ({ x: p.position.x, z: p.position.z, state: p.state, police: Boolean(p.police) })),
       traffic.cars, missions.markers(), pickups.spots);
     const here = districtAt(layout, player.position.x, player.position.z);
@@ -230,9 +314,9 @@ async function start() {
     }
     postFx.render(dayNight.nightFactor);
 
-    if (hud.tickFps(dt)) {
+    if (elapsed > 0 && elapsed < 1 && hud.tickFps(elapsed, renderer.info.render)) {
       Object.assign(stats, {
-        fps: hud.fps, frameMs: hud.frameMs, drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+        fps: hud.fps, frameMs: hud.frameMs, drawCalls: hud.drawCalls, triangles: hud.triangles,
       });
       hud.setStats({ quality: quality.name, npcCount: npcs.people.length, carCount: settings.carCount, timeScale: dayNight.timeScale, ...stats });
     }

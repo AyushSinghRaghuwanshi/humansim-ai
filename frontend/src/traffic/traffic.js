@@ -1,11 +1,10 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { CarVisuals } from './carVisuals.js';
 import { seededRandom } from '../world/textures.js';
 
 // Cars driving round the street grid on the right-hand side of the road. They turn at
 // junctions, U-turn at the edge of town, queue behind each other, take turns crossing a
-// junction and stop for anyone in front of them. All cars are drawn as one instanced mesh
-// (plus one for their lights), so traffic costs two draw calls however many cars there are.
+// junction and stop for anyone in front of them. Bodywork and wheels use instanced meshes.
 
 const LANE = 2.5; // metres from the road's centre line
 const STOP_BACK = 9; // where cars wait before a junction (clear of the zebra crossing)
@@ -13,45 +12,6 @@ const CRUISE = 9; // m/s, about 32 km/h
 const TURN_SPEED = 5;
 const EDGE_INSET = 8; // U-turn this far inside the edge of the asphalt
 const LENGTH = 4.3;
-const CAR_COLOURS = ['#f25f8a', '#3fc1c9', '#fce38a', '#f8f8f8', '#95e1d3', '#ff9a52', '#b28dff', '#e84545', '#2d4059', '#7ed957'];
-
-function paint(geometry, colour) {
-  const c = new THREE.Color(colour);
-  const n = geometry.attributes.position.count;
-  const colours = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) colours.set([c.r, c.g, c.b], i * 3);
-  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
-  return geometry;
-}
-
-// A boxy 80s coupe, pointing along +z. White parts take the car's colour (instance colour
-// multiplies the vertex colour); everything else keeps its own shade.
-function carGeometry() {
-  const parts = [
-    paint(new THREE.BoxGeometry(1.8, 0.55, LENGTH).translate(0, 0.55, 0), '#ffffff'), // body
-    paint(new THREE.BoxGeometry(1.84, 0.12, LENGTH + 0.04).translate(0, 0.42, 0), '#bdbdbd'), // side trim
-    paint(new THREE.BoxGeometry(1.6, 0.5, 2.0).translate(0, 1.07, -0.35), '#1b2333'), // glass
-    paint(new THREE.BoxGeometry(1.62, 0.07, 1.7).translate(0, 1.34, -0.45), '#ffffff'), // roof
-    paint(new THREE.BoxGeometry(1.86, 0.2, 0.18).translate(0, 0.42, LENGTH / 2 + 0.02), '#9aa0a6'), // bumpers
-    paint(new THREE.BoxGeometry(1.86, 0.2, 0.18).translate(0, 0.42, -LENGTH / 2 - 0.02), '#9aa0a6'),
-  ];
-  const wheel = new THREE.CylinderGeometry(0.34, 0.34, 0.26, 12).rotateZ(Math.PI / 2);
-  for (const [x, z] of [[-0.86, 1.35], [0.86, 1.35], [-0.86, -1.35], [0.86, -1.35]]) {
-    parts.push(paint(wheel.clone().translate(x, 0.34, z), '#151515'));
-  }
-  return mergeGeometries(parts);
-}
-
-function lightGeometry() {
-  const head = new THREE.BoxGeometry(0.34, 0.14, 0.05);
-  return mergeGeometries([
-    paint(head.clone().translate(-0.6, 0.62, LENGTH / 2 + 0.01), '#fff6d8'),
-    paint(head.clone().translate(0.6, 0.62, LENGTH / 2 + 0.01), '#fff6d8'),
-    paint(head.clone().translate(-0.62, 0.62, -LENGTH / 2 - 0.01), '#ff2a2a'),
-    paint(head.clone().translate(0.62, 0.62, -LENGTH / 2 - 0.01), '#ff2a2a'),
-  ]);
-}
-
 // Junctions where the roads cross, plus a turning point near each end of every road.
 function buildRoadGraph(layout) {
   const xs = layout.roads.filter((r) => r.axis === 'z').map((r) => r.center).sort((a, b) => a - b);
@@ -95,6 +55,11 @@ class Car {
     this.driver = null; // 'player' while you're driving it
     this.parked = false; // left where the player got out
     this.parkedFor = 0;
+    this.occupant = null;
+    this.doorSwing = 0;
+    this.wheelSpin = 0;
+    this.frontSteer = 0;
+    this.braking = false;
     this.respawn();
   }
 
@@ -105,9 +70,12 @@ class Car {
     const a = nodes[Math.floor(rand() * nodes.length)];
     const b = nodes[a.links[Math.floor(rand() * a.links.length)]];
     this.startStraight(a, b, 0.2 + rand() * 0.5);
+    this.heading = Math.atan2(this.dir.x, this.dir.z);
     this.parked = false;
     this.driver = null;
     this.speed = 0;
+    this.braking = false;
+    this.frontSteer = 0;
     const p = this.pointAt(this.t);
     this.position.set(p.x, 0, p.z);
   }
@@ -201,6 +169,7 @@ class Car {
     }
 
     const target = Math.min(limit, Math.max(0, (room - 0.5) * 1.2));
+    this.braking = target < this.speed - 0.65;
     const rate = target < this.speed ? 14 : 3; // brake hard, pull away gently
     this.speed = THREE.MathUtils.lerp(this.speed, target, 1 - Math.exp(-rate * dt));
     if (this.speed < 0.05) this.speed = 0;
@@ -220,36 +189,52 @@ class Car {
       }
     }
 
+    const previousHeading = this.heading;
     const p = this.pointAt(Math.min(this.t, 1));
     const ahead = this.pointAt(Math.min(this.t + 0.02, 1));
     if (Math.hypot(ahead.x - p.x, ahead.z - p.z) > 1e-4) this.heading = Math.atan2(ahead.x - p.x, ahead.z - p.z);
     else if (s.kind === 'straight') this.heading = Math.atan2(this.dir.x, this.dir.z);
+    const turn = this.heading - previousHeading;
+    const delta = Math.atan2(Math.sin(turn), Math.cos(turn));
+    const steer = this.speed > 1 && dt > 0 ? THREE.MathUtils.clamp(delta / dt * 0.25, -0.55, 0.55) : 0;
+    this.frontSteer = THREE.MathUtils.damp(this.frontSteer, steer, 9, dt);
     this.position.set(p.x, 0, p.z);
   }
 }
 
 export class Traffic {
-  constructor(scene, layout, count, castShadow, seed = 99) {
+  constructor(scene, layout, count, castShadow, createDriver, seed = 99) {
     const rand = seededRandom(seed);
     this.nodes = buildRoadGraph(layout);
     this.cars = Array.from({ length: count }, (_, i) => new Car(i, this.nodes, rand));
     this.honked = new Set();
 
-    this.body = new THREE.InstancedMesh(carGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.3 }), count);
-    this.lightMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.3 });
-    this.lights = new THREE.InstancedMesh(lightGeometry(), this.lightMaterial, count);
-    this.body.castShadow = castShadow;
-    this.cars.forEach((car, i) => this.body.setColorAt(i, new THREE.Color(CAR_COLOURS[Math.floor(rand() * CAR_COLOURS.length)])));
-    for (const mesh of [this.body, this.lights]) {
-      mesh.frustumCulled = false; // instances move all over town
-      scene.add(mesh);
-    }
-    this.placer = new THREE.Object3D();
+    this.visuals = new CarVisuals(scene, count, castShadow, rand);
+    this.createDriver = createDriver;
+  }
+
+  ensureOccupant(car) {
+    if (car.parked || car.driver === 'player') return null;
+    car.occupant ??= this.createDriver?.();
+    if (car.occupant) this.seatOccupant(car, true, 0);
+    return car.occupant;
+  }
+
+  seatOccupant(car, visible, dt) {
+    const person = car.occupant;
+    if (!person) return;
+    person.object3d.visible = visible;
+    if (!visible) return;
+    const sin = Math.sin(car.heading), cos = Math.cos(car.heading);
+    person.position.set(car.position.x + cos * 0.39 - sin * 0.19,
+      car.position.y + 0.04, car.position.z - sin * 0.39 - cos * 0.19);
+    person.object3d.rotation.y = car.heading;
+    person.body.update(dt, 0, dt === 0 ? 1 : (car.speed > 0 ? 4 : 8));
   }
 
   // walkers: [{x, z}] for everyone on foot, so drivers can stop for them.
   // Returns cars that have been stuck behind someone for a while (for a horn).
-  update(dt, walkers, nightFactor, player) {
+  update(dt, walkers, nightFactor, player, observer = player) {
     for (const car of this.cars) {
       if (car.driver === 'player') {
         for (const n of this.nodes) if (n.busy === car) n.busy = null;
@@ -263,17 +248,13 @@ export class Traffic {
       }
       car.update(dt, this.cars, walkers);
     }
-    this.cars.forEach((car, i) => {
-      this.placer.position.copy(car.position);
-      this.placer.position.y = 0.02;
-      this.placer.rotation.set(0, car.heading, 0);
-      this.placer.updateMatrix();
-      this.body.setMatrixAt(i, this.placer.matrix);
-      this.lights.setMatrixAt(i, this.placer.matrix);
-    });
-    this.body.instanceMatrix.needsUpdate = true;
-    this.lights.instanceMatrix.needsUpdate = true;
-    this.lightMaterial.emissiveIntensity = 0.3 + nightFactor * 2.2;
+    for (const car of this.cars) {
+      if (car.driver === 'player' || car.parked) continue;
+      const visible = car.position.distanceToSquared(observer) < 36 ** 2;
+      if (visible && !car.occupant) this.ensureOccupant(car);
+      this.seatOccupant(car, visible, dt);
+    }
+    this.visuals.update(this.cars, dt, nightFactor);
 
     const honking = [];
     for (const car of this.cars) {

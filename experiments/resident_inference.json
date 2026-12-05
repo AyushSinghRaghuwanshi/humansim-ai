@@ -1,0 +1,10 @@
+{
+  "node": "v24.14.0",
+  "agents_per_batch": 70,
+  "batches": 600,
+  "median_ms": 0.25430000000000064,
+  "p95_ms": 0.372099999999989,
+  "cpu_ms": 156,
+  "elapsed_ms": 163.3732,
+  "process_rss_mib": 60.296875
+}

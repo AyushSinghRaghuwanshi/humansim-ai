@@ -1,0 +1,171 @@
+import { NPC_MAX_HEALTH } from '../combat/rules.js';
+import { seededRandom } from '../world/random.js';
+import { ACT, ACTIONS, DECISION_SECONDS, Society } from './society.js';
+import { ResidentSave } from './residentSave.js';
+import { ResidentPolicy, sampleAction } from './residentPolicy.js';
+
+function browserStorage() {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export class ResidentDirector {
+  constructor(town, people, settings, dayNight) {
+    this.town = town;
+    this.people = people.slice();
+    this.settings = settings;
+    this.world = new Society(town.layout, people.length, 2026, { nav: town.nav, startMinute: dayNight.hours * 60 });
+    this.storage = new ResidentSave(this.world, browserStorage());
+    const restored = this.storage.load();
+    if (restored && settings.residentController !== 'legacy') dayNight.hours = this.world.minute % 1440 / 60;
+    this.lastHour = dayNight.hours;
+    this.updateLeft = 0;
+    this.decisionLeft = 0;
+    this.saveLeft = 15;
+    this.modelStatus = 'Loading PPO actor';
+    this.policy = null;
+    this.random = seededRandom(2026);
+    this.lastInferenceMs = 0;
+    this.people.forEach((person, i) => {
+      const r = this.world.residents[i];
+      person.resident = r;
+      person.originalBravery = person.bravery;
+      person.originalWalkSpeed = person.walkSpeed;
+      r.timeline = [];
+      if (settings.residentController !== 'legacy') {
+        person.position.set(r.x, town.heightAt(r.x, r.z), r.z);
+        person.heading = person.targetHeading = r.heading;
+        person.health = Math.max(1, r.health * NPC_MAX_HEALTH);
+      }
+    });
+    window.addEventListener('pagehide', () => this.save());
+  }
+
+  async loadPolicy(url) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      this.policy = new ResidentPolicy(await response.json());
+      this.decisionLeft = 0;
+      this.modelStatus = `PPO · ${this.policy.steps.toLocaleString()} decisions trained`;
+    } catch {
+      this.modelStatus = 'PPO unavailable';
+    }
+  }
+
+  save() {
+    if (this.settings.residentController !== 'legacy') this.storage.save();
+  }
+
+  greet(person) {
+    if (person.residentEnabled) this.world.encounter(person.resident, 'greet');
+  }
+
+  harm(person, where) {
+    if (!person.residentEnabled) return;
+    const r = person.resident;
+    r.x = person.position.x;
+    r.z = person.position.z;
+    r.health = person.health / NPC_MAX_HEALTH;
+    this.world.encounter(r, 'harm');
+    this.world.event(where.x, where.z, 'player conflict', 0.92);
+  }
+
+  sync() {
+    this.people.forEach((person, i) => {
+      const r = this.world.residents[i];
+      r.unavailable = person.state !== 'wander' || person.pinned;
+      r.x = person.position.x;
+      r.z = person.position.z;
+      r.heading = person.heading;
+      if (r.unavailable) r.health = Math.max(0, person.health / NPC_MAX_HEALTH);
+    });
+  }
+
+  update(seconds, hour) {
+    const mode = this.settings.residentController;
+    if (this.mode !== mode) {
+      this.mode = mode;
+      this.decisionLeft = 0;
+      this.people.forEach((person) => {
+        person.residentEnabled = mode !== 'legacy';
+        person.bravery = person.residentEnabled ? person.resident.traits[5] : person.originalBravery;
+        person.walkSpeed = person.residentEnabled ? 1.35 + person.resident.traits[4] * 0.2 : person.originalWalkSpeed;
+        person.residentGoal = null;
+        person.resident.indoors = false;
+        if (person.state === 'wander') person.route = [];
+      });
+    }
+    if (mode === 'legacy') {
+      this.lastHour = hour;
+      return;
+    }
+    this.updateLeft -= seconds;
+    this.decisionLeft -= seconds;
+    this.saveLeft -= seconds;
+    if (this.updateLeft <= 0) {
+      const minutes = ((hour - this.lastHour + 24) % 24) * 60;
+      this.lastHour = hour;
+      this.updateLeft = 0.25;
+      this.sync();
+      this.world.advance(minutes);
+      for (const person of this.people) {
+        const r = person.resident;
+        if (!r.unavailable) {
+          person.health = Math.max(1, r.health * NPC_MAX_HEALTH);
+          person.doing = r.reached ? `${ACTIONS[r.action].toLowerCase()} at ${this.world.places.get(r.goal)?.name ?? 'the street'}`
+            : `walking to ${this.world.places.get(r.goal)?.name ?? 'a spot nearby'}`;
+          person.body.setTalking(r.action === ACT.SOCIALISE && r.reached && r.decision?.nearby > 0);
+        } else {
+          person.residentGoal = null;
+        }
+      }
+    }
+    if (this.decisionLeft <= 0) this.decide(mode);
+    if (this.saveLeft <= 0) {
+      this.saveLeft = 15;
+      this.save();
+    }
+  }
+
+  decide(mode) {
+    const refresh = this.settings.decisionSeconds || DECISION_SECONDS;
+    this.decisionLeft = refresh;
+    const rows = this.world.observe();
+    const learning = this.world.residents.filter((r) => this.policy && !r.unavailable &&
+      (mode === 'learned' || (mode === 'compare' && r.id % 2 === 0)));
+    const start = performance.now();
+    const predictions = learning.length ? this.policy.batch(learning.map((r) => rows[r.id].obs)) : [];
+    this.lastInferenceMs = learning.length ? performance.now() - start : 0;
+    const results = new Map(learning.map((r, i) => [r.id, predictions[i]]));
+    this.people.forEach((person, i) => {
+      const r = person.resident;
+      const { obs, senses } = rows[i];
+      if (r.unavailable) {
+        r.controller = 'Gameplay reaction';
+        r.decision = null;
+        return;
+      }
+      const probs = results.get(r.id);
+      const action = probs ? sampleAction(probs, this.random) : this.world.rule(r, rows[i]);
+      const controller = probs ? 'Shared PPO' : 'Resident rules';
+      const previous = r.goal;
+      const previousAction = r.action;
+      this.world.assign(r, action, senses);
+      if (!r.timeline.length || r.action !== previousAction || r.goal !== previous || r.controller !== controller) {
+        r.timeline.unshift({ at: this.world.minute, action: r.action, goal: r.goal, controller });
+        if (r.timeline.length > 16) r.timeline.pop();
+      }
+      r.controller = controller;
+      r.decision = { obs, probs, action, at: this.world.minute, nearby: senses.nearby.length };
+      if (previous !== r.goal || person.residentGoal !== r.goal) {
+        person.residentGoal = r.goal;
+        const startNode = this.town.nav.nearest(r.x, r.z);
+        person.setRoute(r.reached ? [] : this.town.nav.path(startNode, r.goal), person.lane * 0.25);
+      }
+    });
+  }
+}

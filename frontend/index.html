@@ -40,14 +40,14 @@
       <h3>Controls</h3>
       <dl>
         <dt>W A S D</dt><dd>move · <b>Shift</b> run</dd>
-        <dt>Mouse</dt><dd>look all the way round · push the cursor to the screen edge to keep turning · wheel zoom · <b>C</b> look behind</dd>
-        <dt>F</dt><dd>punch · or hold <b>right mouse</b> and left-click</dd>
-        <dt>E</dt><dd>talk to someone nearby · start a job at a <b>pink marker</b></dd>
+        <dt>Mouse</dt><dd>look around · wheel zoom · <b>C</b> look behind</dd>
+        <dt>Left click / F</dt><dd>punch</dd>
+        <dt>E</dt><dd>talk · start a job at a <b>pink marker</b> · enter or exit a car</dd>
         <dt>G</dt><dd>get in / out of a car · <b>W S</b> drive · <b>A D</b> steer · <b>Space</b> handbrake</dd>
         <dt>T · N</dt><dd>time ×1 / ×10 / ×60 · skip 3 hours</dd>
         <dt>1 2 3</dt><dd>quality low / medium / high</dd>
         <dt>[ ]</dt><dd>fewer / more people</dd>
-        <dt>H</dt><dd>show / hide this · <b>Esc</b> free the mouse</dd>
+        <dt>H</dt><dd>show / hide this · <b>Esc</b> pause and release the mouse</dd>
       </dl>
     </div>
 
@@ -59,9 +59,77 @@
         <p id="loading"></p>
         <button>Hit the streets</button>
         <p class="keys"><b>WASD</b> move · <b>Shift</b> run · <b>F</b> punch · <b>E</b> talk / jobs · <b>G</b> car · <b>H</b> controls</p>
-        <p class="phase">Early build. The townsfolk run on hand-written rules for now; their learnt AI brains come next.</p>
+        <p class="phase">Explore the town and press I to inspect how its residents make decisions.</p>
       </div>
     </div>
+    <dialog id="pause-menu" aria-labelledby="pause-heading">
+      <header>
+        <h2 id="pause-heading">Paused</h2>
+        <button id="resume-game" type="button" autofocus>Resume</button>
+      </header>
+      <p id="capture-message" role="status"></p>
+      <form>
+        <fieldset>
+          <legend>Mouse and camera</legend>
+          <label>Horizontal sensitivity <output for="sensitivityX"></output><input id="sensitivityX" name="sensitivityX" type="range" min="0.2" max="3" step="0.1"></label>
+          <label>Vertical sensitivity <output for="sensitivityY"></output><input id="sensitivityY" name="sensitivityY" type="range" min="0.2" max="3" step="0.1"></label>
+          <label>Camera distance <output for="cameraDistance"></output><input id="cameraDistance" name="cameraDistance" type="range" min="2.2" max="12" step="0.1"></label>
+          <label class="check"><input name="invertY" type="checkbox"> Invert vertical look</label>
+        </fieldset>
+        <fieldset>
+          <legend>Audio and display</legend>
+          <label>Effects volume <output for="audioVolume"></output><input id="audioVolume" name="audioVolume" type="range" min="0" max="1" step="0.05"></label>
+          <label class="check"><input name="showFps" type="checkbox"> Show performance statistics</label>
+        </fieldset>
+        <fieldset>
+          <legend>Resident AI</legend>
+          <label>Controller
+            <select name="residentController">
+              <option value="learned">Shared PPO</option>
+              <option value="rules">Resident rules</option>
+              <option value="compare">Compare PPO and rules</option>
+              <option value="legacy">Original scripted</option>
+            </select>
+          </label>
+          <label>Decision interval <output for="decisionSeconds"></output><input id="decisionSeconds" name="decisionSeconds" type="range" min="1" max="12" step="1"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Town and graphics</legend>
+          <label class="quality">Graphics quality
+            <select name="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+          </label>
+          <label>Pedestrian population <output for="npcCount"></output><input id="npcCount" name="npcCount" type="range" min="0" max="120" step="1"></label>
+          <button type="submit">Apply and restart town</button>
+        </fieldset>
+      </form>
+      <details>
+        <summary>Controls</summary>
+        <dl>
+          <dt>WASD</dt><dd>Move relative to the camera. Hold Shift to run.</dd>
+          <dt>Mouse</dt><dd>Look on foot or in a car. Scroll to zoom. Hold C to look behind.</dd>
+          <dt>E / G</dt><dd>E interacts. G always targets the nearest car or exits your car.</dd>
+          <dt>Driving</dt><dd>W accelerates, S brakes and reverses, A/D steers, Space applies the handbrake.</dd>
+          <dt>Left click / F</dt><dd>Punch.</dd>
+          <dt>I / J / K / V</dt><dd>Open AI inspector, select the previous or next resident, or follow them.</dd>
+          <dt>Escape</dt><dd>Pause and release the mouse.</dd>
+        </dl>
+      </details>
+    </dialog>
+    <aside id="resident-inspector" class="hidden" aria-label="Resident inspector">
+      <h2>Residents</h2>
+      <p>I close · J / K select · V follow · Page Up / Down scroll</p>
+      <div class="resident-scroll">
+        <section class="resident-policy-summary" aria-label="Latest policy decision" hidden>
+          <div class="resident-policy-heading">
+            <h3 class="resident-selected-action"></h3>
+            <span class="resident-model-label"></span>
+          </div>
+          <p class="resident-action-context"></p>
+          <ol class="resident-probabilities" aria-label="Most likely actions"></ol>
+        </section>
+        <pre></pre>
+      </div>
+    </aside>
     <div id="error" class="hidden"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

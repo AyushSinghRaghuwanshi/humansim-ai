@@ -2,15 +2,14 @@
 
 **An Autonomous Multi-Agent Human Behaviour and Urban Intelligence Simulator**
 
-A playable third-person 3D neighbourhood whose residents are driven by a parameter-shared
-reinforcement-learning policy conditioned on personality, needs, emotions, memory and social
-relationships, with a rule-based baseline, ablations and explainability tooling to test
-whether that is actually better.
+A Python multi-agent reinforcement-learning project with a playable Three.js city for
+observing the trained agents. The parameter-shared PPO policy conditions decisions on
+personality, needs, emotions, memory and social relationships. The research suite compares
+it against scripted controllers and tests generalisation on a held-out city.
 
-> **Status: Phase 2 vertical slice.** The city, the player, the day-night cycle and melee
-> fighting are playable, with traffic and daily routines. NPCs are currently **hand-written
-> rules** (they shop, sit in the park, chat, go home at night, and run, watch or fight back if
-> you hit them). Nothing here is trained yet. See [`docs/PROGRESS.md`](docs/PROGRESS.md).
+> **Status: Playable city with persistent residents and a trained PPO actor.** The browser
+> can switch between learned resident decisions, resident rules, a mixed comparison and the
+> original scripted controller. [Project status and desktop acceptance](PROJECT_STATUS.md)
 
 ## Quick start (Windows, PowerShell)
 
@@ -34,42 +33,60 @@ Open <http://localhost:5173>.
 | Key | Action |
 |---|---|
 | W A S D / arrows | move · **Shift** run |
-| Mouse | look all the way round (no click needed; hold the cursor at the screen edge to keep turning) · wheel zoom · **C** look behind |
-| F (or hold right mouse + left click) | punch |
-| E | talk to a nearby person · start a job at a pink marker (deliveries, street race, bounty) |
-| G | get in / out of the nearest car · in a car: **W/S** throttle, brake, reverse · **A/D** steer · **Space** handbrake |
+| Mouse | look freely after capture · wheel zoom · **C** look behind |
+| Left click or F | punch |
+| E | talk, start a job at a pink marker, or enter / exit a car |
+| G | enter or exit the nearest car · an occupied car's driver is pulled out first · **W/S** throttle and brake · **A/D** steer · **Space** handbrake |
 | T | time speed ×1 / ×10 / ×60 · **N** skip 3 hours |
 | 1 2 3 | quality low / medium / high |
 | [ ] | fewer / more NPCs |
 | H | toggle help |
+| I · J / K · V | open the resident inspector · select previous/next resident · toggle follow |
+| Page Up / Down | scroll the resident inspector |
+| Escape | pause and release the mouse · **Resume** recaptures it |
+
+In the pause menu, **Resident AI** selects the controller and decision interval. The inspector
+shows the current activity, history, policy probabilities, inputs, latency and counterfactuals.
+Resident state is saved in the current browser profile. Police and mission actors keep their
+specialised gameplay controllers.
 
 Benchmark overrides: `http://localhost:5173/?quality=high&npcs=30&cars=20`.
 
 **In the town:** hit an officer, or anyone with an officer nearby, and the police come after
-you on foot; get caught and you're cuffed, taken to the station and fined. A car will lose
-them. Knocked-out people drop their cash. Earn money at the pink markers: deliveries from
-the café, a street race (bring a car) and bounties from the police station.
+you on foot. An officer can cuff you after landing at least three punches and more hits
+than you landed on that officer. Arrests take you to the station and cost a fine.
+Knocked-out people drop their cash. Earn money at the pink markers: deliveries from the café,
+a street race (bring a car) and bounties from the police station.
 
 ## Useful commands
 
 ```powershell
 python -m pytest                       # tests
-cd frontend; npm test                  # client rule tests (Node's built-in runner)
+npm test --prefix frontend             # client tests (Node's built-in runner)
 python -m scripts.export_city --seed 7 # regenerate the shared city layout
 python -m scripts.check_stack          # verify the ML stack + quick throughput probe
+python -m training.train_residents --profile smoke --variant conditioned --seed 7
+node evaluation/benchmark_actor.mjs    # time the shipped JS actor outside the renderer
+```
+
+Run an optional local inference API and open its interactive [API docs](http://127.0.0.1:8000/docs).
+
+```powershell
+python -m uvicorn backend.resident_api:app --host 127.0.0.1 --port 8000
 ```
 
 ## Architecture in one paragraph
 
-A Python process owns the world: city layout, navigation, NPC state, perception and the
-decision policy. The Three.js client renders it and sends player intents over WebSockets
-(from Phase 3). The same simulation code is wrapped as a headless Gymnasium/PettingZoo
-environment for PPO training, so learnt behaviour is exactly what runs in the game. The RL
-policy picks *high-level* actions (seek food, socialise, help, avoid…), and deterministic
-navigation and animation execute them. Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Python owns headless simulation, perception, navigation, rewards, training and evaluation.
+PettingZoo, NetworkX, NumPy, PyTorch, Stable-Baselines3 and TensorBoard provide the research
+stack. FastAPI serves the exported policy for Python inference. Three.js owns the playable
+world and can run the same actor weights locally for static hosting. The Python and browser
+runtimes use the same city layout and observation contract. [Architecture](docs/ARCHITECTURE.md) · [Training and evaluation](AI_RESEARCH.md)
 
 ## Documentation
 
+* [Project status and desktop acceptance](PROJECT_STATUS.md)
+* [AI research status](AI_RESEARCH.md)
 * [Architecture & feasibility](docs/ARCHITECTURE.md)
 * [Research plan & hypotheses](docs/RESEARCH_PLAN.md)
 * [Decision log](docs/DECISIONS.md)
@@ -88,8 +105,10 @@ navigation and animation execute them. Details: [`docs/ARCHITECTURE.md`](docs/AR
   then restart the browser. The HUD shows FPS and draw calls; press `1` for the low preset.
 * **Blank page / "Failed to start: city_layout.json".** Run `python -m scripts.export_city`
   from the repo root, or check that `frontend/public/city/city_layout.json` exists.
-* **Mouse look doesn't capture.** Some embedded browsers block pointer lock; click-and-drag
-  to look instead.
+* **Mouse look doesn't capture.** Open the game directly in a desktop browser and click
+  **Hit the streets** or **Resume**. Embedded previews may block pointer lock. The pause menu
+  includes horizontal and vertical sensitivity, inverted Y, camera distance, graphics quality,
+  pedestrian count, effects volume and the performance display.
 
 ## Licence
 

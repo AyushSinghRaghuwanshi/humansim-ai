@@ -5,7 +5,7 @@ import {
   NPC_MAX_HEALTH, NPC_PUNCH_DAMAGE, KO_SECONDS, inPunchRange, reactionTo,
 } from '../combat/rules.js';
 
-// Stand-in townsfolk until the Python simulation drives the NPCs. They pick a random place,
+// The original scripted controller. Unmanaged characters pick a random place,
 // walk there along the pavement, hang around and go somewhere else. Hit one and they react:
 // run, stand and stare, or fight back, depending on how brave they are and how much trouble
 // you're already in. All of this is hand-written rules; the dialogue panel says so.
@@ -90,11 +90,12 @@ export class Wanderer {
 
   // On their feet and out in the street (not lying down, sitting, or indoors).
   get standing() {
+    if (!this.visible) return false;
     return this.state !== 'down' && this.state !== 'rising' && this.state !== 'inside' && this.state !== 'sit';
   }
 
   get visible() {
-    return this.state !== 'inside';
+    return this.state !== 'inside' && !(this.state === 'wander' && this.residentEnabled && this.resident.indoors);
   }
 
   setRoute(nodeIds, lane) {
@@ -177,6 +178,7 @@ export class Wanderer {
     this.position.z += (dz / d) * 0.35;
     this.heading = this.targetHeading = Math.atan2(-dx, -dz);
     this.pendingHit = -1;
+    this.town.residentDirector?.harm(this, attacker);
 
     if (this.health === 0) {
       this.setState('down', KO_SECONDS);
@@ -217,23 +219,37 @@ export class Wanderer {
     this.move(dt, player, this.think(dt, player, events));
   }
 
+  startPunch() {
+    if (this.punchCooldown > 0 || this.body.busy) return;
+    this.heading = this.targetHeading;
+    this.body.play('punch', { speed: NPC_PUNCH_SPEED });
+    this.punchCooldown = NPC_PUNCH_COOLDOWN + this.rand() * 0.5;
+    this.pendingHit = this.body.moveLength('punch', NPC_PUNCH_SPEED) * 0.45;
+  }
+
+  advancePunch(dt, player, events) {
+    this.punchCooldown = Math.max(0, this.punchCooldown - dt);
+    if (this.pendingHit < 0) return;
+    this.pendingHit -= dt;
+    if (this.pendingHit < 0 && this.standing && !player.down && !player.arrested &&
+        inPunchRange(this.position, this.heading, player.position, 1.4)) {
+      this.landPunch(player);
+      events.push({ type: 'player-hurt', by: this });
+    }
+  }
+
+  landPunch(player) {
+    player.hurt(NPC_PUNCH_DAMAGE);
+  }
+
   // Decide what to do this frame; returns how fast we want to be moving.
   think(dt, player, events) {
     const pos = this.position;
     let wantedSpeed = 0;
     this.stateTime -= dt;
-    this.punchCooldown = Math.max(0, this.punchCooldown - dt);
+    this.advancePunch(dt, player, events);
     const toPlayer = Math.hypot(player.position.x - pos.x, player.position.z - pos.z);
     const facePlayer = () => { this.targetHeading = Math.atan2(player.position.x - pos.x, player.position.z - pos.z); };
-
-    // Our own swing connecting, part-way through the punch.
-    if (this.pendingHit >= 0) {
-      this.pendingHit -= dt;
-      if (this.pendingHit < 0 && this.standing && inPunchRange(pos, this.heading, player.position, 1.4)) {
-        player.hurt(NPC_PUNCH_DAMAGE);
-        events.push({ type: 'player-hurt', by: this });
-      }
-    }
 
     switch (this.state) {
       case 'down':
@@ -296,11 +312,8 @@ export class Wanderer {
           this.runFrom(player.position);
         } else if (toPlayer > 1.05) {
           if (!this.body.busy) wantedSpeed = toPlayer > 4 ? this.runSpeed : 2.2;
-        } else if (this.punchCooldown === 0 && !this.body.busy) {
-          this.heading = this.targetHeading;
-          this.body.play('punch', { speed: NPC_PUNCH_SPEED });
-          this.punchCooldown = NPC_PUNCH_COOLDOWN + this.rand() * 0.5;
-          this.pendingHit = this.body.moveLength('punch', NPC_PUNCH_SPEED) * 0.45;
+        } else if (!player.arrested) {
+          this.startPunch();
         }
         break;
       case 'flee':
@@ -312,6 +325,15 @@ export class Wanderer {
         }
         break;
       default: // wander
+        if (this.residentEnabled && !this.pinned) {
+          if (this.chatTime > 0) {
+            this.chatTime -= dt;
+            facePlayer();
+          } else if (this.route.length) {
+            wantedSpeed = this.followRoute(this.walkSpeed);
+          }
+          break;
+        }
         if (this.partner && this.pause > 0) {
           this.targetHeading = Math.atan2(this.partner.position.x - pos.x, this.partner.position.z - pos.z);
           this.pause -= dt;
@@ -431,6 +453,12 @@ export class Wanderer {
 
   // What they say when you press E. Scripted lines that depend on what's happened.
   greeting(stars) {
+    if (this.residentEnabled && (this.resident.relationships.player?.conflict ?? 0) > 0.28) {
+      return 'I remember what happened. Keep your distance.';
+    }
+    if (this.residentEnabled && (this.resident.relationships.player?.friendship ?? 0) > 0.08 && stars < 2) {
+      return `Good to see you again. I'm ${this.doing}.`;
+    }
     if (this.timesHitByPlayer >= 2) return "You again? Get away from me or I'm calling someone.";
     if (this.timesHitByPlayer === 1) return 'You hit me earlier. Keep your distance.';
     if (this.state === 'watch') return "I saw what you did. Not cool.";
@@ -461,6 +489,20 @@ export class Wanderers {
     return person;
   }
 
+  createTrafficDriver() {
+    const outfits = this.outfits.length ? this.outfits : OUTFITS;
+    const outfit = outfits[Math.floor(this.rand() * outfits.length)];
+    const driver = new Wanderer(this.nextId++, outfit, this.town, this.rand, false);
+    driver.body.play('sit');
+    driver.object3d.visible = false;
+    return driver;
+  }
+
+  releaseTrafficDriver(driver) {
+    driver.leftCarFor = 0;
+    return this.add(driver);
+  }
+
   // Add someone at a spot (a driver you've just thrown out of their car, say). Uses an outfit
   // that's already loaded. Keeps the crowd from growing without limit.
   spawn(at) {
@@ -475,19 +517,28 @@ export class Wanderers {
 
   // `camera`: used to skip drawing and animating people who are off screen; `farthest`:
   // how far you can see before the fog hides everything.
-  update(dt, player, camera, farthest) {
+  update(dt, player, camera, farthest, observer = player.position) {
     if (camera) {
       this.viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       this.frustum.setFromProjectionMatrix(this.viewMatrix);
     }
     for (const person of this.people) {
-      const distance = person.position.distanceTo(player.position);
+      const distance = person.position.distanceTo(observer);
       this.sphere.center.set(person.position.x, person.position.y + 0.9, person.position.z);
       const onScreen = !camera || (distance < farthest && this.frustum.intersectsSphere(this.sphere));
       person.object3d.visible = person.visible && onScreen;
       // Close up: every frame. Across the street: every other frame. Off screen: rarely.
       person.animateEvery = !onScreen ? 12 : distance < 25 ? 1 : distance < 60 ? 2 : 4;
       person.update(dt, player, this.events);
+      if (person.leftCarFor != null) person.leftCarFor += dt;
+    }
+    for (let i = this.people.length - 1; i >= 0; i--) {
+      const person = this.people[i];
+      if (person.leftCarFor > 45 && person.state === 'wander' && person.position.distanceTo(observer) > 75 && !person.object3d.visible) {
+        person.endChat();
+        this.town.scene.remove(person.object3d);
+        this.people.splice(i, 1);
+      }
     }
     this.recycleTimer -= dt;
     if (this.recycleTimer <= 0) {
@@ -519,7 +570,7 @@ export class Wanderers {
   recycle(near, camera) {
     const { nav } = this.town;
     for (const person of this.people) {
-      if (person.pinned || person.position.distanceTo(near) < RECYCLE_BEYOND) continue;
+      if (person.residentEnabled || person.pinned || person.position.distanceTo(near) < RECYCLE_BEYOND) continue;
       if (person.state !== 'wander' && person.state !== 'inside' && person.state !== 'patrol') continue;
       for (let attempt = 0; attempt < 12; attempt++) {
         const node = nav.nodes[Math.floor(this.rand() * nav.nodes.length)];
@@ -545,7 +596,7 @@ export class Wanderers {
     this.pairTimer = (this.pairTimer ?? 0) - dt;
     if (this.pairTimer > 0) return;
     this.pairTimer = 0.5;
-    const idle = this.people.filter((p) => p.state === 'wander' && !p.partner && !p.route.length && p.pause > 1.5 && p.chatTime <= 0);
+    const idle = this.people.filter((p) => !p.residentEnabled && p.state === 'wander' && !p.partner && !p.route.length && p.pause > 1.5 && p.chatTime <= 0);
     for (let i = 0; i < idle.length; i++) {
       const a = idle[i];
       if (a.partner) continue;

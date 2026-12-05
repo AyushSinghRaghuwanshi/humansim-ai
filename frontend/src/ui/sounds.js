@@ -3,12 +3,26 @@
 export class Sounds {
   constructor() {
     this.ctx = null;
+    this.volume = 0.8;
+    this.output = null;
   }
 
   // Browsers only allow audio after the player has clicked something.
   unlock() {
-    if (!this.ctx) this.ctx = new AudioContext();
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (!this.ctx) {
+      const Audio = globalThis.AudioContext;
+      if (!Audio) return;
+      this.ctx = new Audio();
+      this.output = this.ctx.createGain();
+      this.output.gain.value = this.volume;
+      this.output.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+  }
+
+  setVolume(volume) {
+    this.volume = volume;
+    if (this.output) this.output.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.02);
   }
 
   noise(duration) {
@@ -33,7 +47,7 @@ export class Sounds {
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.12, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.connect(filter).connect(gain).connect(this.output);
     src.start(now);
   }
 
@@ -49,7 +63,7 @@ export class Sounds {
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = 1500;
-    filter.connect(gain).connect(ctx.destination);
+    filter.connect(gain).connect(this.output);
     for (const f of [392, 494]) {
       const osc = ctx.createOscillator();
       osc.type = 'sawtooth';
@@ -70,7 +84,7 @@ export class Sounds {
     const body = ctx.createGain();
     body.gain.setValueAtTime(0.5 * strength, now);
     body.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-    osc.connect(body).connect(ctx.destination);
+    osc.connect(body).connect(this.output);
     osc.start(now);
     osc.stop(now + 0.22);
 
@@ -81,7 +95,7 @@ export class Sounds {
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.35 * strength, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-    slap.connect(filter).connect(gain).connect(ctx.destination);
+    slap.connect(filter).connect(gain).connect(this.output);
     slap.start(now);
   }
 
@@ -95,7 +109,7 @@ export class Sounds {
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(volume, t + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(this.output);
     osc.start(t);
     osc.stop(t + length + 0.02);
   }
@@ -130,7 +144,7 @@ export class Sounds {
       gain.gain.exponentialRampToValueAtTime(0.05, now + start + 0.02);
       gain.gain.setValueAtTime(0.05, now + start + 0.28);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + start + 0.32);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(this.output);
       for (const o of [osc, wobble]) { o.start(now + start); o.stop(now + start + 0.34); }
     }
   }
