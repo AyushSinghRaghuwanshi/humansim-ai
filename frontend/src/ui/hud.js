@@ -1,6 +1,7 @@
 // Everything drawn over the 3D view: clock, health, stars, the person you're fighting,
 // prompts, subtitles, district names, the knocked-out screen and the frame stats.
 import { MAX_STARS, PLAYER_MAX_HEALTH } from '../combat/rules.js';
+import { formatCash } from '../economy/rules.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -20,6 +21,14 @@ export class Hud {
     this.target = $('target');
     this.knockedOut = $('knocked-out');
     this.speedo = $('speedo');
+    this.money = $('hud-money');
+    this.busted = $('busted');
+    this.fader = $('fade');
+    this.notice = $('notice');
+    this.big = $('big');
+    this.objective = $('objective');
+    this.noticeLeft = 0;
+    this.bigLeft = 0;
     this.button = this.start.querySelector('button');
     this.frames = 0;
     this.elapsed = 0;
@@ -84,6 +93,51 @@ export class Hud {
     this.speedo.classList.toggle('hidden', kmh == null);
   }
 
+  // delta: how much it just changed by, to flash green or red.
+  setMoney(cash, delta = 0) {
+    this.money.textContent = formatCash(cash);
+    if (!delta) return;
+    this.money.classList.remove('gain', 'loss');
+    void this.money.offsetWidth; // restart the flash animation
+    this.money.classList.add(delta > 0 ? 'gain' : 'loss');
+  }
+
+  showBusted(on) {
+    this.busted.classList.toggle('hidden', !on);
+  }
+
+  // Fade the whole screen to black and back.
+  fade(on) {
+    this.fader.classList.toggle('on', on);
+  }
+
+  // A short line at the top of the screen.
+  showNotice(text) {
+    this.notice.textContent = text;
+    this.notice.classList.add('show');
+    this.noticeLeft = 3;
+  }
+
+  // The big centred title for mission start, pass and fail.
+  showBig(title, sub = '') {
+    this.big.querySelector('.title').textContent = title;
+    this.big.querySelector('.sub').textContent = sub;
+    this.big.classList.add('show');
+    this.bigLeft = 3.2;
+  }
+
+  // What to do now, with a countdown; null hides it.
+  setObjective(text, secondsLeft = 0) {
+    const s = Math.max(0, Math.ceil(secondsLeft));
+    const key = text ? `${text}|${s}` : '';
+    if (!this.changed('objective', key)) return;
+    this.objective.classList.toggle('hidden', !text);
+    if (!text) return;
+    this.objective.querySelector('.what').textContent = text;
+    this.objective.querySelector('.time').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    this.objective.classList.toggle('hurry', s <= 10);
+  }
+
   setStars(count) {
     if (!this.changed('stars', count)) return;
     [...this.stars.children].forEach((star, i) => star.classList.toggle('on', i < count));
@@ -136,6 +190,14 @@ export class Hud {
     if (this.dialogueLeft > 0) {
       this.dialogueLeft -= dt;
       if (this.dialogueLeft <= 0) this.dialogue.classList.remove('visible');
+    }
+    if (this.noticeLeft > 0) {
+      this.noticeLeft -= dt;
+      if (this.noticeLeft <= 0) this.notice.classList.remove('show');
+    }
+    if (this.bigLeft > 0) {
+      this.bigLeft -= dt;
+      if (this.bigLeft <= 0) this.big.classList.remove('show');
     }
     if (this.areaLeft > 0) {
       this.areaLeft -= dt;

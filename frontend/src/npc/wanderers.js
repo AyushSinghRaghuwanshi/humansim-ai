@@ -10,15 +10,26 @@ import {
 // run, stand and stare, or fight back, depending on how brave they are and how much trouble
 // you're already in. All of this is hand-written rules; the dialogue panel says so.
 
-const NAMES = ['Marisol Vega', 'Theo Okafor', 'Priya Raman', 'Dale Whitcombe', 'Lucía Ferreira', 'Kenji Mori',
-  'Amara Diallo', 'Bram de Vries', 'Rosa Delgado', 'Felix Novak', 'Hana Sato', 'Omar Haddad',
-  'Celeste Moreau', 'Jamal Brooks', 'Ingrid Holm', 'Rafael Cruz', 'Nadia Petrova', 'Wes Callahan'];
+const FIRST = ['Marisol', 'Theo', 'Priya', 'Dale', 'Lucía', 'Kenji', 'Amara', 'Bram', 'Rosa', 'Felix', 'Hana',
+  'Omar', 'Celeste', 'Jamal', 'Ingrid', 'Rafael', 'Nadia', 'Wes', 'Tomás', 'Grace', 'Ayo', 'Mei', 'Dmitri',
+  'Lena', 'Carlos', 'Fatima', 'Owen', 'Sunita', 'Marco', 'Keisha', 'Viktor', 'Elena', 'Jun', 'Rhea', 'Abel'];
+const LAST = ['Vega', 'Okafor', 'Raman', 'Whitcombe', 'Ferreira', 'Mori', 'Diallo', 'de Vries', 'Delgado',
+  'Novak', 'Sato', 'Haddad', 'Moreau', 'Brooks', 'Holm', 'Cruz', 'Petrova', 'Callahan', 'Lindqvist', 'Mensah',
+  'Ortiz', 'Kowalski', 'Nakamura', 'Reyes', 'Byrne', 'Adeyemi', 'Rossi', 'Chen', 'Duarte'];
+// Stepping through both lists at different strides gives a few hundred distinct names.
+export const nameFor = (id) => `${FIRST[(id * 7) % FIRST.length]} ${LAST[(id * 11 + 3) % LAST.length]}`;
 
 const RADIUS = 0.3;
 const INDOOR_KINDS = new Set(['home', 'work', 'shop', 'food', 'community']);
 const isNight = (hours) => hours >= 22 || hours < 6;
 const NPC_PUNCH_SPEED = 1.5;
 const NPC_PUNCH_COOLDOWN = 1.3;
+
+// Keeping a big crowd cheap: people further than this from you are moved to somewhere just
+// out of sight nearer you, so the streets you're on stay busy without simulating the whole
+// town in detail.
+const RECYCLE_BEYOND = 85;
+const RESPAWN_RING = [25, 75];
 
 // Outfits for `count` people, never the player's own look.
 export function outfitsFor(count, seed, exclude = null) {
@@ -27,10 +38,20 @@ export function outfitsFor(count, seed, exclude = null) {
   return Array.from({ length: count }, () => pool[Math.floor(rand() * pool.length)]);
 }
 
-class Wanderer {
+// Most people carry a bit of cash; office workers carry more.
+function pocketMoney(outfit, rand) {
+  if (rand() < 0.3) return 0;
+  const base = outfit.startsWith('Business') ? 60 : 10;
+  return Math.round(base + rand() * base * 2.5);
+}
+
+export class Wanderer {
   constructor(id, outfit, town, rand, castShadow) {
     this.id = id;
-    this.name = NAMES[id % NAMES.length];
+    this.name = nameFor(id);
+    this.outfit = outfit;
+    this.cash = pocketMoney(outfit, rand);
+    this.pinned = false; // true while a mission or the police need this person to stay put
     this.town = town;
     this.rand = rand;
     this.body = new Person(outfit, rand, { castShadow, height: 0.94 + rand() * 0.12 });
@@ -95,7 +116,14 @@ class Wanderer {
     // Late at night most people head home.
     const homes = layout.destinations.filter((d) => d.kind === 'home');
     const pool = isNight(this.town.hours()) && this.rand() < 0.75 ? homes : layout.destinations;
-    const place = pool[Math.floor(this.rand() * pool.length)];
+    // Most trips are local: of a few random places, go to the nearest.
+    let place = null, best = Infinity;
+    for (let i = 0; i < 5; i++) {
+      const option = pool[Math.floor(this.rand() * pool.length)];
+      const node = nav.nodes[option.node];
+      const d = Math.hypot(node.x - pos.x, node.z - pos.z);
+      if (d < best) { best = d; place = option; }
+    }
     this.setRoute(nav.path(nav.nearest(pos.x, pos.z), place.node), this.lane);
     this.place = place;
     this.doing = `walking to ${place.name}`;
@@ -156,6 +184,11 @@ class Wanderer {
       this.speed = 0;
       this.body.knockDown();
       this.doing = 'out cold on the pavement';
+      if (this.cash > 0) {
+        // Whatever was in their pockets ends up on the pavement.
+        this.town.dropCash?.(this.position, this.cash);
+        this.cash = 0;
+      }
       return 'knockout';
     }
     this.body.play('flinch', { speed: 1.5 });
@@ -181,6 +214,11 @@ class Wanderer {
   }
 
   update(dt, player, events) {
+    this.move(dt, player, this.think(dt, player, events));
+  }
+
+  // Decide what to do this frame; returns how fast we want to be moving.
+  think(dt, player, events) {
     const pos = this.position;
     let wantedSpeed = 0;
     this.stateTime -= dt;
@@ -292,9 +330,14 @@ class Wanderer {
           this.pause = 0.5;
         }
     }
+    return wantedSpeed;
+  }
 
-    // Step aside if the player walks into us (unless we're lying on the ground).
-    if (this.standing && this.state !== 'fight') {
+  // Turn, step and animate.
+  move(dt, player, wantedSpeed) {
+    const pos = this.position;
+    // Step aside if the player walks into us (unless we're lying down or after them).
+    if (this.standing && this.state !== 'fight' && this.state !== 'chase' && this.state !== 'cuffing') {
       const ax = pos.x - player.position.x, az = pos.z - player.position.z;
       const gap = Math.hypot(ax, az);
       if (gap < 0.8 && gap > 1e-4) {
@@ -315,7 +358,7 @@ class Wanderer {
     }
     pos.y = THREE.MathUtils.lerp(pos.y, this.town.heightAt(pos.x, pos.z), 1 - Math.exp(-15 * dt));
     this.object3d.rotation.y = this.heading;
-    this.body.update(dt, this.standing ? this.speed : 0);
+    this.body.update(dt, this.standing ? this.speed : 0, this.animateEvery ?? 1);
   }
 
   // Got to where we were going: go in, find a bench, or just hang about.
@@ -333,10 +376,10 @@ class Wanderer {
         return;
       }
     }
-    const goIn = place.building && INDOOR_KINDS.has(place.kind) && this.rand() < (night && place.kind === 'home' ? 0.95 : 0.55);
+    const goIn = place.building && INDOOR_KINDS.has(place.kind) && this.rand() < (night && place.kind === 'home' ? 0.95 : 0.35);
     if (goIn) {
       // Night at home lasts a good while; a shop visit is quick.
-      const stay = night && place.kind === 'home' ? 60 + this.rand() * 90 : 12 + this.rand() * 25;
+      const stay = night && place.kind === 'home' ? 60 + this.rand() * 90 : 8 + this.rand() * 14;
       this.setState('inside', stay);
       this.object3d.visible = false;
       this.doing = place.kind === 'home' ? `at home in ${place.name}` : `inside ${place.name}`;
@@ -404,7 +447,18 @@ export class Wanderers {
     this.outfits = outfits;
     this.castShadow = castShadow;
     this.people = outfits.map((outfit, i) => new Wanderer(i, outfit, town, rand, castShadow));
+    this.nextId = this.people.length;
     this.events = [];
+    this.frustum = new THREE.Frustum();
+    this.viewMatrix = new THREE.Matrix4();
+    this.sphere = new THREE.Sphere(new THREE.Vector3(), 1.3);
+    this.recycleTimer = 0;
+  }
+
+  // Someone who isn't one of the ordinary townsfolk (a police officer, say).
+  add(person) {
+    this.people.push(person);
+    return person;
   }
 
   // Add someone at a spot (a driver you've just thrown out of their car, say). Uses an outfit
@@ -412,15 +466,34 @@ export class Wanderers {
   spawn(at) {
     if (!this.outfits.length || this.people.length >= this.outfits.length + 8) return null;
     const outfit = this.outfits[Math.floor(this.rand() * this.outfits.length)];
-    const person = new Wanderer(this.people.length, outfit, this.town, this.rand, this.castShadow);
+    const person = new Wanderer(this.nextId++, outfit, this.town, this.rand, this.castShadow);
     person.position.set(at.x, this.town.heightAt(at.x, at.z), at.z);
     person.pause = 3;
     this.people.push(person);
     return person;
   }
 
-  update(dt, player) {
-    for (const person of this.people) person.update(dt, player, this.events);
+  // `camera`: used to skip drawing and animating people who are off screen; `farthest`:
+  // how far you can see before the fog hides everything.
+  update(dt, player, camera, farthest) {
+    if (camera) {
+      this.viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      this.frustum.setFromProjectionMatrix(this.viewMatrix);
+    }
+    for (const person of this.people) {
+      const distance = person.position.distanceTo(player.position);
+      this.sphere.center.set(person.position.x, person.position.y + 0.9, person.position.z);
+      const onScreen = !camera || (distance < farthest && this.frustum.intersectsSphere(this.sphere));
+      person.object3d.visible = person.visible && onScreen;
+      // Close up: every frame. Across the street: every other frame. Off screen: rarely.
+      person.animateEvery = !onScreen ? 12 : distance < 25 ? 1 : distance < 60 ? 2 : 4;
+      person.update(dt, player, this.events);
+    }
+    this.recycleTimer -= dt;
+    if (this.recycleTimer <= 0) {
+      this.recycleTimer = 1;
+      this.recycle(player.position, camera);
+    }
     this.pairUp(dt);
     // Nudge apart anyone standing inside someone else. n^2, but n is small.
     const room = 0.75;
@@ -437,6 +510,32 @@ export class Wanderers {
         const push = (room - d) / 2;
         a.x -= nx * push; a.z -= nz * push;
         b.x += nx * push; b.z += nz * push;
+      }
+    }
+  }
+
+  // Bring anyone wandering far away back into the streets near you, somewhere you aren't
+  // looking, so nobody pops into view.
+  recycle(near, camera) {
+    const { nav } = this.town;
+    for (const person of this.people) {
+      if (person.pinned || person.position.distanceTo(near) < RECYCLE_BEYOND) continue;
+      if (person.state !== 'wander' && person.state !== 'inside' && person.state !== 'patrol') continue;
+      for (let attempt = 0; attempt < 12; attempt++) {
+        const node = nav.nodes[Math.floor(this.rand() * nav.nodes.length)];
+        const d = Math.hypot(node.x - near.x, node.z - near.z);
+        if (d < RESPAWN_RING[0] || d > RESPAWN_RING[1]) continue;
+        if (camera && attempt < 10) {
+          // Prefer somewhere behind the camera.
+          const toNode = new THREE.Vector3(node.x, 1, node.z).sub(camera.position).normalize();
+          if (toNode.dot(camera.getWorldDirection(new THREE.Vector3())) > 0.3) continue;
+        }
+        person.setState(person.state === 'patrol' ? 'patrol' : 'wander');
+        person.position.set(node.x, this.town.heightAt(node.x, node.z), node.z);
+        person.route = [];
+        person.pause = this.rand() * 2;
+        person.object3d.visible = true;
+        break;
       }
     }
   }

@@ -34,9 +34,9 @@ Open <http://localhost:5173>.
 | Key | Action |
 |---|---|
 | W A S D / arrows | move · **Shift** run |
-| Mouse | look (click to capture; drag works too) · wheel zoom |
+| Mouse | look all the way round (no click needed; hold the cursor at the screen edge to keep turning) · wheel zoom · **C** look behind |
 | F (or hold right mouse + left click) | punch |
-| E | talk to a nearby person |
+| E | talk to a nearby person · start a job at a pink marker (deliveries, street race, bounty) |
 | G | get in / out of the nearest car · in a car: **W/S** throttle, brake, reverse · **A/D** steer · **Space** handbrake |
 | T | time speed ×1 / ×10 / ×60 · **N** skip 3 hours |
 | 1 2 3 | quality low / medium / high |
@@ -44,6 +44,11 @@ Open <http://localhost:5173>.
 | H | toggle help |
 
 Benchmark overrides: `http://localhost:5173/?quality=high&npcs=30&cars=20`.
+
+**In the town:** hit an officer, or anyone with an officer nearby, and the police come after
+you on foot; get caught and you're cuffed, taken to the station and fined. A car will lose
+them. Knocked-out people drop their cash. Earn money at the pink markers: deliveries from
+the café, a street race (bring a car) and bounties from the police station.
 
 ## Useful commands
 

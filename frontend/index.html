@@ -13,6 +13,7 @@
     <div id="hud-status">
       <div id="hud-clock">12:00</div>
       <div class="bar health"><div id="hud-health"></div></div>
+      <div id="hud-money">$00000000</div>
       <div id="hud-stars"></div>
       <div id="speedo" class="hidden"></div>
     </div>
@@ -29,14 +30,19 @@
     <div id="dialogue"></div>
 
     <div id="knocked-out" class="hidden"><span>Knocked out</span></div>
+    <div id="busted" class="hidden"><span>Busted</span></div>
+    <div id="fade"></div>
+    <div id="notice"></div>
+    <div id="big"><div class="title"></div><div class="sub"></div></div>
+    <div id="objective" class="hidden"><span class="what"></span><span class="time"></span></div>
 
     <div id="help" class="panel hidden">
       <h3>Controls</h3>
       <dl>
         <dt>W A S D</dt><dd>move · <b>Shift</b> run</dd>
-        <dt>Mouse</dt><dd>look (click to capture, or drag) · wheel zoom</dd>
+        <dt>Mouse</dt><dd>look all the way round · push the cursor to the screen edge to keep turning · wheel zoom · <b>C</b> look behind</dd>
         <dt>F</dt><dd>punch · or hold <b>right mouse</b> and left-click</dd>
-        <dt>E</dt><dd>talk to someone nearby</dd>
+        <dt>E</dt><dd>talk to someone nearby · start a job at a <b>pink marker</b></dd>
         <dt>G</dt><dd>get in / out of a car · <b>W S</b> drive · <b>A D</b> steer · <b>Space</b> handbrake</dd>
         <dt>T · N</dt><dd>time ×1 / ×10 / ×60 · skip 3 hours</dd>
         <dt>1 2 3</dt><dd>quality low / medium / high</dd>
@@ -52,7 +58,7 @@
         <p class="sub">An autonomous multi-agent human behaviour and urban intelligence simulator</p>
         <p id="loading"></p>
         <button>Hit the streets</button>
-        <p class="keys"><b>WASD</b> move · <b>Shift</b> run · <b>F</b> punch · <b>E</b> talk · <b>G</b> car · <b>H</b> controls</p>
+        <p class="keys"><b>WASD</b> move · <b>Shift</b> run · <b>F</b> punch · <b>E</b> talk / jobs · <b>G</b> car · <b>H</b> controls</p>
         <p class="phase">Early build. The townsfolk run on hand-written rules for now; their learnt AI brains come next.</p>
       </div>
     </div>

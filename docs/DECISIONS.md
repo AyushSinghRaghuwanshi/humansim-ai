@@ -110,3 +110,29 @@ environment map every few game-seconds so materials pick up sky light, and a blo
 makes lamps, headlights and neon glow. The bloom threshold sits above the daytime sky (the
 render target is high-range) and drops at night; without that the whole picture went white.
 The low preset skips post-processing.
+
+**D-018 · 2026-12-05 · A 400 m town with a crowd that follows you.** The town is now a 5×5
+road grid (400 m square, about 160 buildings, two parks, a police station). Simulating and
+drawing hundreds of skinned people would not run on the target laptop, so about 70
+townsfolk are kept near the player instead: anyone more than 85 m away is moved to a spot
+25 to 75 m away, preferably behind the camera. People off screen are not drawn and are only
+animated every twelfth frame; people across the street every second or fourth frame. Most
+trips are local (the nearest of five random places). The research simulation is unaffected:
+this only concerns the browser's stand-in NPCs.
+
+**D-019 · 2026-12-05 · Police, cash and jobs as client-side game rules.** Eight officers
+(Rocketbox police avatars) walk a beat. Hitting an officer, or anyone within 32 m of one, or
+reaching three stars, starts a chase on foot; officers are slightly faster than a running
+player, a car loses them after 12 s out of range, and a catch means handcuffs (posed in
+code), a fade to the station, a fine and a clean record. Knocked-out people drop their
+cash. Three jobs pay: deliveries, a checkpoint race and a bounty (no police trouble for
+that one fight). The money rules are plain functions with unit tests; the wallet is kept in
+localStorage. Like the rest of the NPC logic these are hand-written placeholders, separate
+from the Python simulation.
+
+**D-020 · 2026-12-05 · Softer light, real street lights near the player.** Sun 2.1 (was
+3.2), more haze, lower daytime exposure. At night the nearest 8 lamps (4 on low, 12 on high)
+get real point lights that follow you; the rest keep their glowing bulbs and painted light
+pools. The night bloom threshold went from 0.9 to 2.2, because with the brighter night
+lighting the lower threshold made the whole picture glow white.
+

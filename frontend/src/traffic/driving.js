@@ -40,6 +40,7 @@ export class Driving {
 
   // G pressed.
   toggle() {
+    if (this.player.arrested) return;
     if (this.car) this.getOut();
     else if (!this.player.down) {
       const car = this.nearestCar();
@@ -66,6 +67,7 @@ export class Driving {
         const fight = driver.bravery > 0.6;
         if (fight) { driver.setState('fight', 10); driver.doing = 'trying to get their car back'; } else driver.runFrom(car.position);
         this.hud.showDialogue(driver.name, fight ? "Hey! That's my car! Get out!" : 'My car! Somebody stop them!', 'scripted for now');
+        this.npcs.witness(car.position.clone(), this.fights.stars, driver);
       }
     }
   }
@@ -98,7 +100,7 @@ export class Driving {
   update(dt, cameraYaw) {
     const car = this.car;
     if (!car) {
-      const near = this.player.down ? null : this.nearestCar();
+      const near = this.player.down || this.player.arrested ? null : this.nearestCar();
       return near ? 'G  get in the car' : null;
     }
     const throttle = this.held('KeyW', 'ArrowUp') ? 1 : 0;

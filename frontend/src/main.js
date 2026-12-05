@@ -5,7 +5,7 @@ import { setAnisotropy, seededRandom } from './world/textures.js';
 import { buildCity } from './world/city.js';
 import { DayNight } from './world/dayNight.js';
 import { CollisionWorld } from './world/collision.js';
-import { preloadOutfits } from './characters/people.js';
+import { preloadOutfits, OUTFITS, POLICE_OUTFITS } from './characters/people.js';
 import { Player } from './player/player.js';
 import { ThirdPersonCamera } from './camera/thirdPersonCamera.js';
 import { NavGraph } from './nav/navGraph.js';
@@ -17,9 +17,15 @@ import { Fights } from './combat/fights.js';
 import { Traffic } from './traffic/traffic.js';
 import { Driving } from './traffic/driving.js';
 import { PostFx } from './world/postfx.js';
+import { StreetLights } from './world/streetLights.js';
+import { Wallet } from './economy/wallet.js';
+import { Pickups } from './economy/pickups.js';
+import { Police } from './police/police.js';
+import { Missions } from './missions/missions.js';
 
 const PLAYER_OUTFIT = 'Male_Adult_01';
 const TIME_SPEEDS = [1, 10, 60];
+const OFFICERS = 8;
 
 async function start() {
   const settings = loadSettings();
@@ -32,7 +38,6 @@ async function start() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.85;
   renderer.shadowMap.enabled = quality.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   document.getElementById('app').appendChild(renderer.domElement);
@@ -47,7 +52,9 @@ async function start() {
 
   const npcOutfits = outfitsFor(settings.npcCount, 7, PLAYER_OUTFIT);
   hud.setLoading('Getting everyone dressed…');
-  await preloadOutfits([PLAYER_OUTFIT, ...npcOutfits]);
+  // Every look is loaded up front: thrown-out drivers, bounty targets and the police can
+  // appear at any time.
+  await preloadOutfits([PLAYER_OUTFIT, ...OUTFITS, ...POLICE_OUTFITS]);
   hud.setLoading(null);
 
   const city = buildCity(layout, scene, quality);
@@ -89,6 +96,19 @@ async function start() {
   const fights = new Fights(player, npcs, hud, sounds);
   const minimap = new Minimap(document.querySelector('#minimap canvas'), layout, document.querySelector('#minimap .north'));
   const driving = new Driving({ player, traffic, npcs, fights, collision, heightAt: city.heightAt, hud, sounds });
+  const streetLights = new StreetLights(scene, layout, quality.streetLights);
+  const wallet = new Wallet(hud);
+  const pickups = new Pickups(scene, wallet, sounds, hud);
+  town.dropCash = (where, amount) => pickups.drop(where, amount);
+  const rand = seededRandom(99);
+  const police = new Police({
+    town, npcs, player, fights, hud, sounds, driving, wallet, count: OFFICERS, castShadow: quality.shadows, rand,
+  });
+  fights.onRespawn = () => {
+    police.wanted = false;
+    police.standDown();
+  };
+  const missions = new Missions({ town, player, driving, npcs, wallet, hud, sounds, police, castShadow: quality.shadows, rand });
   let district = null;
   let playing = false;
 
@@ -121,7 +141,7 @@ async function start() {
         break;
       case 'BracketLeft':
       case 'BracketRight':
-        settings.npcCount = THREE.MathUtils.clamp(settings.npcCount + (e.code === 'BracketRight' ? 3 : -3), 0, 60);
+        settings.npcCount = THREE.MathUtils.clamp(settings.npcCount + (e.code === 'BracketRight' ? 10 : -10), 0, 120);
         saveSettings(settings);
         location.reload();
         break;
@@ -132,9 +152,10 @@ async function start() {
         }
         break;
       case 'KeyE': {
+        if (!playing || e.repeat || missions.interact()) break;
         if (driving.driving) break;
-        const npc = npcs.nearest(player.position, 2.6, (p) => p.state === 'wander' || p.state === 'watch');
-        if (npc && !player.down) {
+        const npc = npcs.nearest(player.position, 2.6, (p) => p.state === 'wander' || p.state === 'watch' || p.state === 'patrol');
+        if (npc && !player.down && !player.arrested) {
           const line = npc.greeting(fights.stars);
           if (npc.state === 'wander') npc.chat();
           hud.showDialogue(npc.name, line, 'scripted for now');
@@ -151,6 +172,7 @@ async function start() {
     hud.start.classList.add('hidden');
     sounds.unlock();
     playing = true;
+    view.active = true;
     document.body.classList.add('playing');
     if (district) hud.showArea(district);
     Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(() => {});
@@ -169,13 +191,19 @@ async function start() {
   const clock = new THREE.Clock();
   const stats = { fps: 0, frameMs: 0, drawCalls: 0, triangles: 0 };
   // Handy from the dev-tools console, and used for benchmarking.
-  window.__humansim = { stats, settings, layout, dayNight, player, camera: view, npcs, fights, traffic, driving, postFx, renderer };
+  window.__humansim = {
+    stats, settings, layout, dayNight, player, camera: view, npcs, fights, traffic, driving, postFx, renderer,
+    police, missions, wallet, pickups,
+  };
 
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
     if (!driving.driving) player.update(dt, view.yaw, collision, city.heightAt, [...npcs.colliders(), ...traffic.colliders()]);
     const carPrompt = playing ? driving.update(dt, view.yaw) : null;
-    npcs.update(dt, player);
+    npcs.update(dt, player, camera, quality.fogFar);
+    police.update(dt);
+    const jobPrompt = playing ? missions.update(dt) : null;
+    pickups.update(dt, driving.driving ? driving.car.position : player.position, !player.down && !player.arrested);
     const walkers = npcs.walkers();
     if (!driving.driving) walkers.push({ x: player.position.x, z: player.position.z });
     for (const car of traffic.update(dt, walkers, dayNight.nightFactor, player.position)) {
@@ -184,15 +212,17 @@ async function start() {
     fights.update(dt);
     view.update(dt, driving.driving ? driving.car.position : player.position, driving.driving ? driving.car.heading : null);
     dayNight.update(dt, player.position, city);
+    streetLights.update(dt, player.position, dayNight.nightFactor);
     hud.update(dt);
 
-    const near = player.down || driving.driving ? null : npcs.nearest(player.position, 2.6, (p) => p.state === 'wander' || p.state === 'watch');
-    hud.setPrompt(near && playing ? `E  talk to ${near.name}` : carPrompt);
+    const near = player.down || player.arrested || driving.driving ? null
+      : npcs.nearest(player.position, 2.6, (p) => p.state === 'wander' || p.state === 'watch' || p.state === 'patrol');
+    hud.setPrompt(jobPrompt ?? (near && playing ? `E  talk to ${near.name}` : carPrompt));
     hud.setHealth(player.health);
     hud.setStars(fights.stars);
     minimap.draw(player.position, player.heading, view.yaw,
-      npcs.people.filter((p) => p.visible).map((p) => ({ x: p.position.x, z: p.position.z, state: p.state })),
-      traffic.cars);
+      npcs.people.filter((p) => p.visible).map((p) => ({ x: p.position.x, z: p.position.z, state: p.state, police: Boolean(p.police) })),
+      traffic.cars, missions.markers(), pickups.spots);
     const here = districtAt(layout, player.position.x, player.position.z);
     if (here && here !== district) {
       district = here;
@@ -204,7 +234,7 @@ async function start() {
       Object.assign(stats, {
         fps: hud.fps, frameMs: hud.frameMs, drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
       });
-      hud.setStats({ quality: quality.name, npcCount: settings.npcCount, carCount: settings.carCount, timeScale: dayNight.timeScale, ...stats });
+      hud.setStats({ quality: quality.name, npcCount: npcs.people.length, carCount: settings.carCount, timeScale: dayNight.timeScale, ...stats });
     }
     hud.setClock(dayNight.clockString, dayNight.nightFactor > 0.5);
   });

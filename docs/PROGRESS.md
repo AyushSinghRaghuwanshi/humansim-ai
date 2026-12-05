@@ -2,6 +2,27 @@
 
 Read this first when resuming in a new conversation, then `DECISIONS.md`.
 
+## Update, 2026-12-05 (final pass): bigger town, crowds, police, money and jobs
+
+* Town: 400 m square, 5×5 roads, 162 buildings, two parks, Bayside Police Station
+  (`python -m scripts.export_city`; Python layout tests updated and passing). (D-018)
+* Crowd: 70 townsfolk by default (`?npcs=` up to 120), kept near you; 7 more Rocketbox
+  outfits (office, delivery, construction, 3 police). Measured in the browser pane: 21
+  people within 30 m and 60 FPS (16.6 ms, the screen's refresh limit) with 78 people and
+  22 cars on medium.
+* Police: 8 officers on patrol; chase, handcuffs, station, fine. Checked in the pane: punched
+  someone 10 m from an officer, the chase started, the officer grabbed the player in about
+  2.5 s, and the player ended up at the station fined $50 with no stars. (D-019)
+* Money: counter under the stars; knocked-out people drop their cash (checked: $18 dropped
+  and collected). Jobs at pink markers, all three checked passing in the pane: delivery
+  +$133, race +$323, bounty +$250.
+* Camera: no click needed; the cursor turns the view, the screen edge keeps it turning, and
+  C looks behind (checked with synthetic mouse events).
+* Light: softer daylight; working street lights at night. (D-020)
+* Tests: 9/9 JS (4 new money tests), Python layout tests pass, production build succeeds.
+* Not done: police cars (officers are on foot only); jobs are scripted and simple; the race
+  wasn't driven by hand end to end (checkpoints were checked by moving the car).
+
 ## Update, 2026-12-05 (late night): driving, realistic people, realistic visuals
 
 * Drive any car: walk up, press G (get out with G). W/S throttle and brake/reverse, A/D

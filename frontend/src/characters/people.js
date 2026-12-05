@@ -10,7 +10,9 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 export const OUTFITS = [
   'Male_Adult_01', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_06',
   'Female_Adult_01', 'Female_Adult_02', 'Female_Adult_03', 'Female_Adult_04', 'Female_Adult_05', 'Female_Adult_06',
+  'Business_Male_01', 'Business_Female_01', 'Delivery_Male_01', 'Construction_Male_01',
 ];
+export const POLICE_OUTFITS = ['Police_Male_01', 'Police_Male_02', 'Police_Female_01'];
 
 const BASE = `${import.meta.env.BASE_URL}assets/people/`;
 const CLIPS = {
@@ -25,7 +27,7 @@ manager.setURLModifier((url) => (/\.tga$/i.test(url) ? 'data:image/gif;base64,R0
 const loader = new FBXLoader(manager);
 const textures = new THREE.TextureLoader();
 
-const genderOf = (outfit) => (outfit.startsWith('Female') ? 'f' : 'm');
+const genderOf = (outfit) => (outfit.includes('Female') ? 'f' : 'm');
 
 function texture(file, colour) {
   const t = textures.load(file);
@@ -164,7 +166,7 @@ function lean(bone, axis, angle) {
   bone.updateWorldMatrix(false, true);
 }
 
-const MOVE_LENGTH = { punch: 0.62, flinch: 0.5, fall: 0.7, stand: 0.6 };
+const MOVE_LENGTH = { punch: 0.62, flinch: 0.5, fall: 0.7, stand: 0.6, cuffed: 1, cuffing: 1.2 };
 const FADE = 0.15;
 
 export class Person {
@@ -209,6 +211,8 @@ export class Person {
     this.shot = null; // the coded move playing now: {move, t, length, hold}
     this.topple = 0; // 0 standing, 1 flat on their back
     this.toppleTarget = 0;
+    this.frame = 0;
+    this.saved = 0; // time not yet animated, when we're skipping frames
   }
 
   setTalking(on) {
@@ -252,7 +256,14 @@ export class Person {
     return Boolean(this.shot) || this.cheering > 0;
   }
 
-  update(dt, speed) {
+  // `every`: animate on one frame in this many. People far away or off screen don't need
+  // their bones posed sixty times a second; the time they skip is caught up in one step.
+  update(dt, speed, every = 1) {
+    this.saved += dt;
+    if (++this.frame < every && !this.shot && this.topple === this.toppleTarget) return;
+    this.frame = 0;
+    dt = this.saved;
+    this.saved = 0;
     this.speed = THREE.MathUtils.lerp(this.speed, speed, 1 - Math.exp(-10 * dt));
     const a = this.actions;
     const s = this.speed;
@@ -322,6 +333,22 @@ export class Person {
       const k = ease(Math.min(t * 1.5, 1));
       aim(b.lUpper, b.lFore, dir(0.7, 0.5, 0.2), k);
       aim(b.rUpper, b.rFore, dir(-0.7, 0.5, 0.2), k);
+    } else if (move === 'cuffed') {
+      // Hands held together behind the back.
+      const k = ease(Math.min(t * 3, 1));
+      aim(b.lUpper, b.lFore, dir(0.25, -0.85, -0.45), k);
+      aim(b.rUpper, b.rFore, dir(-0.25, -0.85, -0.45), k);
+      aim(b.lFore, b.lHand, dir(-0.75, -0.2, -0.6), k);
+      aim(b.rFore, b.rHand, dir(0.75, -0.2, -0.6), k);
+      lean(b.head, side, 0.2 * k);
+    } else if (move === 'cuffing') {
+      // Both hands reaching forward and down to the other person's wrists.
+      const k = ease(Math.min(t * 4, 1));
+      aim(b.lUpper, b.lFore, dir(-0.15, -0.55, 0.8), k);
+      aim(b.rUpper, b.rFore, dir(0.15, -0.55, 0.8), k);
+      aim(b.lFore, b.lHand, dir(-0.3, -0.3, 0.9), k);
+      aim(b.rFore, b.rHand, dir(0.3, -0.3, 0.9), k);
+      lean(b.spine, side, 0.25 * k);
     }
   }
 }

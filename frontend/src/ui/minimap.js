@@ -12,16 +12,18 @@ export const DISTRICTS = [
   'Palm Terrace', 'Sunset Mile', 'Lantern Hill', 'Marina Steps',
   'Hibiscus Court', 'Bayfront Park', 'Neon Quarter', 'Tidewater',
   'Driftwood Bay', 'Mango Heights', 'Starlight Strip', 'Harbour Lights',
+  'Cobalt Cove', 'Little Havana Row', 'Sandbar Heights', 'Ocean Drive', 'Palmside', 'Key Lime Park',
+  'Mariner Square', 'Conch Corner', 'Gulfview', 'Sunrise Point', 'Old Pier', 'Banyan Gardens',
 ];
 
 const BUILDING_COLOURS = {
   home: '#7c6a9a', apartment: '#6d5f94', office: '#56709a', shop: '#a0607e', cafe: '#b07258',
-  restaurant: '#b0605e', market: '#8f8a52', community_centre: '#4f8a7c',
+  restaurant: '#b0605e', market: '#8f8a52', community_centre: '#4f8a7c', police: '#2f5fd0',
 };
 
 export function districtAt(layout, x, z) {
   const block = layout.blocks.find((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1);
-  return block ? DISTRICTS[(block.i * 4 + block.j) % DISTRICTS.length] : null;
+  return block ? DISTRICTS[(block.i * 6 + block.j) % DISTRICTS.length] : null;
 }
 
 export class Minimap {
@@ -66,9 +68,10 @@ export class Minimap {
     return canvas;
   }
 
-  // yaw: the camera's yaw. heading: the player's facing. people: [{x, z, state}].
-  // cars: [{position, heading}].
-  draw(player, heading, yaw, people, cars = []) {
+  // yaw: the camera's yaw. heading: the player's facing. people: [{x, z, state, police}].
+  // cars: [{position, heading}]. markers: [{x, z, colour, letter?, goal?}]; a goal off the
+  // edge of the map shows as an arrow on the rim.
+  draw(player, heading, yaw, people, cars = [], markers = [], cash = []) {
     const { ctx, canvas } = this;
     const w = canvas.width, h = canvas.height;
     const scale = w / (VIEW_M * PX_PER_M);
@@ -95,16 +98,61 @@ export class Minimap {
       ctx.restore();
     }
 
+    const reach = VIEW_M * PX_PER_M;
+    for (const c of cash) {
+      const dx = (c.x - player.x) * PX_PER_M, dz = (c.z - player.z) * PX_PER_M;
+      if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
+      ctx.fillStyle = '#7dff9a';
+      ctx.fillRect(dx - 4, dz - 3, 8, 6);
+    }
+
     for (const p of people) {
       const dx = (p.x - player.x) * PX_PER_M, dz = (p.z - player.z) * PX_PER_M;
-      if (Math.abs(dx) > VIEW_M * PX_PER_M || Math.abs(dz) > VIEW_M * PX_PER_M) continue;
-      ctx.fillStyle = p.state === 'fight' ? '#ff3b3b' : p.state === 'down' || p.state === 'rising' ? '#777' : p.state === 'flee' ? '#ffd166' : '#ffffff';
+      if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
+      ctx.fillStyle = p.police ? (p.state === 'chase' ? '#ff3b3b' : '#4f8dff')
+        : p.state === 'fight' ? '#ff3b3b' : p.state === 'down' || p.state === 'rising' ? '#777' : p.state === 'flee' ? '#ffd166' : '#ffffff';
       ctx.beginPath();
       ctx.arc(dx, dz, 3.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.lineWidth = 1.2;
       ctx.strokeStyle = '#000';
       ctx.stroke();
+    }
+
+    // Job markers and the current goal. Anything off the map is pinned to the rim.
+    const rim = (w / 2 - 12) / scale;
+    for (const m of markers) {
+      let dx = (m.x - player.x) * PX_PER_M, dz = (m.z - player.z) * PX_PER_M;
+      const d = Math.hypot(dx, dz);
+      const off = d > rim;
+      if (off && !m.goal) continue;
+      if (off) { dx *= rim / d; dz *= rim / d; }
+      ctx.fillStyle = m.colour;
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (off) {
+        const a = Math.atan2(dz, dx);
+        ctx.moveTo(dx + Math.cos(a) * 9, dz + Math.sin(a) * 9);
+        ctx.lineTo(dx + Math.cos(a + 2.4) * 8, dz + Math.sin(a + 2.4) * 8);
+        ctx.lineTo(dx + Math.cos(a - 2.4) * 8, dz + Math.sin(a - 2.4) * 8);
+        ctx.closePath();
+      } else {
+        ctx.arc(dx, dz, 7, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.stroke();
+      if (m.letter && !off) {
+        ctx.save();
+        ctx.translate(dx, dz);
+        ctx.rotate(-turn);
+        ctx.fillStyle = '#000';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(m.letter, 0, 0.5);
+        ctx.restore();
+      }
     }
 
     // The player: an arrow pointing the way they're facing.

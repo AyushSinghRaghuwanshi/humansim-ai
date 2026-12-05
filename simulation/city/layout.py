@@ -1,7 +1,7 @@
 """Seeded generator for the neighbourhood: streets, buildings, props and the walking graph.
 
-The default seed gives a 240 m square town on a 3x3 road grid with about fifty buildings
-lining the streets and a park in one of the middle blocks. Other seeds reshuffle building
+The default seed gives a 400 m square town on a 5x5 road grid with about 150 buildings
+lining the streets, two parks and a police station. Other seeds reshuffle building
 types, sizes and the park position, which is how we get unseen towns for the
 generalisation experiments.
 """
@@ -32,12 +32,13 @@ from simulation.city.schema import (
 @dataclass(frozen=True)
 class CityConfig:
     seed: int = 7
-    half_extent: float = 120.0
-    road_centers: tuple[float, ...] = (-80.0, 0.0, 80.0)
+    half_extent: float = 200.0
+    road_centers: tuple[float, ...] = (-160.0, -80.0, 0.0, 80.0, 160.0)
     road_width: float = 10.0
     sidewalk_width: float = 3.0
     sidewalk_height: float = 0.15
     corner_blocks_with_buildings: int = 2
+    parks: int = 2
     nav_spacing: float = 12.0
     palm_spacing: float = 14.0
     light_spacing: float = 24.0
@@ -52,17 +53,19 @@ HEIGHTS: dict[str, tuple[float, float]] = {
     "restaurant": (6.0, 8.0),
     "market": (7.0, 9.0),
     "community_centre": (9.0, 11.0),
+    "police": (9.0, 12.0),
 }
 
 # One of each of these always exists, the rest of the lots are filled by weight.
-MUST_HAVE: list[BuildingKind] = ["cafe", "restaurant", "market", "community_centre", "office", "home"]
+MUST_HAVE: list[BuildingKind] = ["police", "cafe", "restaurant", "market", "community_centre", "office", "home"]
 FILL_WEIGHTS: dict[str, float] = {
     "home": 0.24, "apartment": 0.22, "office": 0.16, "shop": 0.24,
     "cafe": 0.05, "restaurant": 0.05, "market": 0.04,
 }
 
 STREETS = ["Coral Lane", "Heron Walk", "Mango Row", "Lido Close", "Starfish Way", "Pelican Path",
-           "Tamarind Court", "Ocean Terrace", "Flamingo Drive", "Seagrape Avenue"]
+           "Tamarind Court", "Ocean Terrace", "Flamingo Drive", "Seagrape Avenue", "Hibiscus Street",
+           "Conch Road", "Manatee Lane", "Driftwood Way", "Key Lime Row", "Sailfish Court"]
 NAMES: dict[str, list[str]] = {
     "apartment": ["Tidewater Apartments", "Marina Heights", "Lagoon Court", "Seabreeze Flats", "Palmera House",
                   "The Coralline", "Bayview Mansions", "Casa Turquesa", "Sunrise Towers", "Pastel Point"],
@@ -70,12 +73,18 @@ NAMES: dict[str, list[str]] = {
                "Atlantic Trust Building", "Keystone Centre", "Starline Media", "Brightwater Insurance"],
     "shop": ["Palm Threads", "Lighthouse Records", "Flamingo Pharmacy", "Seaside Hardware", "Riptide Surf Co.",
              "Velvet Electronics", "Sandy's Books", "Cobalt Sneakers", "Tropic Florist", "Island Optics",
-             "Sunburst Videos", "Dolphin Toys"],
-    "cafe": ["Coral Bean Café", "The Sundial Café", "Breakers Coffee"],
-    "restaurant": ["Pelican Grill", "Mama Rosa's Trattoria", "Blue Marlin Diner"],
-    "market": ["Sunset Market", "Harbourside Grocers"],
+             "Sunburst Videos", "Dolphin Toys", "Gulfstream Games", "Pastel Pawn", "Coconut Cuts Barber",
+             "Marlin Music", "Shell Shack Gifts", "Tidal Tailors", "Neon Nights Arcade", "Bay Bikes",
+             "Mangrove Deli Supplies", "Sunray Laundry", "Atlantic Jewellers", "Palmside Pets"],
+    "cafe": ["Coral Bean Café", "The Sundial Café", "Breakers Coffee", "Lagoon Espresso", "Morning Tide Café"],
+    "restaurant": ["Pelican Grill", "Mama Rosa's Trattoria", "Blue Marlin Diner", "Casa Habana",
+                   "The Crab Pot", "Golden Lotus"],
+    "market": ["Sunset Market", "Harbourside Grocers", "Fresh Catch Market"],
     "community_centre": ["Bayside Community Centre"],
+    "police": ["Bayside Police Station"],
 }
+
+PARK_NAMES = ["Palmetto Park", "Seagrove Gardens", "Pelican Green"]
 
 DESTINATION_KIND: dict[str, DestinationKind] = {
     "home": "home",
@@ -86,6 +95,7 @@ DESTINATION_KIND: dict[str, DestinationKind] = {
     "restaurant": "food",
     "market": "food",
     "community_centre": "community",
+    "police": "police",
 }
 
 Rect = tuple[float, float, float, float]  # x0, x1, z0, z1
@@ -220,14 +230,14 @@ def generate_city(cfg: CityConfig | None = None) -> CityLayout:
         roads.append(Road(id=f"road_z{k}", axis="x", center=c, start=-half, end=half, width=cfg.road_width))
 
     middle = [(i, j) for i in range(1, last) for j in range(1, last)]
-    park = rng.choice(middle)
+    parks = rng.sample(middle, min(cfg.parks, len(middle)))
     corners = [(0, 0), (0, last), (last, 0), (last, last)]
     built_corners = set(rng.sample(corners, min(cfg.corner_blocks_with_buildings, 4)))
 
     blocks: list[Block] = []
     for i, (x0, x1) in enumerate(strips):
         for j, (z0, z1) in enumerate(strips):
-            if (i, j) == park:
+            if (i, j) in parks:
                 kind = "park"
             elif (i, j) in corners and (i, j) not in built_corners:
                 kind = "greenery"
@@ -270,7 +280,7 @@ def generate_city(cfg: CityConfig | None = None) -> CityLayout:
         door_z = {"n": z0 - 0.6, "s": z1 + 0.6}.get(facing, cz)
         name = _name_for(kind, rng, used_names)
         used_names.add(name)
-        bid = f"bld_{idx:02d}"
+        bid = f"bld_{idx:03d}"
         lo, hi = HEIGHTS[kind]
         buildings.append(Building(
             id=bid, name=name, kind=kind,
@@ -360,6 +370,8 @@ def generate_city(cfg: CityConfig | None = None) -> CityLayout:
                     props.append(Prop(kind="streetlight", x=round(x, 2), z=round(z, 2), rotation=facing_road))
 
         if blk.kind == "park":
+            park_no = parks.index((blk.i, blk.j))
+            park_name = PARK_NAMES[park_no % len(PARK_NAMES)]
             cx, cz = (blk.x0 + blk.x1) / 2, (blk.z0 + blk.z1) / 2
             centre = graph.node(cx, cz, "park", blk.id)
             for s_mid in (w / 2, w + d / 2, w + d + w / 2, 2 * w + d + d / 2):
@@ -371,14 +383,15 @@ def generate_city(cfg: CityConfig | None = None) -> CityLayout:
                     graph.link(prev, step)
                     prev = step
                 graph.link(prev, centre)
-            destinations.append(Destination(id="dest_park_centre", name="Palmetto Park", kind="park", node=centre))
+            destinations.append(Destination(id=f"dest_park_{park_no}", name=park_name, kind="park", node=centre))
             for k, angle in enumerate((math.pi / 4, 3 * math.pi / 4, 5 * math.pi / 4, 7 * math.pi / 4)):
-                seat = graph.node(cx + math.cos(angle) * 6.3, cz + math.sin(angle) * 6.3, "bench", f"bench_{k}")
+                bench_id = f"bench_{park_no}_{k}"
+                seat = graph.node(cx + math.cos(angle) * 6.3, cz + math.sin(angle) * 6.3, "bench", bench_id)
                 graph.link(seat, centre)
                 props.append(Prop(kind="bench", x=round(cx + math.cos(angle) * 7.5, 2),
                                   z=round(cz + math.sin(angle) * 7.5, 2), rotation=round(-angle - math.pi / 2, 3)))
-                destinations.append(Destination(id=f"dest_bench_{k}", name=f"Park bench {k + 1}", kind="rest",
-                                                node=seat))
+                destinations.append(Destination(id=f"dest_{bench_id}", name=f"{park_name} bench {k + 1}",
+                                                kind="rest", node=seat))
             for _ in range(14):
                 for _try in range(20):
                     tx = rng.uniform(blk.x0 + 6, blk.x1 - 6)
