@@ -1,4 +1,5 @@
 import { ACTIONS, OBSERVATIONS, POLICY_SCHEMA, REWARD_REVISION } from './society.js';
+import { ACTIONS4, OBSERVATIONS4, POLICY_SCHEMA4, REWARD_REVISION4 } from './social.js';
 
 export const EXPLANATION_GROUPS = {
   Personality: Array.from({ length: 8 }, (_, i) => i),
@@ -6,6 +7,11 @@ export const EXPLANATION_GROUPS = {
   'Social context': [20, 21, 22, 23, 56],
   Memory: [24, 25, 53, 54],
   'Day plan': Array.from({ length: 9 }, (_, i) => i + 57),
+  // Schema 4 (round 8)
+  'Moral preferences': Array.from({ length: 6 }, (_, i) => i + 66),
+  'Beliefs about others': [73, 74, 75],
+  'Obligations and gratitude': [76, 77, 78],
+  Feelings: [79, 80, 81],
 };
 // Sensitivity sweeps the inspector shows: one input varied, everything else held at its current value.
 export const SWEEPS = [
@@ -13,6 +19,8 @@ export const SWEEPS = [
   { feature: 'hunger', action: 'Eat' },
   { feature: 'loneliness', action: 'Socialise' },
   { feature: 'fear', action: 'Avoid' },
+  { feature: 'need severity nearby', action: 'Help' },
+  { feature: 'belief: friend unwell', action: 'Check on' },
 ];
 export const SWEEP_VALUES = [0, 0.25, 0.5, 0.75, 1];
 const prefix = (actual, expected) => Array.isArray(actual) && actual.length > 0 && actual.length <= expected.length &&
@@ -23,10 +31,12 @@ const prefix = (actual, expected) => Array.isArray(actual) && actual.length > 0 
 export class ResidentPolicy {
   constructor(actor) {
     const version = actor?.version;
-    if (!Number.isInteger(version) || version < 1 || version > POLICY_SCHEMA || !Number.isInteger(actor.steps) || actor.steps < 1 ||
-        !prefix(actor.actions, ACTIONS) || !prefix(actor.features, OBSERVATIONS) ||
-        (version === POLICY_SCHEMA && (actor.reward_revision !== REWARD_REVISION || actor.features.length !== OBSERVATIONS.length ||
-          actor.actions.length !== ACTIONS.length)) ||
+    // Schema 4 extends schema 3, so OBSERVATIONS4/ACTIONS4 cover every version as prefixes.
+    const exact = version === POLICY_SCHEMA4 ? [REWARD_REVISION4, OBSERVATIONS4.length, ACTIONS4.length]
+      : version === POLICY_SCHEMA ? [REWARD_REVISION, OBSERVATIONS.length, ACTIONS.length] : null;
+    if (!Number.isInteger(version) || version < 1 || version > POLICY_SCHEMA4 || !Number.isInteger(actor.steps) || actor.steps < 0 ||
+        !prefix(actor.actions, ACTIONS4) || !prefix(actor.features, OBSERVATIONS4) ||
+        (exact && (actor.reward_revision !== exact[0] || actor.features.length !== exact[1] || actor.actions.length !== exact[2])) ||
         !Array.isArray(actor.layers) || actor.layers.length < 1 || actor.layers.length > 5 ||
         !Array.isArray(actor.mask) || !actor.mask.every((i) => Number.isInteger(i) && i >= 0 && i < actor.features.length)) {
       throw new Error('Resident policy schema does not match the game');
@@ -71,7 +81,7 @@ export class ResidentPolicy {
   }
 
   explain(observation) {
-    const fatigue = OBSERVATIONS.indexOf('fatigue');
+    const fatigue = OBSERVATIONS4.indexOf('fatigue');
     const rested = observation.slice();
     const tired = observation.slice();
     rested[fatigue] = 0.15;
@@ -90,8 +100,8 @@ export class ResidentPolicy {
 
   // Probability of `action` as one input is varied over SWEEP_VALUES, others held fixed.
   sweep(observation, feature, action) {
-    const index = OBSERVATIONS.indexOf(feature);
-    const a = ACTIONS.indexOf(action);
+    const index = OBSERVATIONS4.indexOf(feature);
+    const a = ACTIONS4.indexOf(action);
     if (index < 0 || index >= this.inputs || a < 0 || a >= this.outputs) return null;
     const rows = SWEEP_VALUES.map((value) => {
       const input = observation.slice();

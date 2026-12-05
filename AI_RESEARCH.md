@@ -695,3 +695,63 @@ frame). Draw calls vary with what the camera sees and how many speech bubbles ar
 run's higher count (252 vs 197) is not attributed to the model itself. In the LLM run the model was enabled, but the benchmark doesn't
 count how many requests completed in the 20 s window; LLM calls are asynchronous and off the
 frame loop.
+
+## Round 8: a society layer, cooperation and moral preferences (5 December 2026)
+
+Code: `simulation/morality.py`, `simulation/minds.py`, `simulation/social.py`, `simulation/social_events.py`,
+`environments/social_town.py`, `training/train_social.py`, browser mirror in `frontend/src/npc/social.js`,
+`morality.js` and `socialEvents.js` (parity fixture `tests/fixtures/social_fixture.json`).
+
+**Why cooperation was about 0** (`experiments/v8_cooperation_diagnosis.json`, episodes 9901–9908):
+- Help opportunities were not rare (3–4 per resident per day).
+- Helping was not under-rewarded per step either.
+- The round 5 imitation start had P(help | opportunity) = 0.0003: plain imitation erased the rare Help class.
+- In the rules, the commitment layer vetoed 65% of help choices.
+- Warnings were never delivered (0 per episode). This was a mechanism bug: talking needed 3 m, and the fix is an 8 m call range.
+
+**What was built.**
+- **Minds.** Each resident has its own state, persistent across days:
+  - moral weights over 10 considerations, derived from personality plus individual spread;
+  - feelings after a choice: guilt, gratitude, satisfaction and disappointment (a simple appraisal, not a claim of experience);
+  - directional ties: respect, gratitude, reliability, help in both directions, kept and broken promises;
+  - beliefs about others (unwell, where they are, what they know), formed only from sight or messages;
+  - commitments, structured messages (warn, ask help, invite, thank, apologise, share), and episodes.
+- **Shared policy.** All residents use one network: 82 inputs (16 new) and 15 actions (adds Check on).
+- **Moral choices.** These are a softmax over weighted considerations. Universal constraints (no harm, no taking property, no false messages) are enforced by the simulator, not chosen.
+- **Reputation.** It spreads only through conversation.
+- **New events.** Lost property, where the finder's own moral weights decide what happens, and get-togethers that residents organise themselves. Timeline labels say which events are scripted and which are resident-initiated.
+
+**Moral model** (`experiments/v8_morality.json`, 600 residents):
+- Residents are not uniformly altruistic. Prosocial rates are 0.92 for lost property and 0.80 for sharing food, with nobody always selfish and 25% / 14% always prosocial.
+- Choices correlate with personality as designed (agreeableness rho 0.32–0.50) and across dilemmas (rho 0.50–0.86).
+- **Negative:** retest agreement beyond chance is weak (lost property kappa 0.10), so individual choices are mostly noise around a high base rate.
+
+**Training** (3 seeds each, 262,144 decisions per PPO run, CPU):
+- Imitation of the cooperative teacher, plain or class-balanced.
+- PPO from the balanced start with three rewards: individual, team weight 0.5, and multi-objective (personality-weighted objectives plus a team term).
+
+**Evaluation** (`experiments/v8_society_evaluation.json`, held-out episodes 10001–10012, paired, bootstrap CI, permutation p, no multiple-comparison correction):
+
+| Test | Difference [95% CI] | p |
+|---|---|---|
+| P1 helped share, multi-objective − round 6 MAPPO, home | +0.04 [−0.06, +0.13] | 0.57 |
+| P1 same, unseen layouts | +0.11 [+0.05, +0.17] | 0.008 |
+| P2 helped share, multi-objective − round 7 rules, home | +0.45 [+0.34, +0.57] | 0.0006 |
+| P3 useful warnings, multi-objective − round 6 MAPPO | +0.09 [+0.06, +0.12] | 0.0008 |
+| P4 helped share, with beliefs − perception only | +0.07 [+0.01, +0.14] | 0.12 |
+| P5 wasted trips, memory masked − unmasked | −0.01 [−0.05, +0.02] | 0.93 |
+| P6 town wellbeing, multi-objective − individual | −0.001 [−0.009, +0.007] | 0.82 |
+| balanced − plain imitation, helped share | +0.09 [+0.01, +0.18] | 0.09 |
+
+**Reading the evaluation:**
+- Round 8 policies cooperate and pass on warnings, which round 6 and 7 did not (assists 0.04 vs 0.00).
+- Against round 6 MAPPO, the helping gain is clear only on unseen layouts.
+- **Negative:** round 6 MAPPO has fewer unwell minutes (343 vs 518 at home) despite giving no aid. It looks like those residents go home and rest sooner. More helping did not mean faster recovery.
+- Beliefs make a measurable difference for the teacher on unseen layouts (helped share 0.71 vs 0.44). For the learned policy the evidence is weak (p = 0.12).
+- **Memory benefit not recovered:** masking memory inputs changes nothing measurable (P5).
+- The team reward did not beat the individual reward (credit test p = 0.28). The multi-objective reward was the best PPO variant, but not significantly.
+- Because of all this, the round 8 actor ships as a selectable model ("MAPPO, multi-objective society (round 8, experimental)"), **not** the default.
+
+**Not done this round:**
+- Multi-day social network analysis: `evaluation/evaluate_multiday.py` is written but its results are not in yet.
+- Personality-driven animation, LLM phrasing of intents, a community-graph view, and integrating vehicles and ownership into resident decisions.

@@ -23,6 +23,7 @@ export const RESIDENT_MODELS = {
   randomised: { file: 'residents-ppo-randomised.json', label: 'MAPPO, domain randomised (round 7)' },
   v4: { file: 'residents-ppo-v4.json', label: 'SB3 PPO, personality (round 4)' },
   memory: { file: 'residents-ppo-memory.json', label: 'SB3 PPO, memory (round 3)' },
+  society: { file: 'residents-ppo-society.json', label: 'MAPPO, multi-objective society (round 8, experimental)' },
 };
 const DISPATCH = ['coordinated', 'nearest', 'broadcast'];
 

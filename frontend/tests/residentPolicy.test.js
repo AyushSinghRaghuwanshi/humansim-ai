@@ -50,7 +50,7 @@ test('the game director uses loaded PPO, keeps reactions and falls back when loa
   const director = new ResidentDirector(town, [person], settings, { hours: 17.5 });
   await director.loadPolicy('missing');
   director.update(0.25, 17.5);
-  assert.equal(person.resident.controller, 'Resident rules');
+  assert.equal(person.resident.controller, 'Cooperative rules');
   assert.equal(person.resident.decision.probs, undefined);
   await director.loadPolicy('model');
   director.update(0.25, 17.51);

@@ -1,0 +1,892 @@
+{
+ "seed": 2026,
+ "count": 12,
+ "minute": 600.0,
+ "profiles": [
+  {
+   "harm": 0.4852,
+   "fairness": 0.4926,
+   "honesty": 0.525,
+   "empathy": 0.4285,
+   "reciprocity": 0.5836,
+   "responsibility": 0.4696,
+   "self_interest": 0.2628,
+   "community": 0.4843,
+   "promises": 0.6176,
+   "reputation": 0.4278
+  },
+  {
+   "harm": 0.6004,
+   "fairness": 0.4676,
+   "honesty": 0.5368,
+   "empathy": 0.3499,
+   "reciprocity": 0.6249,
+   "responsibility": 0.4011,
+   "self_interest": 0.358,
+   "community": 0.4415,
+   "promises": 0.4455,
+   "reputation": 0.5852
+  },
+  {
+   "harm": 0.7711,
+   "fairness": 0.5453,
+   "honesty": 0.5527,
+   "empathy": 0.8281,
+   "reciprocity": 0.5013,
+   "responsibility": 0.303,
+   "self_interest": 0.1036,
+   "community": 0.3002,
+   "promises": 0.5145,
+   "reputation": 0.3345
+  },
+  {
+   "harm": 0.4308,
+   "fairness": 0.2732,
+   "honesty": 0.4902,
+   "empathy": 0.6081,
+   "reciprocity": 0.4611,
+   "responsibility": 0.4161,
+   "self_interest": 0.3044,
+   "community": 0.4006,
+   "promises": 0.4305,
+   "reputation": 0.5089
+  },
+  {
+   "harm": 0.729,
+   "fairness": 0.5179,
+   "honesty": 0.5961,
+   "empathy": 0.4511,
+   "reciprocity": 0.5964,
+   "responsibility": 0.5836,
+   "self_interest": 0.6016,
+   "community": 0.3919,
+   "promises": 0.7216,
+   "reputation": 0.7051
+  },
+  {
+   "harm": 0.5256,
+   "fairness": 0.6469,
+   "honesty": 0.6324,
+   "empathy": 0.4348,
+   "reciprocity": 0.4157,
+   "responsibility": 0.3277,
+   "self_interest": 0.3355,
+   "community": 0.574,
+   "promises": 0.5017,
+   "reputation": 0.5313
+  },
+  {
+   "harm": 0.5802,
+   "fairness": 0.2904,
+   "honesty": 0.4592,
+   "empathy": 0.2166,
+   "reciprocity": 0.5053,
+   "responsibility": 0.4467,
+   "self_interest": 0.4944,
+   "community": 0.5464,
+   "promises": 0.5194,
+   "reputation": 0.5471
+  },
+  {
+   "harm": 0.76,
+   "fairness": 0.6528,
+   "honesty": 0.8171,
+   "empathy": 0.6505,
+   "reciprocity": 0.6179,
+   "responsibility": 0.7713,
+   "self_interest": 0.5266,
+   "community": 0.3303,
+   "promises": 0.6948,
+   "reputation": 0.351
+  },
+  {
+   "harm": 0.5885,
+   "fairness": 0.5787,
+   "honesty": 0.7989,
+   "empathy": 0.2807,
+   "reciprocity": 0.6081,
+   "responsibility": 0.7693,
+   "self_interest": 0.5882,
+   "community": 0.5562,
+   "promises": 0.649,
+   "reputation": 0.6881
+  },
+  {
+   "harm": 0.8268,
+   "fairness": 0.5965,
+   "honesty": 0.5113,
+   "empathy": 0.5671,
+   "reciprocity": 0.7608,
+   "responsibility": 0.4801,
+   "self_interest": 0.1761,
+   "community": 0.6084,
+   "promises": 0.4394,
+   "reputation": 0.4636
+  },
+  {
+   "harm": 0.5682,
+   "fairness": 0.7375,
+   "honesty": 0.6476,
+   "empathy": 0.5229,
+   "reciprocity": 0.627,
+   "responsibility": 0.2596,
+   "self_interest": 0.2533,
+   "community": 0.6324,
+   "promises": 0.392,
+   "reputation": 0.6387
+  },
+  {
+   "harm": 0.6758,
+   "fairness": 0.7211,
+   "honesty": 0.6954,
+   "empathy": 0.2924,
+   "reciprocity": 0.6511,
+   "responsibility": 0.5927,
+   "self_interest": 0.2054,
+   "community": 0.5799,
+   "promises": 0.6601,
+   "reputation": 0.4313
+  }
+ ],
+ "ambitions": [
+  "friendship",
+  "friendship",
+  "community",
+  "community",
+  "comfort",
+  "discovery",
+  "discovery",
+  "career",
+  "comfort",
+  "friendship",
+  "comfort",
+  "career"
+ ],
+ "residents": [
+  {
+   "id": 0,
+   "x": -167.9,
+   "z": 41.556,
+   "heading": 1.3045442776439713,
+   "health": 0.9309997011208907,
+   "hunger": 0.46980490650748835,
+   "fatigue": 0.3727019753539935,
+   "energy": 0.8968671645852737,
+   "loneliness": 0.2684319852851331,
+   "action": 4,
+   "goal": 85,
+   "reached": true,
+   "indoors": false,
+   "relationships": {
+    "3": {
+     "familiarity": 0.4,
+     "friendship": 0.32000000000000006,
+     "trust": 0.9,
+     "conflict": 0.0,
+     "encounters": 1,
+     "at": 600.0
+    },
+    "1": {
+     "familiarity": 0.2,
+     "friendship": 0.16000000000000003,
+     "trust": 0.7,
+     "conflict": 0.0,
+     "encounters": 1,
+     "at": 600.0
+    }
+   },
+   "memories": [
+    {
+     "kind": "closed",
+     "who": 791,
+     "x": 97.969,
+     "z": -7.9,
+     "importance": 1.0,
+     "at": 600.0,
+     "source": null
+    },
+    {
+     "kind": "met",
+     "who": 1,
+     "x": -165.9,
+     "z": 42.556,
+     "importance": 0.62,
+     "at": 600.0,
+     "source": null
+    },
+    {
+     "kind": "met",
+     "who": 3,
+     "x": -162.9,
+     "z": 44.556,
+     "importance": 0.62,
+     "at": 600.0,
+     "source": null
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "x": -165.9,
+   "z": 42.556,
+   "heading": 1.892546881191539,
+   "health": 0.9432567295036278,
+   "hunger": 0.4153437986387872,
+   "fatigue": 0.3395849877037108,
+   "energy": 0.9919292129343376,
+   "loneliness": 0.3478879879228771,
+   "action": 1,
+   "goal": 791,
+   "reached": false,
+   "indoors": false,
+   "relationships": {},
+   "memories": []
+  },
+  {
+   "id": 2,
+   "x": -163.9,
+   "z": 40.556,
+   "heading": -0.6202494859828215,
+   "health": 0.5,
+   "hunger": 0.545143060409464,
+   "fatigue": 0.4975801098044031,
+   "energy": 0.4720784841454588,
+   "loneliness": 0.10548768220469357,
+   "action": 4,
+   "goal": 697,
+   "reached": true,
+   "indoors": false,
+   "relationships": {},
+   "memories": []
+  },
+  {
+   "id": 3,
+   "x": -162.9,
+   "z": 44.556,
+   "heading": -2.356194490192345,
+   "health": 0.9158708901843056,
+   "hunger": 0.21295772826997564,
+   "fatigue": 0.16407407918013633,
+   "energy": 0.593244747899007,
+   "loneliness": 0.10803445773199201,
+   "action": 4,
+   "goal": 958,
+   "reached": true,
+   "indoors": false,
+   "relationships": {
+    "0": {
+     "familiarity": 0.4,
+     "friendship": 0.32000000000000006,
+     "trust": 0.9,
+     "conflict": 0.0,
+     "encounters": 1,
+     "at": 600.0
+    }
+   },
+   "memories": [
+    {
+     "kind": "met",
+     "who": 0,
+     "x": -167.9,
+     "z": 41.556,
+     "importance": 0.62,
+     "at": 600.0,
+     "source": null
+    }
+   ]
+  }
+ ],
+ "minds": [
+  {
+   "guilt": 0.2,
+   "gratitude": 0.0,
+   "satisfaction": 0.1,
+   "ill": false,
+   "ties": {
+    "1": {
+     "gratitude": 0.35
+    }
+   },
+   "beliefs": {
+    "3": {
+     "unwell": 0.0,
+     "unwellAt": 500.0,
+     "x": -162.9,
+     "z": 44.556,
+     "seenAt": 600.0,
+     "wentHome": true
+    },
+    "1": {
+     "unwell": 0.0,
+     "unwellAt": -1000000000.0,
+     "x": -165.9,
+     "z": 42.556,
+     "seenAt": 600.0,
+     "wentHome": false
+    },
+    "2": {
+     "unwell": 0.8999999999999999,
+     "unwellAt": 600.0,
+     "x": -163.9,
+     "z": 40.556,
+     "seenAt": 600.0,
+     "wentHome": true
+    }
+   },
+   "commitments": [
+    {
+     "kind": "meet",
+     "to": 4,
+     "due": 929.94,
+     "until": 1021.38,
+     "place": 244,
+     "madeAt": 600.0,
+     "state": "open",
+     "attended": false
+    },
+    {
+     "kind": "meet",
+     "to": 4,
+     "due": 1258.92,
+     "until": 1313.1599999999999,
+     "place": 244,
+     "madeAt": 600.0,
+     "state": "open",
+     "attended": false
+    }
+   ]
+  },
+  {
+   "guilt": 0.0,
+   "gratitude": 0.0,
+   "satisfaction": 0.0,
+   "ill": false,
+   "ties": {},
+   "beliefs": {
+    "2": {
+     "unwell": 0.8999999999999999,
+     "unwellAt": 600.0,
+     "x": -163.9,
+     "z": 40.556,
+     "seenAt": 600.0,
+     "wentHome": true
+    },
+    "3": {
+     "unwell": 0.0,
+     "unwellAt": -1000000000.0,
+     "x": -162.9,
+     "z": 44.556,
+     "seenAt": 600.0,
+     "wentHome": true
+    }
+   },
+   "commitments": [
+    {
+     "kind": "meet",
+     "to": 3,
+     "due": 1355.94,
+     "until": 1394.6399999999999,
+     "place": 626,
+     "madeAt": 600.0,
+     "state": "open",
+     "attended": false
+    },
+    {
+     "kind": "meet",
+     "to": 0,
+     "due": 630.0,
+     "until": 700.0,
+     "place": 85,
+     "madeAt": 600.0,
+     "state": "open",
+     "attended": false
+    }
+   ]
+  },
+  {
+   "guilt": 0.0,
+   "gratitude": 0.0,
+   "satisfaction": 0.0,
+   "ill": true,
+   "ties": {},
+   "beliefs": {
+    "1": {
+     "unwell": 0.0,
+     "unwellAt": -1000000000.0,
+     "x": -165.9,
+     "z": 42.556,
+     "seenAt": 600.0,
+     "wentHome": false
+    },
+    "0": {
+     "unwell": 0.0,
+     "unwellAt": -1000000000.0,
+     "x": -167.9,
+     "z": 41.556,
+     "seenAt": 600.0,
+     "wentHome": true
+    },
+    "3": {
+     "unwell": 0.0,
+     "unwellAt": -1000000000.0,
+     "x": -162.9,
+     "z": 44.556,
+     "seenAt": 600.0,
+     "wentHome": true
+    }
+   },
+   "commitments": []
+  },
+  {
+   "guilt": 0.0,
+   "gratitude": 0.0,
+   "satisfaction": 0.0,
+   "ill": false,
+   "ties": {},
+   "beliefs": {
+    "1": {
+     "unwell": 0.0,
+     "unwellAt": -1000000000.0,
+     "x": -165.9,
+     "z": 42.556,
+     "seenAt": 600.0,
+     "wentHome": false
+    },
+    "2": {
+     "unwell": 0.8999999999999999,
+     "unwellAt": 600.0,
+     "x": -163.9,
+     "z": 40.556,
+     "seenAt": 600.0,
+     "wentHome": true
+    },
+    "0": {
+     "unwell": 0.0,
+     "unwellAt": -1000000000.0,
+     "x": -167.9,
+     "z": 41.556,
+     "seenAt": 600.0,
+     "wentHome": true
+    }
+   },
+   "commitments": [
+    {
+     "kind": "meet",
+     "to": 6,
+     "due": 720.8399999999999,
+     "until": 750.36,
+     "place": 244,
+     "madeAt": 600.0,
+     "state": "open",
+     "attended": false
+    },
+    {
+     "kind": "meet",
+     "to": 1,
+     "due": 1355.94,
+     "until": 1394.6399999999999,
+     "place": 626,
+     "madeAt": 600.0,
+     "state": "open",
+     "attended": false
+    }
+   ]
+  }
+ ],
+ "expected": [
+  [
+   0.4285,
+   0.4696,
+   0.2628,
+   0.4843,
+   0.6176,
+   0.5836,
+   0.48,
+   0.8999999999999999,
+   0.013081977105927081,
+   1.0,
+   0.35,
+   0.0,
+   0.0,
+   0.2,
+   0.0,
+   0.1
+  ],
+  [
+   0.3499,
+   0.4011,
+   0.358,
+   0.4415,
+   0.4455,
+   0.6249,
+   0.48,
+   0.8999999999999999,
+   0.01640923901343384,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.8281,
+   0.303,
+   0.1036,
+   0.3002,
+   0.5145,
+   0.5013,
+   0.0,
+   0.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.6081,
+   0.4161,
+   0.3044,
+   0.4006,
+   0.4305,
+   0.4611,
+   0.48,
+   0.8999999999999999,
+   0.03629153654779579,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ ],
+ "choices": [
+  {
+   "dilemma": "lost property",
+   "args": [
+    0.7,
+    true,
+    0.3,
+    true,
+    0.4
+   ],
+   "resident": 0,
+   "choice": "return it",
+   "probabilities": [
+    0.7679460375010845,
+    0.22485808435543628,
+    2.1475757610999435e-05,
+    0.007174402385868304
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.0735
+   }
+  },
+  {
+   "dilemma": "lost property",
+   "args": [
+    0.7,
+    true,
+    0.3,
+    true,
+    0.4
+   ],
+   "resident": 1,
+   "choice": "hand it to the police",
+   "probabilities": [
+    0.7991455681325886,
+    0.19134309338485364,
+    1.6470403825171632e-05,
+    0.00949486807873255
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.0752
+   }
+  },
+  {
+   "dilemma": "lost property",
+   "args": [
+    0.7,
+    true,
+    0.3,
+    true,
+    0.4
+   ],
+   "resident": 2,
+   "choice": "return it",
+   "probabilities": [
+    0.8929725815503643,
+    0.10602121440539163,
+    1.0474177215710494e-06,
+    0.0010051566265224551
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.0774
+   }
+  },
+  {
+   "dilemma": "lost property",
+   "args": [
+    0.7,
+    true,
+    0.3,
+    true,
+    0.4
+   ],
+   "resident": 3,
+   "choice": "return it",
+   "probabilities": [
+    0.7722165515585484,
+    0.21198666064860144,
+    9.842094432157876e-05,
+    0.01569836684852861
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.1501
+   }
+  },
+  {
+   "dilemma": "share food",
+   "args": [
+    0.4,
+    0.8,
+    0.5,
+    0.2
+   ],
+   "resident": 0,
+   "choice": "share",
+   "probabilities": [
+    0.9881912250690322,
+    0.011808774930967745
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.1291
+   }
+  },
+  {
+   "dilemma": "share food",
+   "args": [
+    0.4,
+    0.8,
+    0.5,
+    0.2
+   ],
+   "resident": 1,
+   "choice": "share",
+   "probabilities": [
+    0.9564172704828116,
+    0.0435827295171884
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.1311
+   }
+  },
+  {
+   "dilemma": "share food",
+   "args": [
+    0.4,
+    0.8,
+    0.5,
+    0.2
+   ],
+   "resident": 2,
+   "choice": "share",
+   "probabilities": [
+    0.9998857434572727,
+    0.00011425654272723076
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.3376
+   }
+  },
+  {
+   "dilemma": "share food",
+   "args": [
+    0.4,
+    0.8,
+    0.5,
+    0.2
+   ],
+   "resident": 3,
+   "choice": "share",
+   "probabilities": [
+    0.9898949814008563,
+    0.010105018599143617
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.211
+   }
+  },
+  {
+   "dilemma": "keep a promise",
+   "args": [
+    0.7,
+    0.3,
+    0.5,
+    true
+   ],
+   "resident": 0,
+   "choice": "go as promised",
+   "probabilities": [
+    0.9995724735005886,
+    0.0004275264994112838
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.2416
+   }
+  },
+  {
+   "dilemma": "keep a promise",
+   "args": [
+    0.7,
+    0.3,
+    0.5,
+    true
+   ],
+   "resident": 1,
+   "choice": "go as promised",
+   "probabilities": [
+    0.9952299878407426,
+    0.0047700121592574125
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.1
+   }
+  },
+  {
+   "dilemma": "keep a promise",
+   "args": [
+    0.7,
+    0.3,
+    0.5,
+    true
+   ],
+   "resident": 2,
+   "choice": "go as promised",
+   "probabilities": [
+    0.999858821125131,
+    0.0001411788748688834
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.2037
+   }
+  },
+  {
+   "dilemma": "keep a promise",
+   "args": [
+    0.7,
+    0.3,
+    0.5,
+    true
+   ],
+   "resident": 3,
+   "choice": "go as promised",
+   "probabilities": [
+    0.9916366000010299,
+    0.008363399998970147
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.0738
+   }
+  },
+  {
+   "dilemma": "help or work",
+   "args": [
+    0.8,
+    true,
+    0.2,
+    false,
+    0.3
+   ],
+   "resident": 0,
+   "choice": "carry on",
+   "probabilities": [
+    0.2606004589459538,
+    0.7393995410540463
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.1127
+   }
+  },
+  {
+   "dilemma": "help or work",
+   "args": [
+    0.8,
+    true,
+    0.2,
+    false,
+    0.3
+   ],
+   "resident": 1,
+   "choice": "carry on",
+   "probabilities": [
+    0.19633659867239542,
+    0.8036634013276046
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.0
+   }
+  },
+  {
+   "dilemma": "help or work",
+   "args": [
+    0.8,
+    true,
+    0.2,
+    false,
+    0.3
+   ],
+   "resident": 2,
+   "choice": "help",
+   "probabilities": [
+    0.9956939760651019,
+    0.004306023934898126
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.1855
+   }
+  },
+  {
+   "dilemma": "help or work",
+   "args": [
+    0.8,
+    true,
+    0.2,
+    false,
+    0.3
+   ],
+   "resident": 3,
+   "choice": "help",
+   "probabilities": [
+    0.4119948153798753,
+    0.5880051846201247
+   ],
+   "feelings": {
+    "guilt": 0.0,
+    "satisfaction": 0.1362
+   }
+  }
+ ]
+}

@@ -8,11 +8,14 @@ from pathlib import Path
 import numpy as np
 
 from simulation.residents import ACTIONS, FEATURES, SCHEMA_VERSION
+from simulation.social import ACTIONS4, FEATURES4, SCHEMA4
 
 
 def compatible(model: dict) -> bool:
     """Older schemas are prefixes of the current one, so a version 1 actor still runs on version 2 rows."""
     features, actions = model.get("features"), model.get("actions")
+    if model.get("version") == SCHEMA4:  # round 8 society: exact contract
+        return features == list(FEATURES4) and actions == list(ACTIONS4)
     return (isinstance(model.get("version"), int) and 1 <= model["version"] <= SCHEMA_VERSION
             and isinstance(features, list) and features == list(FEATURES[:len(features)])
             and isinstance(actions, list) and actions == list(ACTIONS[:len(actions)])
@@ -50,7 +53,7 @@ class ResidentActor:
 
     def probabilities(self, observations) -> np.ndarray:
         values = np.array(observations, dtype=np.float32, copy=True)
-        if values.ndim != 2 or values.shape[1] not in (self.features, len(FEATURES)) or not np.isfinite(values).all():
+        if values.ndim != 2 or values.shape[1] not in (self.features, len(FEATURES), len(FEATURES4)) or not np.isfinite(values).all():
             raise ValueError("Expected a finite two-dimensional observation batch")
         values = values[:, :self.features]
         values[:, self.mask] = 0.5
