@@ -136,3 +136,22 @@ get real point lights that follow you; the rest keep their glowing bulbs and pai
 pools. The night bloom threshold went from 0.9 to 2.2, because with the brighter night
 lighting the lower threshold made the whole picture glow white.
 
+**D-018 · 2026-12-05 · Browser Pointer Lock and a shared pedestrian/vehicle orbit.** A
+confirmed lock enables input. Losing capture pauses the town and clears held game keys.
+An explicit Resume click supplies the browser gesture for reacquisition. Mouse deltas
+control orientation and there is no idle vehicle recenter. Static building, awning and prop
+bounds constrain the camera before positioning it, with instant inward correction and
+damped outward recovery. Camera-distance preferences carry across both modes. E remains
+contextual and G retains dedicated vehicle access.
+
+**D-019 · 2026-12-05 · Shared resident core with browser authority.** Both clients import
+the same resident world, perception, graph and action semantics. Python hosts the
+PettingZoo and SB3 wrappers and exchanges one batch per tick with a headless Node town.
+The browser runs the exported dense actor directly and uses local versioned saves.
+The motion adapter uses existing Three.js routes in the game and graph motion during training.
+
+**D-020 · 2026-12-05 · Keep controller comparison in the game.** The learned policies
+better maintained needs, and the resident rules travelled and socialised more in the
+matched suite. The game defaults to a mixed comparison and exposes individual controller
+selection. Release weights come from the final conditioned seed-7 run chosen in advance.
+The original scripted controller remains an available gameplay baseline.

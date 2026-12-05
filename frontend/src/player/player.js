@@ -1,9 +1,10 @@
 import * as THREE from 'three';
+import { advanceVelocity, cameraRelativeMovement } from './movement.js';
 import { Person } from '../characters/people.js';
 import { PLAYER_MAX_HEALTH } from '../combat/rules.js';
 
-const WALK_SPEED = 2.1;
-const RUN_SPEED = 4.6; // the run clip is a jog; much faster and the legs look frantic
+const WALK_SPEED = 2.8;
+const RUN_SPEED = 6.0;
 const RADIUS = 0.35;
 const PUNCH_COOLDOWN = 0.55;
 const PUNCH_SPEED = 1.8; // the pack's punch has a slow wind-up; play it faster
@@ -11,7 +12,7 @@ const REGEN_DELAY = 8; // seconds after the last hit before health creeps back
 const REGEN_RATE = 2.5;
 
 export class Player {
-  constructor(scene, { position, outfit, rand, castShadow }) {
+  constructor(scene, { position, outfit, rand, castShadow, keys }) {
     this.body = new Person(outfit, rand, { castShadow });
     this.object3d = this.body.object3d;
     this.object3d.position.copy(position);
@@ -26,10 +27,8 @@ export class Player {
     this.arrested = false; // in handcuffs: can't move or swing
     this.punchCooldown = 0;
     this.sinceHurt = 99;
-    this.keys = new Set();
-    window.addEventListener('keydown', (e) => this.keys.add(e.code));
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
-    window.addEventListener('blur', () => this.keys.clear());
+    this.keys = keys;
+    this.wantedVelocity = new THREE.Vector3();
   }
 
   get position() {
@@ -70,29 +69,22 @@ export class Player {
     this.body.reset();
   }
 
-  update(dt, cameraYaw, collision, heightAt, otherPeople) {
+  update(dt, cameraYaw, collision, heightAt, otherPeople, allowMovement = true) {
     this.punchCooldown = Math.max(0, this.punchCooldown - dt);
     this.sinceHurt += dt;
     if (!this.down && this.sinceHurt > REGEN_DELAY) this.health = Math.min(PLAYER_MAX_HEALTH, this.health + REGEN_RATE * dt);
 
     const forward = (this.held('KeyW', 'ArrowUp') ? 1 : 0) - (this.held('KeyS', 'ArrowDown') ? 1 : 0);
     const strafe = (this.held('KeyD', 'ArrowRight') ? 1 : 0) - (this.held('KeyA', 'ArrowLeft') ? 1 : 0);
-    const wanted = new THREE.Vector3();
+    const wanted = this.wantedVelocity.set(0, 0, 0);
     // No walking while lying down or mid-punch.
-    const canMove = !this.down && !this.arrested && this.punchCooldown < PUNCH_COOLDOWN * 0.35;
+    const canMove = allowMovement && !this.down && !this.arrested && this.punchCooldown < PUNCH_COOLDOWN * 0.35;
     if (canMove && (forward || strafe)) {
-      // Move relative to where the camera is looking.
-      const fx = -Math.sin(cameraYaw), fz = -Math.cos(cameraYaw);
-      const rx = Math.cos(cameraYaw), rz = -Math.sin(cameraYaw);
       const speed = this.held('ShiftLeft', 'ShiftRight') ? RUN_SPEED : WALK_SPEED;
-      wanted.set(fx * forward + rx * strafe, 0, fz * forward + rz * strafe).normalize().multiplyScalar(speed);
+      cameraRelativeMovement(wanted, cameraYaw, forward, strafe, speed);
     }
-    const response = wanted.lengthSq() > 0 ? 10 : 14; // stop a bit quicker than we start
-    this.velocity.lerp(wanted, 1 - Math.exp(-response * dt));
-
     const pos = this.object3d.position;
-    pos.x += this.velocity.x * dt;
-    pos.z += this.velocity.z * dt;
+    advanceVelocity(pos, this.velocity, wanted, dt);
     collision.resolve(pos, RADIUS, otherPeople);
     pos.y = THREE.MathUtils.lerp(pos.y, heightAt(pos.x, pos.z), 1 - Math.exp(-18 * dt));
 

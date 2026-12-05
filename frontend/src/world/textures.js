@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { seededRandom } from './random.js';
 
 // All the city textures are painted on canvases at startup. It keeps the repo free of
 // image files and every texture is reproducible from its seed.
@@ -8,22 +9,30 @@ export function setAnisotropy(value) {
   anisotropy = value;
 }
 
-export function seededRandom(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { seededRandom };
+
 
 function canvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   return [c, c.getContext('2d')];
+}
+
+export function drainTexture() {
+  const [surface, context] = canvas(32, 64);
+  context.fillStyle = '#333331';
+  context.fillRect(0, 0, 32, 64);
+  context.strokeStyle = '#68645a';
+  context.lineWidth = 3;
+  context.strokeRect(2, 2, 28, 60);
+  for (let y = 7; y < 60; y += 7) {
+    context.fillStyle = '#131414';
+    context.fillRect(6, y, 20, 4);
+  }
+  const texture = new THREE.CanvasTexture(surface);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 // Photographed surfaces from Poly Haven (CC0, see ASSET_LICENSES.md): colour, normal and

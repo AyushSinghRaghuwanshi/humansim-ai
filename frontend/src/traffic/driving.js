@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { HEAT_PER_HIT } from '../combat/rules.js';
 
-// Lets the player take any car: walk up, press G. If someone was driving it they get
-// thrown out and are not happy about it. Arcade handling: W/S throttle and brake (hold S to
+// Press G near a car to enter it or pull its driver out. Arcade handling: W/S throttle and brake (hold S to
 // reverse), A/D steer, Space handbrake. Hit something hard and you slow down; hit a person
 // fast enough and they go flying.
 
@@ -16,6 +15,16 @@ const WHEELBASE = 2.7;
 const MAX_STEER = 0.62;
 const RUN_OVER_SPEED = 3; // m/s; slower than this just nudges people aside
 const CAR_HEAT = 0.5; // taking a car with someone in it
+const TAKEOVER_SECONDS = 1.35;
+const APPROACH_SPEED = 3.2;
+const DRAG_START = 0.34;
+const DRAG_END = 0.74;
+const GRIP_RELEASE = 0.78;
+
+function approachSpeed(speed, target, change) {
+  const delta = target - speed;
+  return speed + Math.sign(delta) * Math.min(Math.abs(delta), change);
+}
 
 export class Driving {
   constructor({ player, traffic, npcs, fights, collision, heightAt, hud, sounds }) {
@@ -23,6 +32,10 @@ export class Driving {
     this.car = null;
     this.steer = 0;
     this.keys = player.keys;
+    this.bumper = new THREE.Vector3();
+    this.exitPosition = new THREE.Vector3();
+    this.grip = new THREE.Vector3();
+    this.takeover = null;
   }
 
   get driving() {
@@ -40,7 +53,7 @@ export class Driving {
 
   // G pressed.
   toggle() {
-    if (this.player.arrested) return;
+    if (this.player.arrested || this.takeover) return;
     if (this.car) this.getOut();
     else if (!this.player.down) {
       const car = this.nearestCar();
@@ -49,41 +62,153 @@ export class Driving {
   }
 
   getIn(car) {
-    const hadDriver = !car.parked;
+    const occupant = this.traffic.ensureOccupant?.(car);
     car.driver = 'player';
     car.parked = false;
     car.speed = Math.min(car.speed, 2);
     this.car = car;
-    this.player.object3d.visible = false;
+    this.player.velocity.set(0, 0, 0);
     this.steer = 0;
-    if (hadDriver) {
-      // Out you get. They land on the driver's side and decide whether to fight or run.
-      const left = this.side(car, -1);
-      const driver = this.npcs.spawn({ x: car.position.x + left.x * 1.6, z: car.position.z + left.z * 1.6 });
-      if (driver) {
-        this.fights.heat += CAR_HEAT;
-        this.fights.quietFor = 0;
-        driver.timesHitByPlayer++;
-        const fight = driver.bravery > 0.6;
-        if (fight) { driver.setState('fight', 10); driver.doing = 'trying to get their car back'; } else driver.runFrom(car.position);
-        this.hud.showDialogue(driver.name, fight ? "Hey! That's my car! Get out!" : 'My car! Somebody stop them!', 'scripted for now');
-        this.npcs.witness(car.position.clone(), this.fights.stars, driver);
-      }
+    car.frontSteer = 0;
+    if (!occupant) {
+      this.player.object3d.visible = false;
+      return;
     }
+    const left = this.side(car, -1);
+    const forward = { x: Math.sin(car.heading), z: Math.cos(car.heading) };
+    const otherCars = this.traffic.colliders(car);
+    const point = (side, along) => {
+      const pos = new THREE.Vector3(car.position.x + left.x * side + forward.x * along, 0,
+        car.position.z + left.z * side + forward.z * along);
+      this.collision.resolve(pos, this.player.radius, otherCars);
+      pos.y = this.heightAt(pos.x, pos.z);
+      return pos;
+    };
+    const dx = this.player.position.x - car.position.x;
+    const dz = this.player.position.z - car.position.z;
+    const side = dx * left.x + dz * left.z;
+    const along = dx * forward.x + dz * forward.z;
+    const atDoor = point(1.24, -0.13);
+    const approach = [atDoor];
+    if (side < 0.75) {
+      const end = Math.sign(along || 1) * 2.6;
+      approach.unshift(point(side < 0 ? -1.28 : side, end), point(1.28, end));
+    }
+    const seat = occupant.position.clone();
+    const exit = point(1.88, -0.23);
+    const back = atDoor.clone().add(exit).sub(seat);
+    this.collision.resolve(back, this.player.radius, otherCars);
+    back.y = this.heightAt(back.x, back.z);
+    this.takeover = { occupant, elapsed: 0, seat, exit, atDoor, back, approach, reached: false, released: false };
+    car.speed = 0;
+    car.blockedFor = 0;
+    this.player.object3d.visible = true;
+  }
+
+  updateTakeover(dt) {
+    const car = this.car;
+    const transfer = this.takeover;
+    const player = this.player;
+    const driver = transfer.occupant;
+    let remaining = dt;
+    while (transfer.approach.length > 0 && remaining > 0) {
+      const waypoint = transfer.approach[0];
+      const distance = player.position.distanceTo(waypoint);
+      if (distance > 0.001) {
+        const walkingTime = Math.min(remaining, distance / APPROACH_SPEED);
+        player.heading = Math.atan2(waypoint.x - player.position.x, waypoint.z - player.position.z);
+        player.object3d.rotation.y = player.heading;
+        player.position.lerp(waypoint, walkingTime * APPROACH_SPEED / distance);
+        player.body.update(walkingTime, APPROACH_SPEED);
+        remaining -= walkingTime;
+        if (player.position.distanceToSquared(waypoint) > 1e-6) return;
+      }
+      transfer.approach.shift();
+    }
+    if (transfer.approach.length > 0) return;
+    if (!transfer.reached) {
+      transfer.reached = true;
+      player.heading = Math.atan2(transfer.seat.x - player.position.x, transfer.seat.z - player.position.z);
+      player.object3d.rotation.y = player.heading;
+      player.body.play('pull', { speed: player.body.moveLength('pull') / TAKEOVER_SECONDS });
+    }
+    transfer.elapsed += remaining;
+    const t = Math.min(1, transfer.elapsed / TAKEOVER_SECONDS);
+    car.doorSwing = -1.25 * THREE.MathUtils.smoothstep(t, 0, 0.24) * (1 - THREE.MathUtils.smoothstep(t, 0.83, 1));
+    const pull = THREE.MathUtils.smoothstep(t, DRAG_START, DRAG_END);
+    player.position.lerpVectors(transfer.atDoor, transfer.back, pull);
+    driver.position.lerpVectors(transfer.seat, transfer.exit, pull);
+    driver.object3d.rotation.y = car.heading + pull * Math.PI * 0.32;
+    if (t >= GRIP_RELEASE && !transfer.released) {
+      transfer.released = true;
+      driver.body.play('stand', { speed: driver.body.moveLength('stand') / ((1 - GRIP_RELEASE) * TAKEOVER_SECONDS) });
+    }
+    driver.body.update(remaining, 0);
+    player.body.update(remaining, t > DRAG_START && t < DRAG_END ? -player.body.walkSpeed : 0);
+    if (!transfer.released) {
+      driver.body.braceForDrag(Math.sin(pull * Math.PI / 2));
+      driver.body.dragGrip(this.grip);
+      const weight = THREE.MathUtils.smoothstep(t, 0.18, 0.33) * (1 - THREE.MathUtils.smoothstep(t, DRAG_END, GRIP_RELEASE));
+      player.body.gripWithRightHand(this.grip, weight);
+    }
+    if (t >= 1) this.finishTakeover();
+  }
+
+  finishTakeover() {
+    const { occupant: driver, exit } = this.takeover;
+    const car = this.car;
+    this.takeover = null;
+    car.occupant = null;
+    car.doorSwing = 0;
+    this.player.object3d.visible = false;
+    this.player.body.reset();
+    driver.position.copy(exit);
+    driver.heading = driver.targetHeading = driver.object3d.rotation.y;
+    driver.body.reset();
+    this.npcs.releaseTrafficDriver(driver);
+    this.fights.heat += CAR_HEAT;
+    this.fights.quietFor = 0;
+    driver.timesHitByPlayer++;
+    const fight = driver.bravery > 0.6;
+    if (fight) {
+      driver.setState('fight', 10);
+      driver.doing = 'trying to get their car back';
+    } else driver.runFrom(car.position);
+    this.hud.showDialogue(driver.name, fight ? "Hey! That's my car! Get out!" : 'My car! Somebody stop them!', 'driver');
+    this.npcs.witness(car.position.clone(), this.fights.stars, driver);
   }
 
   getOut() {
     const car = this.car;
-    const left = this.side(car, -1);
+    if (!car) return;
+    if (this.takeover) this.finishTakeover();
     const pos = this.player.position;
-    pos.set(car.position.x + left.x * 1.7, pos.y, car.position.z + left.z * 1.7);
-    this.collision.resolve(pos, this.player.radius);
+    const others = [...this.traffic.colliders(), ...this.npcs.colliders()];
+    const forwardX = Math.sin(car.heading), forwardZ = Math.cos(car.heading);
+    const sides = [this.side(car, -1), this.side(car, 1), { x: -forwardX, z: -forwardZ }, { x: forwardX, z: forwardZ }];
+    let best = Infinity;
+    for (let i = 0; i < sides.length; i++) {
+      const distance = i < 2 ? 1.7 : 2.6;
+      const x = car.position.x + sides[i].x * distance;
+      const z = car.position.z + sides[i].z * distance;
+      const point = this.exitPosition.set(x, 0, z);
+      this.collision.resolve(point, this.player.radius, others);
+      const correction = Math.hypot(point.x - x, point.z - z);
+      if (correction < best) {
+        best = correction;
+        pos.set(point.x, this.heightAt(point.x, point.z), point.z);
+      }
+      if (correction < 0.01) break;
+    }
+    this.player.velocity.set(0, 0, 0);
     this.player.heading = car.heading;
+    this.player.object3d.rotation.y = car.heading;
     this.player.object3d.visible = true;
     car.driver = null;
     car.parked = true;
     car.parkedFor = 0;
     car.speed = 0;
+    car.braking = false;
     this.car = null;
     this.hud.setSpeed(null);
   }
@@ -97,23 +222,33 @@ export class Driving {
     return codes.some((c) => this.keys.has(c));
   }
 
-  update(dt, cameraYaw) {
+  update(dt) {
     const car = this.car;
     if (!car) {
       const near = this.player.down || this.player.arrested ? null : this.nearestCar();
-      return near ? 'G  get in the car' : null;
+      return near ? (near.parked ? 'E / G  get in the car' : 'E / G  pull driver out') : null;
     }
-    const throttle = this.held('KeyW', 'ArrowUp') ? 1 : 0;
-    const brake = this.held('KeyS', 'ArrowDown') ? 1 : 0;
+    if (this.takeover) {
+      this.updateTakeover(dt);
+      return null;
+    }
+    const throttle = this.held('KeyW', 'ArrowUp');
+    const reverse = this.held('KeyS', 'ArrowDown');
     const steerIn = (this.held('KeyA', 'ArrowLeft') ? 1 : 0) - (this.held('KeyD', 'ArrowRight') ? 1 : 0);
     const handbrake = this.held('Space');
 
     let v = car.speed;
-    if (throttle) v += (v < 0 ? BRAKE : ACCEL * (1 - Math.max(0, v) / MAX_SPEED)) * dt;
-    if (brake) v -= (v > 0.5 ? BRAKE : ACCEL * 0.6) * dt;
-    if (handbrake) v -= Math.sign(v) * Math.min(Math.abs(v), BRAKE * 1.2 * dt);
-    if (!throttle && !brake) v -= v * DRAG * dt + Math.sign(v) * Math.min(Math.abs(v), 1.5 * dt);
-    v = THREE.MathUtils.clamp(v, -MAX_REVERSE, MAX_SPEED);
+    if (handbrake || (throttle && reverse)) {
+      v = approachSpeed(v, 0, BRAKE * 1.2 * dt);
+    } else if (throttle) {
+      v = v < 0 ? approachSpeed(v, 0, BRAKE * dt)
+        : THREE.MathUtils.damp(v, MAX_SPEED, ACCEL / MAX_SPEED, dt);
+    } else if (reverse) {
+      v = v > 0 ? approachSpeed(v, 0, BRAKE * dt)
+        : approachSpeed(v, -MAX_REVERSE, ACCEL * 0.6 * dt);
+    } else {
+      v = approachSpeed(v * Math.exp(-DRAG * dt), 0, 1.5 * dt);
+    }
 
     // Less steering lock at speed, so it doesn't spin out on the straights.
     const lock = MAX_STEER / (1 + Math.abs(v) / 14);
@@ -121,34 +256,37 @@ export class Driving {
     car.heading += (v / WHEELBASE) * Math.tan(this.steer) * dt * (handbrake ? 1.5 : 1);
 
     const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
-    const before = car.position.clone();
-    car.position.x += fx * v * dt;
-    car.position.z += fz * v * dt;
-
-    // Buildings, palms, lamp posts and other cars: test a circle at each end of the car.
+    const beforeX = car.position.x, beforeZ = car.position.z;
     const others = this.traffic.colliders(car);
-    let shove = 0;
-    for (const end of [1.15, -1.15]) {
-      const c = new THREE.Vector3(car.position.x + fx * end, 0, car.position.z + fz * end);
-      const was = c.clone();
-      this.collision.resolve(c, 0.95, others);
-      shove = Math.max(shove, c.distanceTo(was));
-      car.position.x += c.x - was.x;
-      car.position.z += c.z - was.z;
+    // Limit each movement step so the bumpers cannot skip through narrow objects.
+    const steps = Math.max(1, Math.ceil(Math.abs(v) * dt / 0.3));
+    for (let step = 0; step < steps; step++) {
+      car.position.x += fx * v * dt / steps;
+      car.position.z += fz * v * dt / steps;
+      for (const end of [1.15, -1.15]) {
+        const x = car.position.x + fx * end, z = car.position.z + fz * end;
+        const bumper = this.bumper.set(x, 0, z);
+        this.collision.resolve(bumper, 0.95, others);
+        car.position.x += bumper.x - x;
+        car.position.z += bumper.z - z;
+      }
     }
-    if (shove > 0.02) {
-      const moved = Math.hypot(car.position.x - before.x, car.position.z - before.z);
+    const moved = ((car.position.x - beforeX) * fx + (car.position.z - beforeZ) * fz) * Math.sign(v);
+    const expected = Math.abs(v) * dt;
+    if (expected - moved > 0.02) {
       if (Math.abs(v) > 6) this.sounds.thump(Math.min(1.5, Math.abs(v) / 12));
-      v *= Math.min(1, moved / Math.max(Math.abs(v) * dt, 1e-4)) * 0.6;
+      v *= Math.max(0, moved / expected) * 0.7;
     }
     car.speed = v;
+    car.braking = handbrake || (reverse && v >= 0);
+    car.frontSteer = this.steer;
     car.position.y = 0;
 
     this.hitPeople(car, v);
     this.player.position.set(car.position.x, this.heightAt(car.position.x, car.position.z), car.position.z);
     this.player.heading = car.heading;
     this.hud.setSpeed(Math.abs(v) * 3.6);
-    return 'G  get out';
+    return 'E / G  get out';
   }
 
   hitPeople(car, v) {

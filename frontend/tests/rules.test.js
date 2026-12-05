@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   starsFor, coolHeat, inPunchRange, reactionTo, HEAT_COOL_DELAY, PUNCH_DAMAGE, NPC_MAX_HEALTH,
 } from '../src/combat/rules.js';
+import { canArrest } from '../src/police/arrestRules.js';
 
 test('stars round heat up and cap at five', () => {
   assert.equal(starsFor(0), 0);
@@ -28,6 +29,15 @@ test('punches land in front, not behind or far away', () => {
 
 test('four punches knock a fresh person down', () => {
   assert.ok(PUNCH_DAMAGE * 3 < NPC_MAX_HEALTH && PUNCH_DAMAGE * 4 >= NPC_MAX_HEALTH);
+});
+
+test('an officer needs at least three landed punches and has to win their exchange to arrest', () => {
+  assert.equal(canArrest(0, 0), false);
+  assert.equal(canArrest(2, 0), false);
+  assert.equal(canArrest(3, 3), false);
+  assert.equal(canArrest(3, 4), false);
+  assert.equal(canArrest(3, 2), true);
+  assert.equal(canArrest(4, 3), true);
 });
 
 test('reactions: victims fight or flee, bystanders never fight, a bad reputation scares people', () => {

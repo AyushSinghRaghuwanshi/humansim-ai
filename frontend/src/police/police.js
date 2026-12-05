@@ -2,15 +2,16 @@ import * as THREE from 'three';
 import { Wanderer } from '../npc/wanderers.js';
 import { POLICE_OUTFITS } from '../characters/people.js';
 import { arrestFine } from '../economy/rules.js';
+import { NPC_PUNCH_DAMAGE } from '../combat/rules.js';
+import { canArrest } from './arrestRules.js';
 
 // The town's police. Officers walk a beat. Hit one of them, or hit anyone while one of them
-// is close enough to see it, and they come after you on foot. They're a little quicker than
-// you, so running isn't much use, but a car will lose them. If one gets hold of you, you're
-// cuffed, driven to the station and fined.
+// is close enough to see it, and they come after you on foot. An officer has to win a
+// punch exchange before they can cuff you and take you to the station.
 
 const SIGHT = 32; // metres: officers notice trouble this close
-const CHASE_SPEED = 4.9; // a touch quicker than you are on foot
-const GRAB_RANGE = 1.2;
+const CHASE_SPEED = 4.9;
+const FIGHT_RANGE = 1.25;
 const REPLAN_EVERY = 1.2; // seconds between fresh routes while chasing
 const JOIN_CHASE_WITHIN = 180; // metres: how far away officers are called in from
 const LOSE_THEM_AFTER = 12; // seconds with no officer close by
@@ -35,6 +36,17 @@ class Officer extends Wanderer {
     this.state = 'patrol';
     this.doing = 'on patrol';
     this.replan = 0;
+    this.resetExchange();
+  }
+
+  resetExchange() {
+    this.punchesLanded = 0;
+    this.punchesTaken = 0;
+    this.pendingHit = -1;
+  }
+
+  landPunch() {
+    this.police.landPunch(this);
   }
 
   // Officers never wander off home or into shops; when they're done with something they
@@ -52,6 +64,7 @@ class Officer extends Wanderer {
       this.shout = this.pick(["Assaulting an officer? You're done!", "That's it, you're under arrest!", 'Hands where I can see them!']);
       this.setState('chase');
     }
+    if (result === 'knockout') this.resetExchange();
     this.police.alert(this);
     return result;
   }
@@ -81,13 +94,18 @@ class Officer extends Wanderer {
         if (this.followRoute(this.walkSpeed) === 0 || !this.route.length) this.pause = 3 + this.rand() * 5;
         return this.walkSpeed;
       case 'chase': {
+        const inVehicle = this.police.driving.driving;
+        if (inVehicle || player.arrested || player.down) this.pendingHit = -1;
+        this.advancePunch(dt, player, events);
+        if (player.arrested || player.down) return 0;
         const target = this.police.suspectPosition();
         const gap = Math.hypot(target.x - pos.x, target.z - pos.z);
-        if (gap < GRAB_RANGE + 0.3) {
+        if (gap <= (inVehicle ? 2 : FIGHT_RANGE)) {
           this.targetHeading = Math.atan2(target.x - pos.x, target.z - pos.z);
-          this.police.grab(this);
+          if (!inVehicle) this.startPunch();
           return 0;
         }
+        if (this.body.busy) return 0;
         // Close: straight at you. Further off: along the pavement, so they don't get stuck
         // against the side of a building.
         this.replan -= dt;
@@ -181,14 +199,18 @@ export class Police {
     return lines[Math.floor(this.rand() * lines.length)];
   }
 
-  // An officer has caught up with you.
+  landPunch(officer) {
+    officer.punchesLanded++;
+    const eligible = canArrest(officer.punchesLanded, officer.punchesTaken);
+    // Preserve a last point of health if this blow leads into the arrest sequence.
+    this.player.hurt(eligible ? Math.min(NPC_PUNCH_DAMAGE, this.player.health - 1) : NPC_PUNCH_DAMAGE);
+    if (eligible) this.grab(officer);
+  }
+
+  // Called after a landed punch. Reaching the player alone cannot trigger an arrest.
   grab(officer) {
-    if (this.arrest || this.player.down) return;
-    if (this.driving.driving) {
-      // Only if the car has (nearly) stopped; they can't drag you out at speed.
-      if (Math.abs(this.driving.car.speed) > 1.5) return;
-      this.driving.getOut();
-    }
+    if (!this.wanted || this.arrest || this.player.down || this.player.arrested || this.driving.driving ||
+        officer.state !== 'chase' || !canArrest(officer.punchesLanded, officer.punchesTaken)) return;
     this.arrest = { officer, t: 0, fine: arrestFine(this.wallet.cash, this.fights.stars), moved: false };
     officer.setState('cuffing');
     officer.body.play('cuffing', { hold: true });
@@ -230,6 +252,7 @@ export class Police {
   standDown() {
     for (const cop of this.officers) {
       cop.pinned = false;
+      cop.resetExchange();
       if (cop.state === 'chase' || cop.state === 'cuffing') cop.setState('patrol');
     }
   }

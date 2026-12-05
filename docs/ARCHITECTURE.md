@@ -24,7 +24,31 @@
 
 Known environment issue: **Windows long paths are disabled** (`LongPathsEnabled = 0`) and deep project paths break `pip` inside a venv. Keep the venv at a short path (e.g. `C:\venvs\humansim`) or enable long paths (admin, see README troubleshooting).
 
-## 3. System architecture
+## 3. Resident architecture
+
+Python generates the city layout and owns the headless resident world. PettingZoo applies
+every resident's action in one tick using Python perception and NetworkX navigation.
+The SB3 adapter creates a rollout slot per resident and resets the entire town together.
+Training and evaluation run without a Node process. The FastAPI service can score a batch
+of observations with the exported policy for experiments and external clients.
+
+The browser owns gameplay state. Its resident director samples the exported actor in a batch and assigns
+high-level goals to pedestrians. The existing movement and collision system advances avatars
+and passes their positions back to the director. Both runtimes use the same layout and policy
+contract. Headless movement traverses the graph with simplified motion. Body state, needs,
+relationships and the clock are local. Town saves are
+versioned browser-local records. Police, mission and combat reactions retain the original
+controllers. See [project status](../PROJECT_STATUS.md) for outstanding checks.
+
+The orbit camera and input controller are independent of the resident simulation. Only acquired pointer
+lock enables gameplay input. The player and vehicle modes share orbit orientation, with different
+follow distances. Padded world-space bounds for buildings, awnings and props limit the orbit
+without tracing the rendered meshes.
+
+### Earlier server design
+
+The diagram and design notes below record the original proposal for a future server-backed
+deployment. The current single-player implementation uses the browser architecture above.
 
 ```mermaid
 flowchart TB

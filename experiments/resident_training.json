@@ -1,0 +1,200 @@
+[
+    {
+        "variant":  "basic",
+        "seed":  21,
+        "residents":  12,
+        "steps":  33024,
+        "trained_steps":  33024,
+        "seconds":  5.879,
+        "samples_per_second":  5617.4,
+        "town_steps_per_second":  468.1,
+        "experiment":  "comparison"
+    },
+    {
+        "variant":  "basic",
+        "seed":  43,
+        "residents":  12,
+        "steps":  33024,
+        "trained_steps":  33024,
+        "seconds":  5.976,
+        "samples_per_second":  5526.2,
+        "town_steps_per_second":  460.5,
+        "experiment":  "comparison"
+    },
+    {
+        "variant":  "basic",
+        "seed":  7,
+        "residents":  12,
+        "steps":  33024,
+        "trained_steps":  33024,
+        "seconds":  5.863,
+        "samples_per_second":  5632.2,
+        "town_steps_per_second":  469.3,
+        "experiment":  "comparison"
+    },
+    {
+        "variant":  "conditioned",
+        "seed":  21,
+        "residents":  12,
+        "steps":  33024,
+        "trained_steps":  33024,
+        "seconds":  6.075,
+        "samples_per_second":  5436.0,
+        "town_steps_per_second":  453.0,
+        "experiment":  "comparison"
+    },
+    {
+        "variant":  "conditioned",
+        "seed":  43,
+        "residents":  12,
+        "steps":  33024,
+        "trained_steps":  33024,
+        "seconds":  5.935,
+        "samples_per_second":  5563.9,
+        "town_steps_per_second":  463.7,
+        "experiment":  "comparison"
+    },
+    {
+        "variant":  "conditioned",
+        "seed":  7,
+        "residents":  12,
+        "steps":  33024,
+        "trained_steps":  33024,
+        "seconds":  5.853,
+        "samples_per_second":  5642.2,
+        "town_steps_per_second":  470.2,
+        "experiment":  "comparison"
+    },
+    {
+        "variant":  "basic",
+        "seed":  21,
+        "residents":  16,
+        "steps":  65536,
+        "trained_steps":  65536,
+        "seconds":  10.857,
+        "samples_per_second":  6036.3,
+        "town_steps_per_second":  377.3,
+        "experiment":  "revised"
+    },
+    {
+        "variant":  "basic",
+        "seed":  43,
+        "residents":  16,
+        "steps":  65536,
+        "trained_steps":  65536,
+        "seconds":  10.497,
+        "samples_per_second":  6243.5,
+        "town_steps_per_second":  390.2,
+        "experiment":  "revised"
+    },
+    {
+        "variant":  "basic",
+        "seed":  7,
+        "residents":  16,
+        "steps":  65536,
+        "trained_steps":  65536,
+        "seconds":  11.811,
+        "samples_per_second":  5548.5,
+        "town_steps_per_second":  346.8,
+        "experiment":  "revised"
+    },
+    {
+        "variant":  "conditioned",
+        "seed":  21,
+        "residents":  16,
+        "steps":  65536,
+        "trained_steps":  65536,
+        "seconds":  12.505,
+        "samples_per_second":  5240.8,
+        "town_steps_per_second":  327.5,
+        "experiment":  "revised"
+    },
+    {
+        "variant":  "conditioned",
+        "seed":  43,
+        "residents":  16,
+        "steps":  65536,
+        "trained_steps":  65536,
+        "seconds":  10.563,
+        "samples_per_second":  6204.6,
+        "town_steps_per_second":  387.8,
+        "experiment":  "revised"
+    },
+    {
+        "variant":  "conditioned",
+        "seed":  7,
+        "residents":  16,
+        "steps":  65536,
+        "trained_steps":  65536,
+        "seconds":  11.939,
+        "samples_per_second":  5489.2,
+        "town_steps_per_second":  343.1,
+        "experiment":  "revised"
+    },
+    {
+        "variant":  "basic",
+        "seed":  21,
+        "residents":  16,
+        "steps":  131072,
+        "trained_steps":  131072,
+        "seconds":  17.439,
+        "samples_per_second":  7516.1,
+        "town_steps_per_second":  469.8,
+        "experiment":  "final"
+    },
+    {
+        "variant":  "basic",
+        "seed":  43,
+        "residents":  16,
+        "steps":  131072,
+        "trained_steps":  131072,
+        "seconds":  18.024,
+        "samples_per_second":  7272.1,
+        "town_steps_per_second":  454.5,
+        "experiment":  "final"
+    },
+    {
+        "variant":  "basic",
+        "seed":  7,
+        "residents":  16,
+        "steps":  131072,
+        "trained_steps":  131072,
+        "seconds":  18.448,
+        "samples_per_second":  7105.0,
+        "town_steps_per_second":  444.1,
+        "experiment":  "final"
+    },
+    {
+        "variant":  "conditioned",
+        "seed":  21,
+        "residents":  16,
+        "steps":  131072,
+        "trained_steps":  131072,
+        "seconds":  18.594,
+        "samples_per_second":  7049.2,
+        "town_steps_per_second":  440.6,
+        "experiment":  "final"
+    },
+    {
+        "variant":  "conditioned",
+        "seed":  43,
+        "residents":  16,
+        "steps":  131072,
+        "trained_steps":  131072,
+        "seconds":  17.405,
+        "samples_per_second":  7530.8,
+        "town_steps_per_second":  470.7,
+        "experiment":  "final"
+    },
+    {
+        "variant":  "conditioned",
+        "seed":  7,
+        "residents":  16,
+        "steps":  131072,
+        "trained_steps":  131072,
+        "seconds":  18.12,
+        "samples_per_second":  7233.5,
+        "town_steps_per_second":  452.1,
+        "experiment":  "final"
+    }
+]

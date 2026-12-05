@@ -61,7 +61,7 @@ export function buildProps(layout, root, { shadows }) {
     scatter(leaves, new THREE.MeshStandardMaterial({
       map: TX.palmFrondTexture(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9,
     }), palms);
-    palms.forEach((p) => circles.push({ x: p.x, z: p.z, r: 0.35 }));
+    palms.forEach((p) => circles.push({ x: p.x, z: p.z, r: 0.35, height: 4.8 * (p.scale ?? 1) }));
   }
 
   const trees = ofKind('tree');
@@ -73,14 +73,14 @@ export function buildProps(layout, root, { shadows }) {
     ]);
     scatter(new THREE.CylinderGeometry(0.18, 0.28, 2.6, 7).translate(0, 1.3, 0), bark, trees);
     scatter(crown, new THREE.MeshStandardMaterial({ color: '#3f8a3a', roughness: 0.95, flatShading: true }), trees);
-    trees.forEach((p) => circles.push({ x: p.x, z: p.z, r: 0.45 * (p.scale ?? 1) }));
+    trees.forEach((p) => circles.push({ x: p.x, z: p.z, r: 0.45 * (p.scale ?? 1), height: 2.6 * (p.scale ?? 1) }));
   }
 
   const bushes = ofKind('bush');
   if (bushes.length) {
     scatter(new THREE.IcosahedronGeometry(0.9, 1).scale(1.3, 0.8, 1.1).translate(0, 0.5, 0),
       new THREE.MeshStandardMaterial({ color: '#4f9a45', roughness: 1, flatShading: true }), bushes);
-    bushes.forEach((p) => circles.push({ x: p.x, z: p.z, r: 1.0 }));
+    bushes.forEach((p) => circles.push({ x: p.x, z: p.z, r: 1.0, height: 1.2 * (p.scale ?? 1) }));
   }
 
   const benches = ofKind('bench');
@@ -98,8 +98,8 @@ export function buildProps(layout, root, { shadows }) {
     // A bench is long and thin, so two small circles fit it better than one big one.
     benches.forEach((p) => {
       const ax = Math.cos(p.rotation), az = -Math.sin(p.rotation);
-      circles.push({ x: p.x + ax * 0.5, z: p.z + az * 0.5, r: 0.45 });
-      circles.push({ x: p.x - ax * 0.5, z: p.z - az * 0.5, r: 0.45 });
+      circles.push({ x: p.x + ax * 0.5, z: p.z + az * 0.5, r: 0.45, height: 0.95 });
+      circles.push({ x: p.x - ax * 0.5, z: p.z - az * 0.5, r: 0.45, height: 0.95 });
     });
   }
 
@@ -121,7 +121,7 @@ export function buildProps(layout, root, { shadows }) {
     });
     const splash = new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2).translate(0, 0.03, 1.25);
     scatter(splash, pools, lamps, { castShadow: false }).renderOrder = 2;
-    lamps.forEach((p) => circles.push({ x: p.x, z: p.z, r: 0.2 }));
+    lamps.forEach((p) => circles.push({ x: p.x, z: p.z, r: 0.2, height: 5.6 * (p.scale ?? 1) }));
   }
 
   return { circles, bulbs, pools };
