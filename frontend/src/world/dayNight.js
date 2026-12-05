@@ -82,6 +82,8 @@ export class DayNight {
     this.envScene.add(this.envSky);
     this.envTarget = null;
     this.envAge = Infinity;
+    // How often (in game seconds) the sky reflection is rebuilt, by reflection quality.
+    this.envRefresh = { low: 12, medium: 4, high: 2 }[quality.reflections] ?? 4;
   }
 
   refreshEnvironment() {
@@ -131,7 +133,7 @@ export class DayNight {
     this.moon.intensity = 0.7 * this.nightFactor;
 
     this.envAge += dt * this.timeScale;
-    if (this.envAge > 4) this.refreshEnvironment();
+    if (this.envAge > this.envRefresh) this.refreshEnvironment();
     this.scene.environmentIntensity = 0.15 + 0.35 * daylight;
 
     this.hemi.intensity = 0.38 + 0.5 * daylight;

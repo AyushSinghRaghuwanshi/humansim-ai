@@ -139,6 +139,14 @@
             <select name="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
           </label>
           <label>Pedestrian population <output for="npcCount"></output><input id="npcCount" name="npcCount" type="range" min="0" max="120" step="1"></label>
+          <label class="quality">Traffic density
+            <select name="trafficDensity">
+              <option value="low">Low (30 moving, 20 parked)</option>
+              <option value="medium">Medium (45 moving, 30 parked)</option>
+              <option value="high">High (60 moving, 36 parked)</option>
+              <option value="experimental">Experimental (80 moving, 40 parked)</option>
+            </select>
+          </label>
           <button type="submit">Apply and restart town</button>
         </fieldset>
       </form>

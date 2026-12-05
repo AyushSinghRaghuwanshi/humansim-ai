@@ -15,7 +15,8 @@ export class Benchmark {
   constructor({ settings, director, renderer, params }) {
     Object.assign(this, { settings, director, renderer });
     this.config = {
-      npcs: settings.npcCount, cars: settings.carCount, quality: settings.quality.name,
+      npcs: settings.npcCount, cars: settings.carCount, parked: settings.parkedCount ?? 0, traffic: settings.trafficDensity ?? null,
+      quality: settings.quality.name,
       controller: settings.residentController, model: settings.residentModel, llm: settings.localModel,
       signals: settings.signalPolicy, events: settings.townEvents, label: params.get('bench') || 'default',
     };
@@ -76,7 +77,7 @@ export class Benchmark {
     window.__bench = result;
     console.info('HumanSim benchmark', JSON.stringify(result));
     this.box.textContent = [
-      `Benchmark ${this.config.label}: ${this.config.npcs} residents · ${this.config.quality} · ${this.config.controller}${this.config.llm ? ' + LLM' : ''}`,
+      `Benchmark ${this.config.label}: ${this.config.npcs} residents · ${this.config.cars} moving + ${this.config.parked} parked vehicles · ${this.config.quality} · ${this.config.controller}${this.config.llm ? ' + LLM' : ''}`,
       `FPS ${result.fps_mean.toFixed(1)} mean · ${result.fps_1pct_low.toFixed(1)} 1% low`,
       `Frame ms p50 ${result.frame_ms.p50.toFixed(1)} · p95 ${result.frame_ms.p95.toFixed(1)} · p99 ${result.frame_ms.p99.toFixed(1)}`,
       `Simulation ${result.simulation_cpu_ms.mean.toFixed(2)} ms · render call ${result.render_cpu_ms.mean.toFixed(2)} ms · policy batch ${result.policy_batch_ms.mean?.toFixed(3) ?? 'n/a'} ms`,
