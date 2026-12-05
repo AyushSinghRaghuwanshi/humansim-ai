@@ -1,6 +1,6 @@
-"""Generate the shared city layout JSON consumed by the 3D client and the simulation.
+"""Write the town layout JSON that the browser and the simulation both load.
 
-Usage (PowerShell, from the repo root):
+From the repo root:
     python -m scripts.export_city --seed 7
 """
 

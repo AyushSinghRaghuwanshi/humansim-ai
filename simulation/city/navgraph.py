@@ -1,7 +1,7 @@
-"""Pedestrian navigation graph built from a :class:`CityLayout`.
+"""Route-finding over the pavement graph.
 
-Deterministic A* over the sidewalk/crossing graph. The RL policy chooses *where*
-to go; this module decides *how* to get there (see docs/DECISIONS.md, D-004).
+The learned policy decides where an NPC wants to go; this just works out the walk.
+A* on a few hundred nodes is instant, so there is no need for anything cleverer.
 """
 
 from __future__ import annotations

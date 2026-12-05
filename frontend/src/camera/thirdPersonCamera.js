@@ -1,4 +1,5 @@
-// Smooth orbiting third-person camera with pointer lock and wall avoidance.
+// Over-the-shoulder camera. Follows the player smoothly and pulls in when a wall gets
+// between them.
 import * as THREE from 'three';
 
 export class ThirdPersonCamera {

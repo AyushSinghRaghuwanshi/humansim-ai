@@ -1,6 +1,6 @@
-// Day-night cycle: physically based sky, moving sun/moon, fog, night lighting.
-// In Phase 3+ the authoritative clock comes from the Python simulation; until then the
-// client runs its own clock at `minutesPerDay` real minutes per in-game day.
+// Sky, sun, moon, fog and the switch to night lighting.
+// For now the browser keeps its own clock (a day lasts `minutesPerDay` real minutes).
+// When the simulation server is hooked up, its clock will take over.
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 
@@ -27,7 +27,8 @@ export class DayNight {
     u.mieCoefficient.value = 0.004;
     u.mieDirectionalG.value = 0.8;
 
-    // Night: the analytic sky goes black below the horizon, so fade to a night colour + stars.
+    // The Sky shader turns pitch black once the sun sets, so at night we swap in a flat
+    // navy background and some stars.
     this.nightSky = new THREE.Color('#0b1430');
     const starPos = [];
     for (let i = 0; i < 1500; i++) {
@@ -78,7 +79,7 @@ export class DayNight {
 
   update(dt, focus, city) {
     this.hours = (this.hours + (dt * this.timeScale * 24) / (this.minutesPerDay * 60)) % 24;
-    // Sun elevation: rises 06:00, peaks 13:00, sets 20:00 (sub-tropical evening).
+    // Sunrise at 6, sunset at 8 in the evening. Long Florida evenings.
     const dayT = (this.hours - 6) / 14; // 0 at sunrise, 1 at sunset
     const elevation = Math.sin(THREE.MathUtils.clamp(dayT, -0.25, 1.25) * Math.PI) * THREE.MathUtils.degToRad(68);
     const azimuth = THREE.MathUtils.degToRad(100 + dayT * 160);

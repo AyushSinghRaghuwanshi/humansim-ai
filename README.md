@@ -84,4 +84,4 @@ navigation and animation execute them. Details: [`docs/ARCHITECTURE.md`](docs/AR
 
 ## Licence
 
-Code: MIT (see `LICENSE`). Third-party assets: see `ASSET_LICENSES.md`.
+Code: MIT (see `LICENSE`). Characters by Quaternius (CC0). Full list of third-party assets in `ASSET_LICENSES.md`.

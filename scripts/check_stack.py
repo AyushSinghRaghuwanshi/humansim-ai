@@ -1,7 +1,7 @@
-"""Phase 1 stack check: versions, PettingZoo API conformance, and a tiny PPO throughput probe.
+"""Quick sanity check of the ML setup on this machine.
 
-Runs in well under a minute on CPU. Not a training run: it only proves the pinned versions
-work together on this machine and gives a first throughput number for planning.
+Prints library versions, runs PettingZoo's API checker on a toy env and trains PPO on
+CartPole for a few seconds to get a rough speed figure. It is not real training.
 
     python -m scripts.check_stack
 """

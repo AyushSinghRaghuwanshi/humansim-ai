@@ -2,7 +2,19 @@
 
 Read this first when resuming in a new conversation, then `DECISIONS.md`.
 
-## Current status — 2026-12-05
+## Update, 2026-12-05 (later the same day)
+
+* Town is now ~50 buildings lining every street (was 18 on lawns). Buildings are merged per
+  material and signs use one atlas.
+* Characters are real rigged, animated people (19 CC0 outfits by Quaternius), repainted per
+  person, with adult proportions. The procedural figure is gone.
+* All code comments rewritten in plain language.
+* Measured in the 751×622 browser pane on the Intel iGPU, after warm-up: medium/12 NPCs
+  144 FPS (222 draws), medium/30 135 FPS (440 draws), high/30 86–100 FPS, low/12 144 FPS.
+  Very first frames after the pane is shown run at ~30 FPS.
+* Still to do: Python NPC simulation (next), real run animation, ambient audio, interiors.
+
+## Status earlier on 2026-12-05
 
 **Phase 1 (architecture & feasibility): done.**
 **Phase 2 (playable 3D vertical slice): playable; asset upgrade pending.**

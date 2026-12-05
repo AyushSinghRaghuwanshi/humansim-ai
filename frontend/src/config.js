@@ -1,5 +1,5 @@
-// Graphics quality presets and population settings. Persisted in localStorage;
-// URL parameters (?quality=low&npcs=10) override for benchmarking.
+// Graphics presets and how many NPCs to spawn. Saved in localStorage. You can override
+// both in the URL for benchmarking, e.g. ?quality=low&npcs=10
 
 export const QUALITY_PRESETS = {
   low: { name: 'low', pixelRatioCap: 0.85, antialias: false, shadows: false, shadowMapSize: 512, fogFar: 170, anisotropy: 1 },
