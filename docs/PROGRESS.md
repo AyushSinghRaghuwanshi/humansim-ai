@@ -2,6 +2,21 @@
 
 Read this first when resuming in a new conversation, then `DECISIONS.md`.
 
+## Update, 2026-12-05 (night): traffic, routines, fairer fights
+
+* Fix: people no longer seem to attack out of nowhere. A plain click doesn't punch any more
+  (F, or hold right mouse and click); only the person you hit fights back; victims shout
+  (D-013). Unit test enforces "bystanders never fight".
+* Cars: 10 by default (`?cars=`), right-hand traffic, turning, U-turns at the edge, queueing,
+  one car per junction at a time, stop for pedestrians and the player, horn if you block
+  them, headlights at night, shown on the minimap. Two draw calls in total.
+* Daily routines: people go into shops, offices and homes for a while, sit on park benches,
+  chat in pairs, and mostly head home between 22:00 and 06:00.
+* Measured (751×622 pane, Intel iGPU, medium, 20 people + 10 cars): 142–144 FPS, ~310–330
+  draw calls. In a 34 s check every car kept moving (no gridlock).
+* Commit attribution: the first three commits still carry a Claude co-author line; removing
+  it needs a history rewrite and force-push (pending the repo owner's go-ahead).
+
 ## Update, 2026-12-05 (evening): fighting and the neon HUD
 
 * Melee combat: punch with click or F (auto-aims at the nearest person in front), health

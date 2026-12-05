@@ -1,5 +1,5 @@
 // Graphics presets and how many NPCs to spawn. Saved in localStorage. You can override
-// both in the URL for benchmarking, e.g. ?quality=low&npcs=10
+// them in the URL for benchmarking, e.g. ?quality=low&npcs=10&cars=20
 
 export const QUALITY_PRESETS = {
   low: { name: 'low', pixelRatioCap: 0.85, antialias: false, shadows: false, shadowMapSize: 512, fogFar: 170, anisotropy: 1 },
@@ -19,12 +19,14 @@ export function loadSettings() {
   const params = new URLSearchParams(location.search);
   const qualityName = params.get('quality') ?? stored.quality ?? 'medium';
   const npcCount = Number(params.get('npcs') ?? stored.npcCount ?? 12);
+  const carCount = Number(params.get('cars') ?? stored.carCount ?? 10);
   return {
+    carCount: Math.max(0, Math.min(40, Number.isFinite(carCount) ? carCount : 10)),
     quality: QUALITY_PRESETS[qualityName] ?? QUALITY_PRESETS.medium,
     npcCount: Math.max(0, Math.min(60, Number.isFinite(npcCount) ? npcCount : 12)),
   };
 }
 
 export function saveSettings(settings) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ quality: settings.quality.name, npcCount: settings.npcCount }));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ quality: settings.quality.name, npcCount: settings.npcCount, carCount: settings.carCount }));
 }

@@ -5,7 +5,7 @@ import {
 // Ties the player's punches to the townsfolk: who gets hit, how much trouble that gets you
 // into, who saw it, and what happens when you get knocked out yourself.
 
-const AUTO_AIM = 2.2; // metres: swing at the nearest person this close in front of you
+const AUTO_AIM = 1.8; // metres: swing at the nearest person this close in front of you
 const HIT_AT = 0.42; // fraction of the punch animation where the fist lands
 const RESPAWN_AFTER = 4.5;
 
@@ -33,7 +33,7 @@ export class Fights {
     const look = { x: -Math.sin(cameraYaw), z: -Math.cos(cameraYaw) };
     const facing = Math.atan2(look.x, look.z);
     const target = this.npcs.nearest(player.position, AUTO_AIM,
-      (p) => p.standing && inPunchRange(player.position, facing, p.position, AUTO_AIM, Math.PI / 2.2));
+      (p) => p.standing && inPunchRange(player.position, facing, p.position, AUTO_AIM, Math.PI / 4));
     if (!player.punch(target?.position)) return;
     this.pendingPunch = player.body.moveLength('punch', 1.8) * HIT_AT;
     this.sounds.swing();
@@ -85,6 +85,10 @@ export class Fights {
     const result = victim.takeHit(PUNCH_DAMAGE, player.position, this.stars);
     if (!result) return;
     this.lastTarget = victim;
+    if (victim.shout) {
+      this.hud.showDialogue(victim.name, victim.shout, 'scripted for now');
+      victim.shout = null;
+    }
     this.quietFor = 0;
     this.heat += result === 'knockout' ? HEAT_PER_KNOCKOUT : HEAT_PER_HIT;
     this.sounds.thump(result === 'knockout' ? 1.3 : 1);

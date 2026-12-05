@@ -34,8 +34,10 @@ export function inPunchRange(from, heading, target, reach = PUNCH_REACH, arc = P
   return Math.abs(Math.atan2(Math.sin(diff), Math.cos(diff))) <= arc;
 }
 
-// How a bystander reacts to violence. `bravery` is 0..1, `distance` in metres, `stars` 0..5,
-// `victim` is true for the person who was hit. Returns 'fight', 'flee', 'watch' or 'ignore'.
+// How someone reacts to violence. `bravery` is 0..1, `distance` in metres, `stars` 0..5,
+// `victim` is true for the person who was hit. Only the victim ever fights back; bystanders
+// run or stand and watch, so nobody attacks the player out of the blue.
+// Returns 'fight', 'flee', 'watch' or 'ignore'.
 export function reactionTo({ bravery, distance, stars, victim, health }) {
   if (victim) {
     if (health < 35) return 'flee';
@@ -44,7 +46,6 @@ export function reactionTo({ bravery, distance, stars, victim, health }) {
   if (distance > 22) return 'ignore';
   // The worse the player's reputation, the fewer people stick around.
   const nerve = bravery - stars * 0.08;
-  if (nerve > 0.82 && distance < 9) return 'fight';
   if (nerve > 0.45 && distance > 5) return 'watch';
   return 'flee';
 }

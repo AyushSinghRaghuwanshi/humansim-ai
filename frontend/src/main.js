@@ -14,6 +14,7 @@ import { Hud } from './ui/hud.js';
 import { Minimap, districtAt } from './ui/minimap.js';
 import { Sounds } from './ui/sounds.js';
 import { Fights } from './combat/fights.js';
+import { Traffic } from './traffic/traffic.js';
 
 const PLAYER_OUTFIT = 'Casual2_Male';
 const TIME_SPEEDS = [1, 10, 60];
@@ -50,7 +51,22 @@ async function start() {
   const collision = new CollisionWorld(city.colliders, layout.half_extent);
   const dayNight = new DayNight(scene, renderer, quality);
   const nav = new NavGraph(layout);
-  const town = { scene, layout, nav, collision, heightAt: city.heightAt };
+  // Benches people can sit on; the seat is a hand's width in front of the bench's middle.
+  const benches = layout.props.filter((p) => p.kind === 'bench').map((p) => ({
+    ...p, seatX: p.x + Math.sin(p.rotation) * 0.1, seatZ: p.z + Math.cos(p.rotation) * 0.1, taken: null,
+  }));
+  const town = {
+    scene, layout, nav, collision, heightAt: city.heightAt,
+    hours: () => dayNight.hours,
+    freeBench(pos, within) {
+      let best = null, bestDist = within;
+      for (const b of benches) {
+        const d = Math.hypot(b.x - pos.x, b.z - pos.z);
+        if (!b.taken && d < bestDist) { best = b; bestDist = d; }
+      }
+      return best;
+    },
+  };
 
   // Start on the pavement outside a café.
   const cafe = layout.destinations.find((d) => d.name.includes('Café')) ?? layout.destinations[0];
@@ -62,6 +78,7 @@ async function start() {
     castShadow: quality.shadows,
   });
   const npcs = new Wanderers(town, npcOutfits, quality.shadows);
+  const traffic = new Traffic(scene, layout, settings.carCount, quality.shadows);
   const view = new ThirdPersonCamera(camera, renderer.domElement, city.cameraBlockers);
   const cafeBuilding = layout.buildings.find((b) => b.id === cafe.building);
   if (cafeBuilding) view.yaw = Math.atan2(door.x - cafeBuilding.x, door.z - cafeBuilding.z) + 1.2; // camera out over the street, looking along the pavement
@@ -125,21 +142,31 @@ async function start() {
     if (district) hud.showArea(district);
     Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(() => {});
   });
-  // Left click punches once the mouse is captured. (Without capture, clicking is how you
-  // drag the camera round, so use F there.)
+  // Punching has to be deliberate: F, or hold the right mouse button to raise your fists and
+  // left-click. A plain left click only ever moves the camera, so you can't hit someone by
+  // accident while looking around.
+  let fistsUp = false;
+  renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
   renderer.domElement.addEventListener('mousedown', (e) => {
-    if (e.button === 0 && playing && document.pointerLockElement === renderer.domElement) fights.punch(view.yaw);
+    if (e.button === 2) fistsUp = true;
+    if (e.button === 0 && fistsUp && playing) fights.punch(view.yaw);
   });
+  window.addEventListener('mouseup', (e) => { if (e.button === 2) fistsUp = false; });
 
   const clock = new THREE.Clock();
   const stats = { fps: 0, frameMs: 0, drawCalls: 0, triangles: 0 };
   // Handy from the dev-tools console, and used for benchmarking.
-  window.__humansim = { stats, settings, layout, dayNight, player, camera: view, npcs, fights };
+  window.__humansim = { stats, settings, layout, dayNight, player, camera: view, npcs, fights, traffic };
 
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
-    player.update(dt, view.yaw, collision, city.heightAt, npcs.colliders());
+    player.update(dt, view.yaw, collision, city.heightAt, [...npcs.colliders(), ...traffic.colliders()]);
     npcs.update(dt, player);
+    const walkers = npcs.walkers();
+    walkers.push({ x: player.position.x, z: player.position.z });
+    for (const car of traffic.update(dt, walkers, dayNight.nightFactor)) {
+      if (car.position.distanceTo(player.position) < 30) sounds.horn();
+    }
     fights.update(dt);
     view.update(dt, player.position);
     dayNight.update(dt, player.position, city);
@@ -150,7 +177,8 @@ async function start() {
     hud.setHealth(player.health);
     hud.setStars(fights.stars);
     minimap.draw(player.position, player.heading, view.yaw,
-      npcs.people.map((p) => ({ x: p.position.x, z: p.position.z, state: p.state })));
+      npcs.people.filter((p) => p.visible).map((p) => ({ x: p.position.x, z: p.position.z, state: p.state })),
+      traffic.cars);
     const here = districtAt(layout, player.position.x, player.position.z);
     if (here && here !== district) {
       district = here;
@@ -162,7 +190,7 @@ async function start() {
       Object.assign(stats, {
         fps: hud.fps, frameMs: hud.frameMs, drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
       });
-      hud.setStats({ quality: quality.name, npcCount: settings.npcCount, timeScale: dayNight.timeScale, ...stats });
+      hud.setStats({ quality: quality.name, npcCount: settings.npcCount, carCount: settings.carCount, timeScale: dayNight.timeScale, ...stats });
     }
     hud.setClock(dayNight.clockString, dayNight.nightFactor > 0.5);
   });

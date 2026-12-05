@@ -37,6 +37,29 @@ export class Sounds {
     src.start(now);
   }
 
+  // A short two-tone car horn.
+  horn() {
+    if (!this.ctx) return;
+    const ctx = this.ctx, now = ctx.currentTime;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.06, now + 0.02);
+    gain.gain.setValueAtTime(0.06, now + 0.35);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1500;
+    filter.connect(gain).connect(ctx.destination);
+    for (const f of [392, 494]) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.value = f;
+      osc.connect(filter);
+      osc.start(now);
+      osc.stop(now + 0.46);
+    }
+  }
+
   // A dull body hit: a low sine drop plus a slap of noise.
   thump(strength = 1) {
     if (!this.ctx) return;

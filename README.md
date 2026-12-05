@@ -8,8 +8,9 @@ relationships, with a rule-based baseline, ablations and explainability tooling 
 whether that is actually better.
 
 > **Status: Phase 2 vertical slice.** The city, the player, the day-night cycle and melee
-> fighting are playable. NPCs are currently **hand-written rules** (they walk the navigation
-> graph, and run, watch or fight back when there's trouble). Nothing here is trained yet. See [`docs/PROGRESS.md`](docs/PROGRESS.md).
+> fighting are playable, with traffic and daily routines. NPCs are currently **hand-written
+> rules** (they shop, sit in the park, chat, go home at night, and run, watch or fight back if
+> you hit them). Nothing here is trained yet. See [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ## Quick start (Windows, PowerShell)
 
@@ -34,14 +35,14 @@ Open <http://localhost:5173>.
 |---|---|
 | W A S D / arrows | move · **Shift** run |
 | Mouse | look (click to capture; drag works too) · wheel zoom |
-| Left click (mouse captured) / F | punch |
+| F (or hold right mouse + left click) | punch |
 | E | talk to a nearby person |
 | T | time speed ×1 / ×10 / ×60 · **N** skip 3 hours |
 | 1 2 3 | quality low / medium / high |
 | [ ] | fewer / more NPCs |
 | H | toggle help |
 
-Benchmark overrides: `http://localhost:5173/?quality=high&npcs=30`.
+Benchmark overrides: `http://localhost:5173/?quality=high&npcs=30&cars=20`.
 
 ## Useful commands
 
