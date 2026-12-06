@@ -218,7 +218,7 @@ async function start() {
   let district = null;
 
   const nearbyTalker = () => player.down || player.arrested || driving.driving ? null
-    : npcs.nearest(player.position, 2.6, (p) => p.standing && (p.state === 'wander' || p.state === 'watch' || p.state === 'patrol'));
+    : npcs.nearest(player.position, 2.6, (p) => p.standing && ['wander', 'watch', 'patrol', 'companion'].includes(p.state));
 
   const postFx = new PostFx(renderer, scene, camera, quality);
   window.addEventListener('resize', () => {
@@ -250,21 +250,36 @@ async function start() {
     const r = npc.resident;
     npc.holdConversation(25);
     hud.showNotice(said ? `You: “${said}” · ${npc.name} is thinking…` : `${npc.name} is thinking…`);
-    const reply = await withPlayerPriority(() => chat.reply(r, said, { doing: npc.doing, hour: dayNight.hours, raining: director.events.raining }));
+    // The voice starts as soon as the line itself is written; the model is still choosing what
+    // to do and how it feels while the first words are being voiced.
+    let shown = Promise.resolve();
+    const onLine = (line) => {
+      if (!playing || !inEarshot(npc)) return;
+      npc.holdConversation(8 + line.length * 0.07, true);
+      const show = () => hud.showDialogue(npc.name, line, 'local LLM');
+      if (!settings.speakAloud) return show();
+      // Show the words as the voice starts, so they arrive together (at most 4 s later).
+      const voiced = speak(line, r, { gender: genderOf(r), localOnly: true });
+      shown = (voiced instanceof Promise ? Promise.race([voiced, new Promise((resolve) => setTimeout(resolve, 4000))]) : Promise.resolve()).then(show);
+    };
+    const walking = npc.state === 'companion';
+    const reply = await withPlayerPriority(() => chat.reply(r, said, { doing: npc.doing, hour: dayNight.hours, raining: director.events.raining, walking, onLine }));
     if (!playing || !inEarshot(npc)) return;
     if (!reply) {
       npc.holdConversation(4);
       hud.showNotice(talkFailure(chat.status, npc.name));
       return;
     }
-    // Stay for the answer plus a moment to reply to it.
-    npc.holdConversation(8 + reply.line.length * 0.07, true);
-    const show = () => hud.showDialogue(npc.name, reply.line, `local LLM · feels ${reply.feeling === 'same' ? 'the same' : reply.feeling} about you`);
-    if (!settings.speakAloud) return show();
-    // Show the words as the voice starts, so they arrive together (at most 4 s later).
-    const voiced = speak(reply.line, r, { gender: genderOf(r), localOnly: true });
-    if (voiced instanceof Promise) await Promise.race([voiced, new Promise((resolve) => setTimeout(resolve, 4000))]);
-    show();
+    // What they chose to do, carried out once they've started saying it.
+    await shown;
+    const feels = `feels ${reply.feeling === 'same' ? 'the same' : reply.feeling} about you`;
+    const did = {
+      walk_with_them: () => npc.walkWith() && 'walking with you',
+      stop_walking_with_them: () => (npc.stopWalkingWith('said goodbye'), 'going their own way'),
+      wait_here: () => (npc.stopWalkingWith('waiting for you'), npc.holdConversation(60), 'waiting here'),
+      leave: () => (npc.walkAway(), 'walking off'),
+    }[reply.action]?.();
+    hud.showDialogue(npc.name, reply.line, ['local LLM', feels, did].filter(Boolean).join(' · '));
   };
   const talkTo = (npc) => converse(npc, null);
   const pushToTalk = new PushToTalk({

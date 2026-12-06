@@ -294,6 +294,35 @@ export class Wanderer {
       case 'cheer':
         if (this.stateTime <= 0) this.setState('wander');
         break;
+      case 'companion': {
+        // Walking with the player because they agreed to: keep a spot beside them, catch up if
+        // they get ahead, wait when they stop. They go their own way after a while, if the player
+        // goes too far ahead, or if the player is knocked down.
+        if (this.stateTime <= 0 || toPlayer > 30 || player.down || player.arrested) {
+          this.stopWalkingWith('went on their way');
+          break;
+        }
+        const h = player.heading ?? 0;
+        const side = Math.sign((pos.x - player.position.x) * Math.cos(h) - (pos.z - player.position.z) * Math.sin(h)) || 1;
+        const tx = player.position.x + Math.cos(h) * side * 1.1 - Math.sin(h) * 0.2;
+        const tz = player.position.z - Math.sin(h) * side * 1.1 - Math.cos(h) * 0.2;
+        const gap = Math.hypot(tx - pos.x, tz - pos.z);
+        const playerSpeed = Math.hypot(player.velocity?.x ?? 0, player.velocity?.z ?? 0);
+        if (gap > 0.45) {
+          this.targetHeading = Math.atan2(tx - pos.x, tz - pos.z);
+          wantedSpeed = gap > 6 ? this.runSpeed : Math.min(this.runSpeed, Math.max(this.walkSpeed * 0.6, playerSpeed + gap * 0.8));
+        } else if (playerSpeed > 0.3) {
+          this.targetHeading = h;
+          wantedSpeed = playerSpeed;
+        } else {
+          facePlayer();
+        }
+        if (this.chatTime > 0) {
+          this.chatTime -= dt;
+          if (this.chatTime <= 0) this.body.setTalking(false);
+        }
+        break;
+      }
       case 'watch':
         facePlayer();
         if (toPlayer < 3.5) this.runFrom(player.position);
@@ -470,11 +499,43 @@ export class Wanderer {
   // Stop and face the player for a while: listening to them, thinking, or answering.
   // Talking is true only while their own line is being said.
   holdConversation(seconds, talking = false) {
+    if (this.state === 'companion') {
+      this.chatTime = Math.max(this.chatTime, talking ? seconds : 0);
+      this.body.setTalking(talking);
+      return;
+    }
     if (this.state !== 'wander') return;
     this.endChat();
     this.chatTime = Math.max(this.chatTime, seconds);
     this.speed = 0;
     this.body.setTalking(talking);
+  }
+
+  // Agreed to walk along with the player (see playerChat.js actions).
+  walkWith(seconds = 240) {
+    if (this.state !== 'wander' && this.state !== 'companion') return false;
+    this.endChat();
+    this.route = [];
+    this.pause = 0;
+    this.setState('companion', seconds);
+    this.doing = 'walking with you';
+    return true;
+  }
+
+  stopWalkingWith(doing = 'went on their way') {
+    if (this.state !== 'companion') return;
+    this.chatTime = 0;
+    this.body.setTalking(false);
+    this.setState('wander');
+    this.pause = 1;
+    this.doing = doing;
+  }
+
+  // Ends the conversation and gets on with their day.
+  walkAway() {
+    if (this.state === 'companion') this.stopWalkingWith('walked off');
+    this.chatTime = 0;
+    this.body.setTalking(false);
   }
 
   // What they say when you press E. Scripted lines that depend on what's happened.

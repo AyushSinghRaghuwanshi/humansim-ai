@@ -10,6 +10,23 @@ import { questionFacts } from './playerQuestions.js';
 
 const TRAITS = ['openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism', 'courage', 'empathy', 'risk tolerance'];
 const HISTORY = 10;
+// What a resident can do after speaking. The resident chooses; the game carries it out.
+// What the resident takes the player to mean, before deciding what to do about it.
+export const HEARD = ['greeting', 'question', 'invitation to walk together', 'goodbye', 'asking you to wait', 'friendly chat', 'rude or unkind'];
+export const ACTIONS = {
+  stay: 'keep talking here',
+  walk_with_them: 'go along with them (only if you are willing)',
+  wait_here: 'wait here for them because they asked you to',
+  leave: 'end the conversation and go on your way',
+};
+// While already walking together, what makes sense to do is different.
+export const WALKING_ACTIONS = {
+  stay: 'carry on walking together',
+  stop_walking_with_them: 'part ways here and go your own way (you have said goodbye)',
+  wait_here: 'stop and wait here for them because they asked you to',
+};
+export const actionsFor = (walking) => (walking ? WALKING_ACTIONS : ACTIONS);
+
 const STORE = 'humansim.playerChats.v1';
 const ASSISTANT = /\b(assist you|how (?:can|may) i help|help you with|as an ai|language model|i'?m here to help|feel free to)\b/i;
 const EMOJI = /\p{Extended_Pictographic}/u;
@@ -54,7 +71,7 @@ function howTheyKnowPlayer(edge, turns) {
 
 const timeOfDay = (hour) => (hour < 5 ? 'the middle of the night' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : hour < 21 ? 'evening' : 'late evening');
 
-export function buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, rejected }) {
+export function buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking = false, rejected }) {
   const name = family.name(resident.id);
   const lines = [
     `You are ${name}, ${resident.age}, ${resident.occupation ? `a ${resident.occupation.toLowerCase()}` : 'a local'} in a small English town.`,
@@ -63,6 +80,7 @@ export function buildChatPrompt({ resident, family, facts, history, said, doing,
     'Facts about your life (only these are true; never contradict them or make up other people, places or events):',
     ...facts.map((f) => `- [${f.id}] ${f.answer}`),
     `The person talking to you is ${howTheyKnowPlayer(edge, history.length)}.`,
+    walking ? 'You are walking along with them at the moment.' : 'You are standing with them in the street.',
   ];
   if (history.length) {
     lines.push('What you two have said so far:');
@@ -71,17 +89,34 @@ export function buildChatPrompt({ resident, family, facts, history, said, doing,
   lines.push(said ? `They just said: ${JSON.stringify(said)}` : 'They have just walked up to you and said hello.');
   lines.push(
     'Answer as yourself, the way a real person in an English town talks in the street: casual spoken British English,',
-    'one to three short sentences, contractions, your own opinions and feelings, and react to what they actually said.',
+    'one or two short sentences (people chatting in the street keep it brief), contractions, your own opinions and feelings.',
+    'Your first sentence answers exactly what they just said (a question gets an answer, a suggestion gets a yes or a no); anything else comes after.',
     'You may ask something back, joke, disagree, be wary of a stranger, or say you are busy, whatever fits your personality and mood.',
     'Do not greet them again if you already have, and do not repeat what you said before.',
     'Never talk like an assistant or customer service, no emojis, no actions in asterisks.',
     'If they ask about something that is not in your life, say you do not know, in your own way.',
-    'If your answer uses one of the facts, give its id in "fact" and keep its names exactly; otherwise "fact" is null.',
-    'Separately, decide how this leaves you feeling about them: "warmer", "same" or "cooler" (do not say this out loud).',
+    'Think before you speak, in this order:',
+    `1. "heard": what they mean by what they just said: ${HEARD.map((h) => `"${h}"`).join(', ')}.`,
+    '2. "fact": the id of the fact your answer uses (keep its names exactly), or null.',
+    '3. "line": what you say out loud. If they asked something of you (to come along, to wait), say plainly whether you will; nobody has to.',
+    '4. "feeling": how this leaves you feeling about them, "warmer", "same" or "cooler" (never said out loud).',
   );
   if (rejected) lines.push(`Your last answer was not usable because ${rejected}. Answer again.`);
-  lines.push('Reply only as JSON {"line":"what you say","fact":"id or null","feeling":"warmer|same|cooler"}.');
+  lines.push('Reply only as JSON {"heard":"what they mean","fact":"id or null","line":"what you say","feeling":"warmer|same|cooler"}.');
   return lines.join('\n');
+}
+
+// The second step, while the line is being spoken: having said it, what do they now do?
+export function buildActionPrompt({ name, said, line, heard, walking }) {
+  const actions = actionsFor(walking);
+  return [
+    `You are ${name}. ${walking ? 'You have been walking along with someone.' : 'Someone has stopped you in the street.'}`,
+    said ? `They said: ${JSON.stringify(said)}` : 'They came up and said hello.',
+    heard ? `You took that as: ${heard}.` : '',
+    `You answered: ${JSON.stringify(line)}`,
+    `Now do what you just said you would. What do you do next? ${Object.entries(actions).map(([id, what]) => `"${id}" (${what})`).join(', ')}.`,
+    `Reply only as JSON {"action":"${Object.keys(actions).join('|')}"}.`,
+  ].filter(Boolean).join('\n');
 }
 
 const same = (a, b) => a.toLowerCase().replace(/[^a-z ]/g, '').trim() === b.toLowerCase().replace(/[^a-z ]/g, '').trim();
@@ -150,8 +185,34 @@ export class PlayerChat {
     return names;
   }
 
-  // Resolves to { line, feeling } or null with this.status saying why.
-  async reply(resident, said, { doing, hour, raining }) {
+  // Reads the model's streamed JSON. onLine(line) is called as soon as the spoken line is
+  // complete (fact and line come first), so the voice can start while the rest is still written.
+  async read(response, onLine) {
+    if (!response.body?.getReader) return (await response.json()).response;
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let text = '';
+    let pending = '';
+    let sent = false;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      pending += decoder.decode(value, { stream: true });
+      const lines = pending.split('\n');
+      pending = lines.pop();
+      for (const raw of lines) if (raw.trim()) text += JSON.parse(raw).response ?? '';
+      if (!sent) {
+        const match = text.match(/"line"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+        if (match) { sent = true; try { onLine(JSON.parse(`"${match[1]}"`), text); } catch { /* checked again below */ } }
+      }
+    }
+    if (pending.trim()) text += JSON.parse(pending).response ?? '';
+    return text;
+  }
+
+  // Resolves to { line, feeling, action } or null with this.status saying why. onLine(line) is
+  // called early, as soon as the line itself is written and has passed the checks.
+  async reply(resident, said, { doing, hour, raining, walking = false, onLine = null }) {
     const { world, family } = this;
     const facts = questionFacts(resident, world, family, { doing, raining });
     const history = this.history(resident.id);
@@ -160,40 +221,84 @@ export class PlayerChat {
     for (const word of said?.match(/\b[A-Z][a-z]+\b/g) ?? []) allowed.add(word.toLowerCase());
     const names = this.names();
     const edge = resident.relationships.player;
+    const last = [...history].reverse().find((turn) => turn.from === 'resident')?.text ?? null;
+    const clean = (line) => line.trim().replace(/^"|"$/g, '');
     let rejected = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       let reply;
+      let spoken = null;
       try {
         const response = await this.fetcher('http://localhost:11434/api/generate', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20_000),
           body: JSON.stringify({
-            model: this.model, stream: false, keep_alive: '30m',
-            prompt: buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, rejected }),
-            format: { type: 'object', properties: { line: { type: 'string' }, fact: { enum: [null, ...facts.map((f) => f.id)] },
-              feeling: { enum: ['warmer', 'same', 'cooler'] } }, required: ['line', 'fact', 'feeling'] },
+            model: this.model, stream: true, think: false, keep_alive: '30m',
+            prompt: buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking, rejected }),
+            format: { type: 'object', properties: { heard: { enum: HEARD }, fact: { enum: [null, ...facts.map((f) => f.id)] },
+              line: { type: 'string' }, feeling: { enum: ['warmer', 'same', 'cooler'] } },
+            required: ['heard', 'fact', 'line', 'feeling'] },
             options: { temperature: 0.85, num_predict: 160 },
           }),
         });
         if (!response.ok) throw new Error(`model replied ${response.status}`);
-        const body = await response.json();
-        try { reply = JSON.parse(body.response); } catch { rejected = 'it was not valid JSON'; continue; }
+        const text = await this.read(response, (line, sofar) => {
+          const factId = sofar.match(/"fact"\s*:\s*"([^"]*)"/)?.[1] ?? null;
+          const fact = facts.find((f) => f.id === factId) ?? null;
+          if (checkChatLine(line, { names, allowed, fact, said, last })) return;
+          spoken = clean(line);
+          onLine?.(spoken);
+        });
+        try { reply = JSON.parse(text); } catch { reply = null; }
       } catch (error) {
-        this.status = error?.name === 'TimeoutError' ? 'timed out' : error instanceof TypeError ? 'unreachable' : 'unavailable';
-        return null;
+        reply = null;
+        if (!spoken) {
+          this.status = error?.name === 'TimeoutError' ? 'timed out' : error instanceof TypeError ? 'unreachable' : 'unavailable';
+          return null;
+        }
       }
-      const fact = facts.find((f) => f.id === reply.fact) ?? null;
-      const last = [...history].reverse().find((turn) => turn.from === 'resident')?.text ?? null;
-      rejected = checkChatLine(reply.line, { names, allowed, fact, said, last });
-      if (!rejected) {
-        const line = reply.line.trim().replace(/^"|"$/g, '');
-        if (said) this.remember(resident.id, 'player', said);
-        this.remember(resident.id, 'resident', line);
-        applyFeeling(resident, reply.feeling);
-        this.status = 'ready';
-        return { line, feeling: reply.feeling };
+      // Once a line has been said aloud it stands, even if the rest of the reply is cut short.
+      if (!spoken) {
+        if (!reply) { rejected = 'it was not valid JSON'; continue; }
+        const fact = facts.find((f) => f.id === reply.fact) ?? null;
+        rejected = checkChatLine(reply.line, { names, allowed, fact, said, last });
+        if (rejected) continue;
+        spoken = clean(reply.line);
+        onLine?.(spoken);
       }
+      if (said) this.remember(resident.id, 'player', said);
+      this.remember(resident.id, 'resident', spoken);
+      const feeling = ['warmer', 'same', 'cooler'].includes(reply?.feeling) ? reply.feeling : 'same';
+      applyFeeling(resident, feeling);
+      this.status = 'ready';
+      const heard = HEARD.includes(reply?.heard) ? reply.heard : null;
+      const action = await this.decide({ name: family.name(resident.id), said, line: spoken, heard, walking });
+      return { line: spoken, feeling, action, heard };
     }
     this.status = 'rejected output';
+    this.rejection = rejected;
     return null;
   }
+
+  // Having said their line, the resident decides what to do (asked while the line is spoken, so
+  // it adds no wait before the voice). If that can't be asked, they simply carry on as they were.
+  async decide({ name, said, line, heard, walking }) {
+    const actions = actionsFor(walking);
+    try {
+      const response = await this.fetcher('http://localhost:11434/api/generate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8_000),
+        body: JSON.stringify({
+          model: this.model, stream: false, think: false, keep_alive: '30m',
+          prompt: buildActionPrompt({ name, said, line, heard, walking }),
+          format: { type: 'object', properties: { action: { enum: Object.keys(actions) } }, required: ['action'] },
+          options: { temperature: 0.2, num_predict: 20 },
+        }),
+      });
+      if (!response.ok) return 'stay';
+      const text = response.body?.getReader ? await this.read(response, () => {}) : (await response.json()).response;
+      const { action } = JSON.parse(text);
+      return actions[action] ? action : 'stay';
+    } catch {
+      return 'stay';
+    }
+  }
+
 }
