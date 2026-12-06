@@ -35,7 +35,7 @@ test('the shipped PyTorch checkpoint matches the browser forward pass', () => {
   assert.throws(() => new ResidentPolicy({ ...actor, layers: [{ weights: [], bias: [0], activation: 'linear' }] }), /weights/);
 });
 
-test('the game director uses loaded PPO, keeps reactions and falls back when loading fails', async (t) => {
+test('the game director uses PPO and pauses decisions when loading fails', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url) => ({
     ok: url === 'model',
     json: async () => actor,
@@ -50,8 +50,8 @@ test('the game director uses loaded PPO, keeps reactions and falls back when loa
   const director = new ResidentDirector(town, [person], settings, { hours: 17.5 });
   await director.loadPolicy('missing');
   director.update(0.25, 17.5);
-  assert.equal(person.resident.controller, 'Cooperative rules');
-  assert.equal(person.resident.decision.probs, undefined);
+  assert.equal(person.resident.controller, 'Waiting for resident model');
+  assert.equal(person.resident.decision, null);
   await director.loadPolicy('model');
   director.update(0.25, 17.51);
   assert.equal(person.resident.controller, 'Shared PPO');
@@ -64,7 +64,7 @@ test('the game director uses loaded PPO, keeps reactions and falls back when loa
   person.state = 'wander';
   settings.residentController = 'legacy';
   director.update(4, 17.61);
-  assert.equal(person.residentEnabled, false);
+  assert.equal(person.residentEnabled, true);
 });
 
 test('the opening faces outdoor residents with the default population and shipped policy', async (t) => {

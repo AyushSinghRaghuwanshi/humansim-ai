@@ -1,0 +1,73 @@
+import json
+
+from environments.social_town import FamilyTown, HoursTown
+from scripts.make_family_fixture import OUT, replay
+from simulation.family_decisions import FamilyAction
+from simulation.residents import Action
+
+
+def test_family_fixture_matches_the_python_simulator():
+    fixture = json.loads(OUT.read_text(encoding="utf-8"))
+    assert replay(fixture["seed"], fixture["count"], fixture["minute"]) == fixture
+    assert fixture["initial"]["couples"]
+    assert fixture["initial"]["children"]
+    assert any(slot[-1].startswith("picking up") for slot in fixture["initial"]["slots"])
+    assert min(fixture["later"]["loneliness"]) < 0.5
+    assert max(fixture["later"]["fatigue"]) > 0.4
+    assert fixture["policy"]["picked_up"]
+    assert fixture["birth"]["first_vote"] is None
+    assert fixture["birth"]["both_vote"] > 0
+
+
+def test_training_step_uses_family_schema_and_appends_both_spaces():
+    env = FamilyTown(count=8, horizon=2)
+    observations, _ = env.reset(seed=7)
+    assert env.schema["version"] == 5
+    assert all(env.observation_space(agent).contains(row) for agent, row in observations.items())
+    assert all(env.action_space(agent).contains(int(action)) for agent, action in env.teacher.items())
+    observations, rewards, *_ = env.step(env.teacher)
+    assert observations.keys() == rewards.keys()
+
+
+def test_commitment_requires_a_current_vote_from_both_partners():
+    env = FamilyTown(count=24, horizon=2)
+    env.reset(seed=7)
+    world = env.world
+    decisions = world.family_decisions
+    couple = next(c for c in decisions.family.couples.values() if c.status == "dating")
+    a, b = world.residents[couple.a], world.residents[couple.b]
+    couple.stage_since = world.minute - 4 * 1440
+    decisions.assign(a, FamilyAction.COMMIT, [])
+    assert couple.status == "dating"
+    world.minute += 61
+    decisions.assign(b, FamilyAction.COMMIT, [])
+    assert couple.status == "dating"
+    decisions.assign(a, FamilyAction.COMMIT, [])
+    assert couple.status == "living together"
+    assert a.home == b.home
+    assert not decisions.assign(a, Action.CONTINUE, [])
+
+
+def test_expanded_environment_has_no_teacher_and_birth_has_no_milestone_reward():
+    env = HoursTown(count=24, horizon=2, needs_reward=True, plans=False)
+    rows, _ = env.reset(seed=7)
+    assert not env.teacher
+    assert all(env.observation_space(agent).contains(obs) for agent, obs in rows.items())
+    world = env.world
+    family = world.family_decisions.family
+    couple = next(c for c in family.couples.values() if world.relationship_choices.can_plan_child(c))
+    previous = world.family_needs()
+    family.add_child(family.household_of(couple.a), [couple.a, couple.b], 0)
+    assert world.family_needs_reward(previous) == [0] * len(world.residents)
+
+
+def test_marriage_without_procedural_plans_leaves_plans_and_surnames_unchanged():
+    env = FamilyTown(count=24, horizon=2, needs_reward=True, plans=False, publish_baselines=False)
+    env.reset(seed=7)
+    family = env.world.family_decisions.family
+    couple = next(c for c in family.couples.values() if c.status == "living together")
+    names = [person.surname for person in family.people]
+    family.set_status(couple, "married")
+    assert couple.status == "married"
+    assert all(r.plan is None for r in env.world.residents)
+    assert [person.surname for person in family.people] == names

@@ -8,6 +8,7 @@ venv/
 # Node
 frontend/node_modules/
 frontend/dist/
+frontend/public/models/speech/
 # Research outputs (large / regenerated)
 mlruns/
 experiments/runs/

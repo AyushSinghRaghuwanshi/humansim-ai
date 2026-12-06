@@ -40,11 +40,15 @@ function addGround(layout, root) {
   const half = layout.half_extent;
   const sea = new THREE.Mesh(
     new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: '#1f7fa6', roughness: 0.15, metalness: 0.1 }),
+    new THREE.MeshStandardMaterial(layout.theme === 'british'
+      ? { color: '#727e57', roughness: 1 }
+      : { color: '#1f7fa6', roughness: 0.15, metalness: 0.1 }),
   );
   sea.position.y = -0.4;
   root.add(sea);
-  const sand = new THREE.MeshStandardMaterial({ map: TX.sandTexture(), roughness: 1 });
+  const sand = new THREE.MeshStandardMaterial({
+    map: layout.theme === 'british' ? TX.grassTexture() : TX.sandTexture(), roughness: 1,
+  });
   root.add(flatPlane(half * 2 + 120, half * 2 + 120, sand, 0, -0.02, 0, 6));
   const asphalt = TX.photoMaterial('asphalt_02', { tile: 5, color: '#c9c9c9' });
   root.add(flatPlane(half * 2, half * 2, asphalt, 0, 0, 0, 1));

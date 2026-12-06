@@ -94,14 +94,16 @@ export class Driving {
     const dz = this.player.position.z - car.position.z;
     const side = dx * left.x + dz * left.z;
     const along = dx * forward.x + dz * forward.z;
-    const atDoor = point(1.24, -0.13);
+    const width = car.halfWidth ?? 0.9;
+    const door = car.spec?.driverZ ?? -0.19;
+    const atDoor = point(width + 0.34, door + 0.06);
     const approach = [atDoor];
-    if (side < 0.75) {
-      const end = Math.sign(along || 1) * 2.6;
-      approach.unshift(point(side < 0 ? -1.28 : side, end), point(1.28, end));
+    if (side < width - 0.15) {
+      const end = Math.sign(along || 1) * ((car.length ?? 4.3) / 2 + 0.45);
+      approach.unshift(point(side < 0 ? -width - 0.38 : side, end), point(width + 0.38, end));
     }
     const seat = occupant.position.clone();
-    const exit = point(1.88, -0.23);
+    const exit = point(width + 0.98, door - 0.04);
     const back = atDoor.clone().add(exit).sub(seat);
     this.collision.resolve(back, this.player.radius, otherCars);
     back.y = this.heightAt(back.x, back.z);
@@ -152,9 +154,10 @@ export class Driving {
     driver.body.update(remaining, 0);
     player.body.update(remaining, t > DRAG_START && t < DRAG_END ? -player.body.walkSpeed : 0);
     if (!transfer.released) {
-      driver.body.braceForDrag(Math.sin(pull * Math.PI / 2));
-      driver.body.dragGrip(this.grip);
       const weight = THREE.MathUtils.smoothstep(t, 0.18, 0.33) * (1 - THREE.MathUtils.smoothstep(t, DRAG_END, GRIP_RELEASE));
+      driver.body.braceForDrag(Math.sin(pull * Math.PI / 2));
+      player.body.gripOrigin(this.grip);
+      driver.body.dragGrip(this.grip, this.grip, weight);
       player.body.gripWithRightHand(this.grip, weight);
     }
     if (t >= 1) this.finishTakeover();

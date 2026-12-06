@@ -21,6 +21,7 @@ from environments.resident_town import DEFAULT_LAYOUT, ResidentTown
 from simulation.city.navgraph import NavGraph
 from simulation.city.schema import CityLayout
 from simulation.events import apply_variation
+from simulation.family_decisions import FAMILY_SCHEMA, HOURS_SCHEMA, FamilySimulation, HoursSimulation
 from simulation.residents import Action
 from simulation.social import ACTIONS4, FEATURES4, REWARD_REVISION4, SCHEMA4, SocialSimulation
 from simulation.social_events import SOCIAL_KINDS, SocialEvents
@@ -28,10 +29,14 @@ from simulation.social_events import SOCIAL_KINDS, SocialEvents
 
 class SocialTown(ResidentTown):
     metadata = {"name": "humansim_society_v4", "render_modes": [], "is_parallelizable": True}
+    simulation_class = SocialSimulation
+    observation_schema = {"version": SCHEMA4, "reward_revision": REWARD_REVISION4,
+                          "actions": list(ACTIONS4), "features": list(FEATURES4)}
 
     def __init__(self, count: int = 12, horizon: int = 360, layout: Path | None = None, team_weight: float = 0.0,
                  objectives: str = "personal", beliefs: bool = True, events: tuple[str, ...] = SOCIAL_KINDS,
-                 event_gap=(90.0, 150.0), variation=None, hosting: bool = True, closures: bool = True):
+                 event_gap=(90.0, 150.0), variation=None, hosting: bool = True, closures: bool = True,
+                 publish_baselines: bool = True, needs_reward: bool = False, plans: bool = True):
         if count < 2 or horizon < 1:
             raise ValueError("The town needs at least two residents and one decision")
         self.possible_agents = [f"resident_{i}" for i in range(count)]
@@ -45,15 +50,18 @@ class SocialTown(ResidentTown):
         self.variation = variation
         self.hosting = hosting
         self.closures = closures
+        self.publish_baselines = publish_baselines
+        self.needs_reward = needs_reward
+        self.plans = plans
         self.rng = np.random.default_rng()
         self.layout = CityLayout.model_validate_json((layout or DEFAULT_LAYOUT).read_bytes())
         self.nav = NavGraph(self.layout)
         self.world: SocialSimulation | None = None
         self.rows = []
-        self.schema = {"version": SCHEMA4, "reward_revision": REWARD_REVISION4, "actions": list(ACTIONS4),
-                       "features": list(FEATURES4)}
-        self._observation_space = spaces.Box(0.0, 1.0, (len(FEATURES4),), np.float32)
-        self._action_space = spaces.Discrete(len(ACTIONS4))
+        self.schema = {**self.observation_schema, "actions": self.observation_schema["actions"].copy(),
+                       "features": self.observation_schema["features"].copy()}
+        self._observation_space = spaces.Box(0.0, 1.0, (len(self.schema["features"]),), np.float32)
+        self._action_space = spaces.Discrete(len(self.schema["actions"]))
         self.rules, self.teacher = {}, {}
         self.town_events: SocialEvents | None = None
         self.scenario = "society"
@@ -61,8 +69,9 @@ class SocialTown(ResidentTown):
         self.assistance_credit = 0
 
     def _result(self, world):
-        self.rules = {a: int(world.rule(r, row)) for a, r, row in zip(self.agents, world.residents, self.rows, strict=True)}
-        self.teacher = {a: int(world.social_rule(r, row)) for a, r, row in zip(self.agents, world.residents, self.rows, strict=True)}
+        if self.publish_baselines:
+            self.rules = {a: int(world.rule(r, row)) for a, r, row in zip(self.agents, world.residents, self.rows, strict=True)}
+            self.teacher = {a: int(world.social_rule(r, row)) for a, r, row in zip(self.agents, world.residents, self.rows, strict=True)}
         return {a: np.asarray(row.features, dtype=np.float32) for a, row in zip(self.agents, self.rows, strict=True)}
 
     def reset(self, seed: int | None = None, options: dict | None = None):
@@ -72,9 +81,9 @@ class SocialTown(ResidentTown):
         self.agents = self.possible_agents.copy()
         self.elapsed = 0
         hour = float((options or {}).get("hour", self.rng.choice([6.0, 12.0, 17.5])))
-        self.world = SocialSimulation(self.layout, self.nav, len(self.agents), world_seed, hour * 60,
-                                      closures=self.closures, plans="procedural", beliefs=self.beliefs,
-                                      objectives=self.objectives)
+        self.world = self.simulation_class(self.layout, self.nav, len(self.agents), world_seed, hour * 60,
+                                           closures=self.closures, plans="procedural" if self.plans else None, beliefs=self.beliefs,
+                                           objectives=self.objectives)
         if self.variation is not None:
             apply_variation(self.world, self.variation, self.rng)
             self.world.commit_to_plans()
@@ -88,6 +97,7 @@ class SocialTown(ResidentTown):
         if actions.keys() != set(self.agents):
             raise ValueError("Provide one action for every active resident")
         previous = [r.reward for r in self.world.residents]
+        needs_before = self.world.family_needs() if self.needs_reward else None
         self.rows = self.world.step([int(actions[a]) for a in self.agents], self.rows)
         self.elapsed += 1
         if self.town_events is not None:
@@ -96,6 +106,10 @@ class SocialTown(ResidentTown):
             if len(self.town_events.log) != logged:
                 self.rows = self.world.observe()
         obs = self._result(self.world)
+        if needs_before is not None:
+            changes = self.world.family_needs_reward(needs_before)
+            for resident, before, change in zip(self.world.residents, previous, changes, strict=True):
+                resident.reward = before + change
         rewards = {a: r.reward - before for a, r, before in zip(self.agents, self.world.residents, previous, strict=True)}
         if self.team_weight:
             mean = float(np.mean(list(rewards.values())))
@@ -109,4 +123,20 @@ class SocialTown(ResidentTown):
         return obs, rewards, terminations, truncations, infos
 
 
-__all__ = ["SocialTown", "Action"]
+class FamilyTown(SocialTown):
+    metadata = {**SocialTown.metadata, "name": "humansim_family_v5"}
+    simulation_class = FamilySimulation
+    observation_schema = FAMILY_SCHEMA
+
+
+class HoursTown(FamilyTown):
+    metadata = {**FamilyTown.metadata, "name": "humansim_opening_hours_v6"}
+    simulation_class = HoursSimulation
+    observation_schema = HOURS_SCHEMA
+
+    def __init__(self, *args, layout=None, **kwargs):
+        super().__init__(*args, layout=layout or DEFAULT_LAYOUT.with_name("city_layout_uk.json"),
+                         publish_baselines=False, **kwargs)
+
+
+__all__ = ["SocialTown", "FamilyTown", "HoursTown", "Action"]

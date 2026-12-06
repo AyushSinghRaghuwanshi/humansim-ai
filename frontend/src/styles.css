@@ -282,3 +282,11 @@ body.demo #start { display: none; }
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 30; margin: 0; padding: 10px 14px;
   background: #1a112df0; border: 1px solid var(--aqua); color: #f1e8ff; font: 13px/1.45 Consolas, monospace; white-space: pre;
 }
+#interior-fade {
+  position: fixed;
+  inset: 0;
+  background: #101013;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9;
+}

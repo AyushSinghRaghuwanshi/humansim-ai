@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
+from simulation.family_decisions import ACTIONS5, ACTIONS6, FAMILY_SCHEMA, FEATURES5, FEATURES6, HOURS_SCHEMA
 from simulation.residents import ACTIONS, FEATURES, SCHEMA_VERSION
 from simulation.social import ACTIONS4, FEATURES4, SCHEMA4
 
@@ -14,6 +15,12 @@ from simulation.social import ACTIONS4, FEATURES4, SCHEMA4
 def compatible(model: dict) -> bool:
     """Older schemas are prefixes of the current one, so a version 1 actor still runs on version 2 rows."""
     features, actions = model.get("features"), model.get("actions")
+    if model.get("version") == FAMILY_SCHEMA["version"]:
+        return (features == list(FEATURES5) and actions == list(ACTIONS5)
+                and model.get("reward_revision") == FAMILY_SCHEMA["reward_revision"])
+    if model.get("version") == HOURS_SCHEMA["version"]:
+        return (features == list(FEATURES6) and actions == list(ACTIONS6)
+                and model.get("reward_revision") == HOURS_SCHEMA["reward_revision"])
     if model.get("version") == SCHEMA4:  # round 8 society: exact contract
         return features == list(FEATURES4) and actions == list(ACTIONS4)
     return (isinstance(model.get("version"), int) and 1 <= model["version"] <= SCHEMA_VERSION
@@ -53,7 +60,9 @@ class ResidentActor:
 
     def probabilities(self, observations) -> np.ndarray:
         values = np.array(observations, dtype=np.float32, copy=True)
-        if values.ndim != 2 or values.shape[1] not in (self.features, len(FEATURES), len(FEATURES4)) or not np.isfinite(values).all():
+        supported_widths = (self.features, len(FEATURES), len(FEATURES4), len(FEATURES5), len(FEATURES6))
+        if (values.ndim != 2 or values.shape[1] not in supported_widths or values.shape[1] < self.features
+                or not np.isfinite(values).all()):
             raise ValueError("Expected a finite two-dimensional observation batch")
         values = values[:, :self.features]
         values[:, self.mask] = 0.5

@@ -24,7 +24,8 @@ jobs:
         shell: bash
         run: |
           python -m scripts.export_city --seed 7
-          git diff --exit-code frontend/public/city/city_layout.json
+          python -m scripts.export_city --seed 7 --theme british
+          git diff --exit-code frontend/public/city/city_layout.json frontend/public/city/city_layout_uk.json
       - name: Tests
         run: pytest
 

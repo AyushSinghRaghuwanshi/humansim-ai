@@ -1,5 +1,6 @@
 import { OBSERVATIONS } from '../npc/society.js';
-import { ACTIONS4 as ACTIONS, OBSERVATIONS4, believedUnwell } from '../npc/social.js';
+import { believedUnwell } from '../npc/social.js';
+import { ACTIONS6 as ACTIONS, OBSERVATIONS6 } from '../npc/familyDecisions.js';
 import { TEMPERATURE, VALUES, helpOrWork, utility } from '../npc/morality.js';
 import { SWEEPS, SWEEP_VALUES } from '../npc/residentPolicy.js';
 
@@ -263,9 +264,9 @@ export class ResidentInspector {
     lines.push('', `Sensitivity  [P(action) as one input goes ${SWEEP_VALUES.join(' / ')}]`);
     for (const { feature, action } of SWEEPS) {
       const values = policy.sweep(decision.obs, feature, action);
-      if (values) lines.push(`${feature.padEnd(11)} → P(${action.padEnd(9)}) ${values.map((v) => percent(v).padStart(4)).join(' ')}   (now ${percent(decision.obs[OBSERVATIONS4.indexOf(feature)])})`);
+      if (values) lines.push(`${feature.padEnd(11)} → P(${action.padEnd(9)}) ${values.map((v) => percent(v).padStart(4)).join(' ')}   (now ${percent(decision.obs[OBSERVATIONS6.indexOf(feature)])})`);
     }
-    lines.push('', 'Policy observation', ...decision.obs.map((value, i) => `${OBSERVATIONS4[i].padEnd(38)} ${value.toFixed(2)}`));
+    lines.push('', 'Policy observation', ...decision.obs.map((value, i) => `${OBSERVATIONS6[i].padEnd(38)} ${value.toFixed(2)}`));
     return lines;
   }
 

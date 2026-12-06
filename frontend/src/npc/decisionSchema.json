@@ -1,0 +1,12 @@
+{
+  "version": 7,
+  "reward_revision": 13,
+  "slots": 3,
+  "targeted": [
+    "Eat", "Eat elsewhere", "Shop", "Rest", "Socialise", "Explore", "Help",
+    "Seek help", "Avoid", "Investigate", "Inform", "Check on", "Spend time with partner",
+    "Care for child", "Ask out", "Keep away from ex", "Pursue a secret relationship",
+    "Disclose an affair", "Keep the affair private"
+  ],
+  "features": ["available", "distance", "context"]
+}

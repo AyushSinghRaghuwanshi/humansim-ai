@@ -20,7 +20,6 @@ export const QUALITY_PRESETS = {
 // v2: the town got bigger and busier, so older saved counts are ignored.
 const STORAGE_KEY = 'humansim.settings.v2';
 const DEFAULT_PEOPLE = 70;
-const CONTROLLERS = ['learned', 'rules', 'compare', 'legacy'];
 const SIGNAL_POLICIES = ['fixed', 'actuated', 'learned'];
 // Shipped resident actors (frontend/public/models). See AI_RESEARCH.md for how each was trained.
 export const RESIDENT_MODELS = {
@@ -31,6 +30,7 @@ export const RESIDENT_MODELS = {
   v4: { file: 'residents-ppo-v4.json', label: 'SB3 PPO, personality (round 4)' },
   memory: { file: 'residents-ppo-memory.json', label: 'SB3 PPO, memory (round 3)' },
   society: { file: 'residents-ppo-society.json', label: 'MAPPO, multi-objective society (round 8, experimental)' },
+  family: { file: 'residents-ppo-family.json', label: 'MAPPO, family choices (experimental)', family: true },
 };
 const DISPATCH = ['coordinated', 'nearest', 'broadcast'];
 
@@ -64,7 +64,7 @@ export function loadSettings() {
     cameraFollow: stored.cameraFollow !== false, // swing the camera behind you while moving
     audioVolume: settingNumber(stored.audioVolume, 0, 1, 0.8),
     showFps: stored.showFps !== false,
-    residentController: CONTROLLERS.includes(params.get('controller') ?? stored.residentController) ? params.get('controller') ?? stored.residentController : 'compare',
+    residentController: 'learned',
     signalPolicy: SIGNAL_POLICIES.includes(signalPolicy) ? signalPolicy : 'learned',
     residentModel: Object.hasOwn(RESIDENT_MODELS, residentModel) ? residentModel : 'default',
     dispatchStrategy: DISPATCH.includes(dispatchStrategy) ? dispatchStrategy : 'coordinated',

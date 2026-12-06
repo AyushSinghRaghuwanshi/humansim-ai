@@ -187,7 +187,7 @@ export function buildBuildings(layout, root, quality = {}) {
   };
 
   layout.buildings.forEach((b, idx) => {
-    const plan = buildingPlan(b, idx);
+    const plan = buildingPlan(b, idx, layout.theme);
     const style = TX.FACADE_STYLES[b.style % TX.FACADE_STYLES.length];
     const group = FACADE_GROUPS[plan.group];
     const shop = SHOP_KINDS.has(b.kind);
@@ -195,6 +195,9 @@ export function buildBuildings(layout, root, quality = {}) {
     const wallH = plan.wallHeight;
     const rand = plan.rand;
     const wall = new THREE.Color(style.wall).offsetHSL(0, 0, plan.wallJitter);
+    if (layout.theme === 'british' && ['home', 'shop', 'pub', 'apartment'].includes(b.kind)) {
+      wall.set(['#9a5541', '#ad7158', '#8a5245', '#a05d45'][b.style % 4]).offsetHSL(0, 0, plan.wallJitter);
+    }
     if (office) wall.lerp(new THREE.Color('#ffffff'), 0.35);
     const trim = new THREE.Color(style.trim);
     const accent = new THREE.Color(style.accent);

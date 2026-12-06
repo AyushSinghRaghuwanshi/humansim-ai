@@ -223,3 +223,52 @@ The following are reported without a hypothesis:
 - redundant assignments, which are zero by construction for nearest and coordinated, so only
   the broadcast comparison is informative;
 - utilisation.
+
+## Family policy (schema 5, registered before evaluation)
+
+Compare the family teacher, the behaviour-cloning checkpoint, the MAPPO actor and that same
+actor with its family observations set to 0.5. Use the same starting state within each comparison.
+Report bootstrap 95% intervals and two-sided sign-flip permutation p-values by paired episode.
+Use ten held-out episode seeds, 10201–10210, on both held-out layouts, seeds 42 and 77, with 20
+residents and three simulated days per episode. Average the two layouts within each episode
+before calculating intervals. Use the first trained family seed (7) for this comparison and
+report that training-seed limitation. A short smoke run will check the machinery separately.
+
+- **H22.** The MAPPO policy completes at least as many school pickups per episode as the family teacher.
+  Report the paired difference and its interval. An interval crossing zero is inconclusive.
+- **H23.** The MAPPO policy spends more minutes with a partner than the same policy with family
+  observations masked at inference.
+- **H24.** The MAPPO policy yields higher end-of-episode child wellbeing than the
+  same policy with family observations masked at inference.
+
+Also report the number of children, school pickups, partner minutes, hunger and social reward
+for every controller. If an episode has no children, exclude it from the child wellbeing
+comparison and report the paired sample count. A marriage carries no direct reward.
+
+## Player questions and reflection checks
+
+The first local voice check uses a Windows-synthesised recording of “What is your name?”.
+Report its transcript and wall time. Treat it as a smoke test with one input.
+The typed dialogue check covers nine questions, including unknown facts. Score
+the displayed answer against the expected fact or an explicit lack of knowledge. In one
+controlled evening, record one kept promise, one broken promise and one act of help, then
+compare each stored belief and score with that evidence. Report missing opinions separately
+from scores that disagree with the evidence.
+
+## Matched family training starts (registered before the runs)
+
+Train schema 5 twice with training seed 7 and the same PPO budget, model size, needs-only
+reward, staged curriculum and two-day training episodes. One actor starts from random
+weights. The other uses the archived 48,000-example imitation checkpoint. Neither run
+queries a teacher during PPO. Evaluate both on the same layouts and episode seeds as H22–H24.
+Keep the schema 5 scoring and layouts fixed so the initial weights are the experimental
+difference. The revised school supervision accounting belongs to the expanded schema 6
+environment and is outside this comparison.
+
+- **H25.** The from-scratch policy achieves higher final child wellbeing than the
+  imitation-start policy. Compare the means where children exist and report paired intervals.
+- **H26.** The from-scratch policy completes more pickups per episode than the
+  imitation-start policy.
+
+Also report partner minutes, hunger and the measured social objective. No result establishes
+a general advantage across training seeds from this single-seed comparison.

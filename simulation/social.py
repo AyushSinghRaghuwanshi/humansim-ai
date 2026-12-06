@@ -84,6 +84,8 @@ class SocialSimulation(ResidentSimulation):
         self.counts: dict[str, float] = defaultdict(float)
         self.targets: dict[int, dict] = {}
         self.step_parts: list[dict[str, float]] = []
+        self.explicit_choices = False
+        self.selected: dict[int, int | None] = {}
         super().__init__(layout, nav, count, seed, start_minute, closures=closures, personal_rewards=False, plans=plans)
         self.minds = [make_mind(r.traits, seeded_random(seed * 997 + r.id + 13)) for r in self.residents]
         self.weights = [objective_weights(r, m, objectives) for r, m in zip(self.residents, self.minds, strict=True)]
@@ -272,6 +274,8 @@ class SocialSimulation(ResidentSimulation):
         if danger > 0.4 and r.fear + 0.38 * (1 - r.traits[5]) + 0.3 * f[24] > 0.48:
             return Action.AVOID
         if r.hunger > 0.6:  # even when unwell: going hungry while ill makes it much worse
+            if s.food is not None and not self.scheduled_open(s.food.id):
+                return Action.EAT_ELSEWHERE if s.alternative else Action.GO_HOME
             return Action.EAT_ELSEWHERE if s.food is not None and s.food.id in self.known_closed(r) and s.alternative else Action.EAT
         if r.health < 0.52:
             return Action.SEEK_HELP if s.nearby else Action.GO_HOME
@@ -298,6 +302,8 @@ class SocialSimulation(ResidentSimulation):
         if informee is not None and mind.profile["empathy"] + mind.profile["community"] > 0.7 + self.teacher_rand() * 0.5:
             return Action.INFORM
         action = self.rule(r, row)
+        if action == Action.EAT and s.food is not None and not self.scheduled_open(s.food.id):
+            return Action.EAT_ELSEWHERE if s.alternative else Action.GO_HOME
         if action == Action.EAT and s.food is not None and s.food.id in self.known_closed(r) and s.alternative:
             return Action.EAT_ELSEWHERE
         return action
@@ -357,10 +363,12 @@ class SocialSimulation(ResidentSimulation):
                 self.give_help(r, minutes)
             elif r.action == Action.SOCIALISE and not r.indoors:
                 other = next((o for o in self.area.near(r, TALK_RANGE) if o is not r and o.action == Action.SOCIALISE
-                              and o.id > r.id and self.area.clear(r, o)), None)
+                              and o.id > r.id and self.area.clear(r, o)
+                              and (not self.explicit_choices or
+                                   (self.selected.get(r.id) == o.id and self.selected.get(o.id) == r.id))), None)
                 if other is not None:
                     self.chat(r, other, minutes)
-            if mind.ill and not r.indoors:
+            if mind.ill and not r.indoors and (not self.explicit_choices or r.action == Action.SEEK_HELP):
                 self.ask_for_help(r)
         self.keep_or_break_promises()
 
@@ -369,6 +377,8 @@ class SocialSimulation(ResidentSimulation):
         known = self.known_closed(r)
         for other in self.area.near(r, CALL_RANGE):
             if other is r or other.indoors or not self.area.can_see(r, other):
+                continue
+            if self.explicit_choices and self.selected.get(r.id) != other.id:
                 continue
             news = [n for n in known if self.knows_closed(other, n) < KNOWN]
             if not news:
@@ -410,7 +420,7 @@ class SocialSimulation(ResidentSimulation):
                 mind.checking = None
                 r.action = Action.CONTINUE
                 return
-        else:
+        elif not self.explicit_choices:
             other = next((o for o in self.area.near(r, TALK_RANGE) if o is not r and self.area.clear(r, o)
                           and (o.health < UNWELL or (o.action == Action.SEEK_HELP and o.health < 0.91))), None)
         if other is None:
@@ -446,6 +456,7 @@ class SocialSimulation(ResidentSimulation):
                       by_belief=mind.checking is not None)
             tie.shared += 1
             mind.tie(other.id).shared += 1
+            om.remember_episode(self.minute, f"Resident {r.id} helped me", about=r.id, outcome="helped")
             for w in self.area.near(r, SEE_RANGE):
                 if w is not r and w is not other and self.area.can_see(w, r):
                     wt = self.minds[w.id].tie(r.id)
@@ -467,6 +478,8 @@ class SocialSimulation(ResidentSimulation):
         mind = self.minds[r.id]
         for other in self.area.near(r, SEE_RANGE):
             if other is r or other.indoors or not self.area.can_see(other, r):
+                continue
+            if self.explicit_choices and self.selected.get(r.id) != other.id:
                 continue
             edge = r.relationships.get(other.id)
             if edge is None or (edge.trust < 0.6 and edge.friendship < 0.2):
@@ -494,6 +507,8 @@ class SocialSimulation(ResidentSimulation):
         for a, b in ((r, other), (other, r)):
             self.meet(a, b, min(0.08, minutes * 0.009))
             a.trust = clip(a.trust + minutes * 0.001)
+        if self.explicit_choices:
+            return
         for a, b in ((r, other), (other, r)):
             self.share_warning(a, b)
             if self.share_closure(a, b):
@@ -558,12 +573,15 @@ class SocialSimulation(ResidentSimulation):
                         c.state = "kept"
                         t = self.minds[partner.id].tie(r.id)
                         t.promises_kept += 1
+                        self.minds[partner.id].remember_episode(
+                            self.minute, f"Resident {r.id} kept a promise to me", about=r.id, outcome="kept promise"
+                        )
                         t.shared += 1
                         t.reliability = clip(t.reliability + 0.05)
                         mind.satisfaction = clip(mind.satisfaction + 0.1 * mind.profile["promises"])
                         self.part(r, "moral", 0.3 * mind.profile["promises"])
                         self.counts["promises kept"] += 1
-                    elif self.minute - c.due < 4 and (r.fatigue > 0.55 or r.hunger > 0.55):
+                    elif not self.explicit_choices and self.minute - c.due < 4 and (r.fatigue > 0.55 or r.hunger > 0.55):
                         edge = r.relationships.get(partner.id)
                         option, _ = choose(mind.profile, keep_promise(r.fatigue, r.hunger, edge.friendship if edge else 0, True),
                                            self.moral_rand)
@@ -588,6 +606,7 @@ class SocialSimulation(ResidentSimulation):
         if waited:
             pm.disappointment = clip(pm.disappointment + 0.2)
         mind.guilt = clip(mind.guilt + 0.15 * mind.profile["promises"])
+        pm.remember_episode(self.minute, f"Resident {r.id} missed our meeting", about=r.id, outcome="broke promise")
         self.part(r, "moral", -0.3 * mind.profile["promises"])
         self.counts["promises broken"] += 1
 

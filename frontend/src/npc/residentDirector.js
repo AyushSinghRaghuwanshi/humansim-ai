@@ -6,6 +6,11 @@ import { ResidentSave } from './residentSave.js';
 import { ResidentPolicy, sampleAction } from './residentPolicy.js';
 import { LlmPlanner, setNameSource } from './plans.js';
 import { FamilyLife } from './family.js';
+import { ACTIONS5, FAMILY_ACT, FamilyDecisions, POLICY_SCHEMA5, POLICY_SCHEMA6 } from './familyDecisions.js';
+import { RelationshipChoices } from './relationshipChoices.js';
+import { applyChoice, DecisionCatalogue, POLICY_SCHEMA7 } from './decisionCatalogue.js';
+import { formatHours } from '../world/openingHours.js';
+import { NightlyReflection, knownOpinions, opinionText } from './reflection.js';
 import { SocialEvents } from './socialEvents.js';
 
 function browserStorage() {
@@ -23,7 +28,9 @@ export class ResidentDirector {
     this.town = town;
     this.people = people.slice();
     this.settings = settings;
-    this.world = new SocialSociety(town.layout, people.length, 2026, { nav: town.nav, startMinute: dayNight.hours * 60 });
+    this.world = new SocialSociety(town.layout, people.length, 2026, {
+      nav: town.nav, startMinute: dayNight.hours * 60, plans: 'external',
+    });
     this.storage = new ResidentSave(this.world, browserStorage());
     const restored = this.storage.load();
     if (restored && settings.residentController !== 'legacy') dayNight.hours = this.world.minute % 1440 / 60;
@@ -38,6 +45,7 @@ export class ResidentDirector {
     // With the local model switched on, residents near the camera get their day planned by the
     // LLM, one at a time; everyone else keeps the procedural plan.
     this.planner = new LlmPlanner();
+    this.reflection = new NightlyReflection(this.world);
     this.planFocus = null;
     this.llmPlanned = new Set();
     // Gatherings, illness, moved shifts, rain, lost property and get-togethers residents organise
@@ -46,6 +54,7 @@ export class ResidentDirector {
     // Households, romance, children, break-ups and affairs (npc/family.js). Names follow the avatar:
     // a woman's outfit gets a woman's name, and married couples share a surname.
     this.family = new FamilyLife(this.world, {
+      automaticPlans: false,
       genders: (id) => (/Female/.test(this.people[id]?.outfit ?? '') ? 'f' : 'm'),
       onName: (id, name) => { if (this.people[id]) this.people[id].name = name; },
     });
@@ -56,6 +65,8 @@ export class ResidentDirector {
       // A damaged family save starts the households afresh.
     }
     setNameSource((id) => this.family.name(id));
+    this.familyDecisions = new FamilyDecisions(this.world, this.family);
+    this.relationshipChoices = new RelationshipChoices(this.world, this.family);
     this.people.forEach((person, i) => {
       const r = this.world.residents[i];
       person.resident = r;
@@ -71,18 +82,27 @@ export class ResidentDirector {
     window.addEventListener('pagehide', () => this.save());
   }
 
-  async loadPolicy(url, label = 'Shared PPO') {
+  async loadPolicy(url, label = 'Shared PPO', family = false) {
+    const request = Symbol('policy load');
+    this.policyRequest = request;
+    this.policy = null;
+    this.familyPolicyRequested = family;
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const actor = await response.json();
-      this.policy = new ResidentPolicy(actor);
+      if (this.policyRequest !== request) return;
+      const policy = new ResidentPolicy(actor);
+      if (family && policy.version < POLICY_SCHEMA5) throw new Error('Family actor must use schema 5 or later');
+      this.policy = policy;
+      this.world.explicitChoices = policy.version >= POLICY_SCHEMA7;
+      this.world.selected.clear();
       this.policyLabel = label;
       this.policyAlgorithm = actor.algorithm ?? 'PPO (stable-baselines3)';
       this.decisionLeft = 0;
       this.modelStatus = `${label} · ${this.policy.steps.toLocaleString()} decisions trained`;
     } catch {
-      this.modelStatus = `${label} unavailable`;
+      if (this.policyRequest === request) this.modelStatus = `${label} unavailable · decisions paused`;
     }
   }
 
@@ -127,17 +147,13 @@ export class ResidentDirector {
       this.mode = mode;
       this.decisionLeft = 0;
       this.people.forEach((person) => {
-        person.residentEnabled = mode !== 'legacy';
+        person.residentEnabled = true;
         person.bravery = person.residentEnabled ? person.resident.traits[5] : person.originalBravery;
         person.walkSpeed = person.residentEnabled ? (1.35 + person.resident.traits[4] * 0.2) * (person.profile?.walkScale ?? 1) : person.originalWalkSpeed;
         person.residentGoal = null;
         person.resident.indoors = false;
         if (person.state === 'wander') person.route = [];
       });
-    }
-    if (mode === 'legacy') {
-      this.lastHour = hour;
-      return;
     }
     this.updateLeft -= seconds;
     this.decisionLeft -= seconds;
@@ -149,7 +165,15 @@ export class ResidentDirector {
       this.sync();
       this.world.advance(minutes);
       if (this.settings.townEvents !== false) this.events.update();
-      this.family.update();
+      this.family.choiceMode = this.usesFamilyPolicy;
+      if (this.usesFamilyPolicy) {
+        this.familyDecisions.advance({ schoolSupervision: this.policy?.version >= POLICY_SCHEMA6 });
+        if (this.policy?.version >= POLICY_SCHEMA6) this.relationshipChoices.advance();
+      }
+      else {
+        this.family.update({ automatic: false });
+        this.familyDecisions.lastMinute = this.world.minute;
+      }
       for (const person of this.people) {
         const r = person.resident;
         if (!r.unavailable) {
@@ -164,8 +188,11 @@ export class ResidentDirector {
         }
       }
     }
-    if (this.decisionLeft <= 0) this.decide(mode);
-    if (this.settings.localModel && !this.planner.busy && performance.now() >= (this.planRetryAt ?? 0)) this.planNext();
+    if (this.decisionLeft <= 0) this.decide();
+    if (this.settings.localModel && !this.planner.busy && !this.reflection.busy) {
+      if (this.world.minute % 1440 >= 22 * 60) this.reflection.update();
+      else if (performance.now() >= (this.planRetryAt ?? 0)) this.planNext();
+    }
     if (this.saveLeft <= 0) {
       this.saveLeft = 15;
       this.save();
@@ -186,7 +213,13 @@ export class ResidentDirector {
     this.llmPlanned.add(r.id);
     const known = Object.entries(r.relationships).sort((a, b) => b[1].friendship - a[1].friendship).slice(0, 3).map(([id]) => Number(id));
     if (!known.length) known.push(world.partnerFor(r));
-    const places = { food: world.places.get(r.preferredFood)?.name ?? 'the café', park: world.places.get(r.preferredPark)?.name ?? 'the park' };
+    const opinions = knownOpinions(world.minds[r.id], world.minute)
+      .filter((opinion) => known.includes(opinion.about))
+      .map((opinion) => opinionText(opinion, this.family.first(opinion.about)));
+    const places = { food: world.places.get(r.preferredFood)?.name ?? 'the café',
+      park: world.places.get(r.preferredPark)?.name ?? 'the park', opinions };
+    const hours = world.openingHours.get(r.preferredFood);
+    if (hours) places.food = `${places.food} (${formatHours(hours)})`;
     const failedBefore = this.planner.stats.failed;
     this.planner.plan(r, known.filter((id) => id != null), places, r.preferredPark).then((plan) => {
       // Ollama missing or erroring: put the resident back in the queue and wait before retrying.
@@ -196,50 +229,74 @@ export class ResidentDirector {
       }
       if (!plan || world.planDay !== this.plannedDay) return;
       const plans = new Map([[r.id, plan]]);
-      // Invitees come along so reconcile can write the meetup into their day too.
-      for (const s of plan) if (s.with != null && !plans.has(s.with)) plans.set(s.with, world.residents[s.with].plan ?? []);
       plans.by = new Map([[r.id, `LLM (${this.planner.model})`]]);
-      for (const id of plans.keys()) if (id !== r.id) plans.by.set(id, world.residents[id].planBy);
       world.setPlans(plans);
     });
   }
 
-  decide(mode) {
+  decide() {
     const refresh = this.settings.decisionSeconds || DECISION_SECONDS;
     this.decisionLeft = refresh;
     const rows = this.world.observe();
-    const learning = this.world.residents.filter((r) => this.policy && !r.unavailable &&
-      (mode === 'learned' || (mode === 'compare' && r.id % 2 === 0)));
+    if (this.usesFamilyPolicy) {
+      rows.forEach((row, i) => row.obs.push(...this.familyDecisions.features(this.world.residents[i], row.senses.nearby)));
+    }
+    if (this.policy?.version >= POLICY_SCHEMA6) {
+      rows.forEach((row, i) => row.obs.push(...this.relationshipChoices.features(this.world.residents[i], row.senses.nearby)));
+    }
+    if (this.policy?.version >= POLICY_SCHEMA7) {
+      rows.forEach((row, i) => {
+        row.catalogue = new DecisionCatalogue(this.world, this.familyDecisions, this.relationshipChoices, this.world.residents[i], row.senses);
+        row.obs.push(...row.catalogue.features);
+      });
+    }
+    const learning = this.world.residents.filter((r) => this.policy && !r.unavailable);
     const start = performance.now();
-    const predictions = learning.length ? this.policy.batch(learning.map((r) => rows[r.id].obs)) : [];
+    const masks = learning[0] && rows[learning[0].id].catalogue ? learning.map((r) => rows[r.id].catalogue.mask) : null;
+    const predictions = learning.length ? this.policy.batch(learning.map((r) => rows[r.id].obs), masks) : [];
     this.lastInferenceMs = learning.length ? performance.now() - start : 0;
     const results = new Map(learning.map((r, i) => [r.id, predictions[i]]));
     this.people.forEach((person, i) => {
       const r = person.resident;
-      const { obs, senses } = rows[i];
+      const { obs, senses, catalogue } = rows[i];
       if (r.unavailable) {
         r.controller = 'Gameplay reaction';
         r.decision = null;
         return;
       }
       const probs = results.get(r.id);
-      const ruled = probs ? null : this.world.socialRuleWithReason(r, rows[i]);
-      const action = probs ? sampleAction(probs, this.random) : ruled.action;
-      const controller = probs ? 'Shared PPO' : 'Cooperative rules';
+      if (!probs) {
+        r.controller = 'Waiting for resident model';
+        r.decision = null;
+        return;
+      }
+      const action = sampleAction(probs, this.random);
+      const controller = this.usesFamilyPolicy ? 'Family MAPPO' : 'Shared PPO';
       const previous = r.goal;
       const previousAction = r.action;
-      this.world.assign(r, action, senses);
+      if (catalogue) {
+        applyChoice(this.world, this.familyDecisions, this.relationshipChoices, r, catalogue.resolve(action), senses);
+      } else if (action >= ACTIONS5.length) {
+        this.familyDecisions.careGoals.delete(r.id);
+        this.relationshipChoices.choose(r, action, senses.nearby, FAMILY_ACT);
+      } else if (!this.usesFamilyPolicy || !this.familyDecisions.assign(r, action, senses.nearby)) {
+        this.world.assign(r, action, senses);
+      }
       if (!r.timeline.length || r.action !== previousAction || r.goal !== previous || r.controller !== controller) {
         r.timeline.unshift({ at: this.world.minute, action: r.action, chose: action, goal: r.goal, controller });
         if (r.timeline.length > 16) r.timeline.pop();
       }
       r.controller = controller;
-      r.decision = { obs, probs, action, at: this.world.minute, nearby: senses.nearby.length, reason: ruled?.reason };
+      r.decision = { obs, probs, action, available: catalogue?.mask, at: this.world.minute, nearby: senses.nearby.length };
       if (previous !== r.goal || person.residentGoal !== r.goal) {
         person.residentGoal = r.goal;
         const startNode = this.town.nav.nearest(r.x, r.z);
         person.setRoute(r.reached ? [] : this.town.nav.path(startNode, r.goal), person.lane * 0.25);
       }
     });
+  }
+
+  get usesFamilyPolicy() {
+    return this.familyPolicyRequested || this.policy?.version >= POLICY_SCHEMA5;
   }
 }

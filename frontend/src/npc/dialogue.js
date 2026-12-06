@@ -234,11 +234,13 @@ export function pickVoice(voices, gender, id = 0) {
 
 // Optional browser speech with a per-resident voice. Off unless the player turns it on (V).
 // queue: wait for the current line instead of cutting it off (conversations between residents).
-export function speak(text, resident, { gender = null, queue = false } = {}) {
+export function speak(text, resident, { gender = null, queue = false, localOnly = false } = {}) {
   const synth = globalThis.speechSynthesis;
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return false;
   const utterance = new SpeechSynthesisUtterance(text);
-  const voice = pickVoice(synth.getVoices(), gender, resident.id);
+  const voices = synth.getVoices();
+  const voice = pickVoice(localOnly ? voices.filter((candidate) => candidate.localService) : voices, gender, resident.id);
+  if (localOnly && !voice) return false;
   if (voice) { utterance.voice = voice; utterance.lang = voice.lang; } else utterance.lang = 'en-GB';
   utterance.pitch = 0.85 + resident.traits[2] * 0.3;
   utterance.rate = 0.9 + resident.traits[2] * 0.2 + resident.traits[4] * 0.08;

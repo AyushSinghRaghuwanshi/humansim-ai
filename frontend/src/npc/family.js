@@ -1,28 +1,10 @@
-// Family life (browser layer): households, British names, romance, moving in, marriage, babies,
-// breakups and affairs. Like the town events, it acts only through things residents already have:
-// homes, day-plan slots, relationships, minds (messages, episodes, feelings). No observation
-// feature is added, so every trained actor still loads. It is not mirrored in Python and no
-// research claim rests on it: the dynamics are hand-written rules with seeded randomness, and the
-// timescale is compressed (a pregnancy lasts two game days) so that things happen while you play.
-//
-// What each resident knows is limited to what they saw or were told: an affair is discovered only
-// when the betrayed partner sees the couple, or a friend who saw them decides to tell.
+// Households, relationships and family plans. simulation/family.py mirrors the shared
+// dynamics. Older actors use the automatic rules. Schema 5 choices live in familyDecisions.js.
 
 import { seededRandom } from '../world/random.js';
 import { canSee } from './perception.js';
 import { insertSlot, freeFor } from './townEvents.js';
-
-const F_YOUNG = ['Amelia', 'Olivia', 'Isla', 'Ava', 'Poppy', 'Freya', 'Ellie', 'Chloe', 'Megan', 'Niamh', 'Aisha', 'Zara', 'Priya', 'Imogen', 'Bethan', 'Holly'];
-const F_MID = ['Sarah', 'Claire', 'Gemma', 'Rachel', 'Emma', 'Laura', 'Joanne', 'Lisa', 'Kirsty', 'Siobhan', 'Rhiannon', 'Simran', 'Ngozi', 'Ayesha', 'Helen', 'Nicola'];
-const F_OLD = ['Margaret', 'Pauline', 'Janet', 'Shirley', 'Linda', 'Susan', 'Carol', 'Brenda', 'Jean', 'Maureen', 'Valerie', 'Patricia'];
-const M_YOUNG = ['Oliver', 'Harry', 'Jack', 'Charlie', 'Alfie', 'Callum', 'Kieran', 'Rhys', 'Ewan', 'Liam', 'Arjun', 'Tariq', 'Kwame', 'Josh', 'Finn', 'Reece'];
-const M_MID = ['James', 'Daniel', 'Matthew', 'Mark', 'Darren', 'Gareth', 'Craig', 'Steve', 'Paul', 'Ravi', 'Mohammed', 'Andrew', 'Lee', 'Neil', 'Fraser', 'Sanjay'];
-const M_OLD = ['Graham', 'Nigel', 'Colin', 'Barry', 'Keith', 'Trevor', 'Derek', 'Roger', 'Malcolm', 'Geoffrey', 'Clive', 'Brian'];
-const KIDS = { f: ['Lily', 'Ivy', 'Rosie', 'Maisie', 'Daisy', 'Willow', 'Evie', 'Florence', 'Aria', 'Hafsa'], m: ['Freddie', 'Teddy', 'Arlo', 'Noah', 'Leo', 'Oscar', 'Muhammad', 'Albie', 'Jude', 'Rory'] };
-const SURNAMES = ['Smith', 'Jones', 'Taylor', 'Brown', 'Williams', 'Wilson', 'Davies', 'Patel', 'Robinson', 'Wright', 'Thompson',
-  'Evans', 'Walker', 'Roberts', 'Green', 'Hall', 'Wood', 'Clarke', 'Khan', 'Hughes', 'Lewis', 'Harris', 'Edwards', 'Turner',
-  'Murphy', 'Campbell', 'MacDonald', 'Begum', 'Okafor', 'Shah', 'Kaur', "O'Brien", 'Kelly', 'Fletcher', 'Hussain', 'Chen',
-  'Mensah', 'Price', 'Morgan', 'Fraser'];
+import names from './familyNames.json' with { type: 'json' };
 
 export const STATUSES = ['single', 'dating', 'living together', 'engaged', 'married'];
 const DAY = 1440;
@@ -52,11 +34,12 @@ export function attraction(a, b, pa, pb, seed) {
 
 export class FamilyLife {
   // genders: id -> 'f' | 'm' (from the avatar). names: called with (id, full name) when names change.
-  constructor(world, { genders = () => 'f', seed = world.seed, onName = () => {} } = {}) {
+  constructor(world, { genders = () => 'f', seed = world.seed, onName = () => {}, automaticPlans = true } = {}) {
     this.world = world;
     this.seed = seed;
     this.rand = seededRandom(seed * 4099 + 21);
     this.onName = onName;
+    this.automaticPlans = automaticPlans;
     this.people = world.residents.map((r) => this.makePerson(r, genders(r.id)));
     this.couples = new Map();
     this.children = [];
@@ -68,16 +51,16 @@ export class FamilyLife {
     this.lastMinute = world.minute;
     this.hourDue = world.minute + 60;
     this.formHouseholds();
-    this.applyPlans();
+    if (this.automaticPlans) this.applyPlans();
   }
 
   makePerson(r, gender) {
     const u = this.rand();
     const orientation = u < 0.9 ? 'straight' : u < 0.96 ? 'gay' : 'bi';
     const band = r.age < 35 ? 0 : r.age < 55 ? 1 : 2;
-    const lists = gender === 'f' ? [F_YOUNG, F_MID, F_OLD] : [M_YOUNG, M_MID, M_OLD];
+    const lists = gender === 'f' ? names.females : names.males;
     const first = lists[band][Math.floor(this.rand() * lists[band].length)];
-    return { id: r.id, gender, orientation, first, surname: SURNAMES[Math.floor(this.rand() * SURNAMES.length)],
+    return { id: r.id, gender, orientation, first, surname: names.surnames[Math.floor(this.rand() * names.surnames.length)],
       partner: null, crushes: {}, exes: [], household: null, expecting: null, rejectedAt: -1e9 };
   }
 
@@ -92,7 +75,7 @@ export class FamilyLife {
     const entry = { minute: this.world.minute, kind, text, ...extra };
     this.timeline.unshift(entry);
     if (this.timeline.length > 80) this.timeline.pop();
-    this.world.note?.(`family: ${kind}`, text, 'family life (rules)', extra);
+    this.world.note?.(`family: ${kind}`, text, this.choiceMode ? 'family decision' : 'family life (rules)', extra);
     return entry;
   }
 
@@ -157,7 +140,7 @@ export class FamilyLife {
   addChild(h, parents, age, quiet = false) {
     const gender = this.rand() < 0.5 ? 'f' : 'm';
     const surname = this.people[parents[0]].surname;
-    const child = { id: this.children.length, first: KIDS[gender][Math.floor(this.rand() * KIDS[gender].length)], surname,
+    const child = { id: this.children.length, first: names.children[gender][Math.floor(this.rand() * names.children[gender].length)], surname,
       gender, age, parents: parents.slice(), household: h.id, born: this.world.minute - age * 365 * DAY };
     this.children.push(child);
     h.kids.push(child.id);
@@ -225,7 +208,7 @@ export class FamilyLife {
     this.note(status, text, { a: c.a, b: c.b });
     for (const id of [c.a, c.b]) this.episode(id, text);
     if (status === 'living together') this.moveIn(c);
-    if (status === 'married') {
+    if (status === 'married' && this.automaticPlans) {
       this.people[c.b].surname = this.people[c.a].surname;
       for (const id of [c.a, c.b]) this.onName(id, this.name(id));
       this.wedding(c);
@@ -287,12 +270,12 @@ export class FamilyLife {
   }
 
   // ---- the passage of time ----
-  update() {
+  update({ automatic = true } = {}) {
     const w = this.world;
     const minutes = Math.max(0, w.minute - this.lastMinute);
     this.lastMinute = w.minute;
     if (!minutes) return;
-    if (w.planDay !== this.planDay) this.applyPlans();
+    if (this.automaticPlans && w.planDay !== this.planDay) this.applyPlans();
     const hour = (w.minute % DAY) / 60;
     for (const c of this.couples.values()) {
       const [a, b] = [w.residents[c.a], w.residents[c.b]];
@@ -313,6 +296,10 @@ export class FamilyLife {
         }
       }
     }
+    if (!automatic) {
+      this.births({ allowNew: false });
+      return;
+    }
     this.watchAffairs();
     if (w.minute >= this.hourDue) {
       this.hourDue = w.minute + 60;
@@ -320,9 +307,8 @@ export class FamilyLife {
     }
   }
 
-  hourly() {
+  updateCrushes() {
     const w = this.world;
-    const hour = (w.minute % DAY) / 60;
     // Crushes grow on friends one finds attractive.
     for (const r of w.residents) {
       const p = this.people[r.id];
@@ -336,6 +322,12 @@ export class FamilyLife {
         p.crushes[o] = clip((p.crushes[o] ?? 0) + (open ? pull * edge.friendship * 0.06 - 0.01 : -0.02));
       }
     }
+  }
+
+  hourly() {
+    const w = this.world;
+    const hour = (w.minute % DAY) / 60;
+    this.updateCrushes();
     if (hour >= 9 && hour <= 22) this.askOut();
     for (const c of [...this.couples.values()]) {
       c.satisfaction = clip(c.satisfaction + (this.rand() - 0.5) * 0.05); // good days and bad days
@@ -504,7 +496,7 @@ export class FamilyLife {
     }
   }
 
-  births() {
+  births({ allowNew = true } = {}) {
     const w = this.world;
     for (const c of this.couples.values()) {
       if (c.status === 'dating' || c.expecting) {
@@ -516,6 +508,7 @@ export class FamilyLife {
         }
         continue;
       }
+      if (!allowNew) continue;
       const ages = [w.residents[c.a].age, w.residents[c.b].age];
       const kids = this.kidsOf(c.a).filter((k) => k.parents.includes(c.b)).length;
       if (Math.min(...ages) > 43 || kids >= 3 || c.satisfaction < 0.65 || this.rand() > 0.0012) continue;

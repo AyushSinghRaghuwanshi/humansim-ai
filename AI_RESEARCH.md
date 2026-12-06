@@ -1,5 +1,93 @@
 # HumanSim AI research
 
+## Family policy results and scoring audit (6 December 2026)
+
+The schema 5 comparison used one training seed (7). The run took 34.4 seconds on this
+machine, including 48,000 behaviour-cloning examples and 135,360 PPO resident decisions.
+Each evaluation seed ran on two held-out layouts, 42 and 77. The results apply to this
+checkpoint. Variation across training seeds is unknown.
+
+| Controller | Pickups per episode | Partner minutes per resident | Final child wellbeing where children exist |
+|---|---:|---:|---:|
+| Rule teacher | 2.40 | 355.72 | 0.582 |
+| Imitation checkpoint | 3.30 | 236.08 | 0.494 |
+| MAPPO | 3.75 | 211.86 | 0.594 |
+| Same MAPPO actor with family inputs masked | 1.40 | 598.02 | 0.954 |
+
+- **H22 supported in this run.** MAPPO minus teacher was +1.35 pickups per episode
+  (95% paired CI [0.70, 2.00], p = 0.0145, 10 pairs).
+- **H23 reversed.** MAPPO minus masked was −386.16 partner minutes per resident
+  (95% paired CI [−456.36, −313.20], p = 0.0025, 10 pairs).
+- **H24 reversed.** MAPPO minus masked was −0.360 child wellbeing
+  (95% paired CI [−0.421, −0.304], p = 0.0040, 9 pairs). If the two
+  childless layout runs are treated as zero, the aggregate means are 0.53 and 0.86.
+  The registered comparison excludes childless runs because they have no child wellbeing score.
+
+The pickup counter and wellbeing reward measure different things. `FamilyDecisions.advance`
+increases the single wellbeing score whenever a resident with an active `Care for child`
+action is at the assigned destination. Staying at home with an active care action is enough
+to keep recovering wellbeing. Home presence without that action slows decay from 0.001 to
+0.00035 per minute. The school pickup marks a child as collected and increments a separate
+counter. Missing pickup has no distinct cost in the wellbeing score, and the old scorer does
+not distinguish home supervision from the child's school hours. This makes long home care
+and supervision much more influential than a completed school pickup.
+
+An instrumented replay on held-out seed 10201 and layout 42 showed the difference. The masked
+actor logged 11,264 child-minutes of active home care versus 2,616 for the unmasked actor. It also
+logged 15,728 child-minutes with someone home but no active care versus 9,780. It completed two
+pickups versus eight. This diagnostic illustrates one trajectory from the registered comparison.
+
+The 6.4 children per episode in every controller group is the mean of the seeded starting
+households. Schema 5 has no action to choose to have or adopt a child. The Python environment
+can complete an already scheduled birth, but this comparison never initiates one. The identical
+counts offer no evidence about learned family formation.
+
+Future scoring should measure supervision and specific completed care separately from location
+and model decisions. Retaining the original checkpoint, scorer and JSON allows a direct replay.
+Any change to the metric needs its own held-out comparison. [Family evaluation](experiments/family_policy_evaluation.json)
+
+### Matched from-scratch and imitation-start comparison
+
+Both schema 5 runs used seed 7, identical staged PPO curricula, equal-sized networks, and
+the same needs-only reward. Each collected 141,120 decisions. From-scratch PPO took 30.1 s
+and the archived imitation start took 29.1 s, excluding the cost of the archived cloning run.
+No teacher was queried during either PPO run. The registered replay used the same held-out
+episode seeds and layouts as H22–H24.
+
+| Start | Pickups per episode | Partner minutes per resident | Child wellbeing where children exist | Hunger |
+|---|---:|---:|---:|---:|
+| Random weights | 0.40 | 9.44 | 0.001 | 0.233 |
+| Archived imitation weights | 2.95 | 332.88 | 0.784 | 0.449 |
+
+**H25 reversed.** From-scratch minus imitation start was −0.783 in child wellbeing
+(95% paired CI [−0.823, −0.738], p = 0.0040, 9 pairs).
+**H26 reversed.** There were −2.55 pickups per episode
+(95% paired CI [−3.75, −1.30], p = 0.0146, 10 pairs).
+Partner time was −323.44 minutes per resident. Hunger was lower for the from-scratch
+actor by 0.216, so the difference is specific to the outcomes measured.
+
+In a diagnostic replay of seed 10201, layout 42, the random-start actor chose partner time
+on 3.9% of decisions and childcare on 5.2%. The imitation-start actor chose those actions
+on 19.4% and 16.5% of decisions, respectively. These are action selections from one episode.
+The study does not establish whether longer random-start training, clearer observations or
+smaller initial scenarios would close the gap. The latest from-scratch checkpoint is a research
+artifact and the game still uses the established default actor. [Matched evaluation](experiments/family_start_comparison.json)
+
+The expanded schema 6 environment reuses the existing childcare rates. School provides
+supervision during class, and an adult being home does not supervise a child waiting at school.
+Mutual decisions schedule birth or adoption and the reward ignores the creation of a new family
+record. The schema 6 changes have parity and smoke tests. The matched results above use the
+original schema 5 care accounting, so no finding here tests the new scoring.
+
+### Local dialogue and reflection
+
+The model-only player-question check answered eight of nine typed questions correctly with
+Qwen 2.5 1.5B. One weather question selected an unrelated but valid fact. Nightly reflection
+stored the supported helpful opinion and omitted both reliability opinions in the three-item
+test. A local browser worker transcribed a single synthetic Windows recording as
+“What is your name?” in 11.1 s, including first-use loading. That recording does not measure
+microphone accuracy, accent coverage or warm transcription latency. [Dialogue and reflection check](experiments/player_questions_evaluation.json)
+
 HumanSim trains one PPO policy shared by interacting residents in a headless town. The game
 ships the conditioned seed-7 actor from the final experiment. Its default comparison mode
 runs PPO for even-numbered residents and resident rules for the others. The pause menu can

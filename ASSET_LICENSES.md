@@ -30,7 +30,18 @@ logo, font, layout artwork or text from Rockstar's games.
 
 | Pack | Why not |
 |---|---|
-| Rocketbox Children avatars and the other Professions avatars | Not needed yet; same MIT licence if added later. |
+| Other Rocketbox Professions avatars | Same MIT licence if added later. |
 | Quaternius Ultimate Modular Men / Women (CC0, glTF, modern outfits incl. "Beach") | The Google Drive host refused downloads ("too many users"). Worth retrying; glTF would load faster than FBX. |
 | Quaternius Universal Base Characters + Universal Animation Library (CC0) | itch.io download needs a browser; the animation library's mannequin is the robot look we're moving away from. |
 | Mixamo characters/animations | Adobe's terms don't allow redistributing the raw files in a public repo. |
+
+## Optional local downloads
+
+| Asset | Source | Licence | Checked |
+|---|---|---|---|
+| Whisper Tiny English, quantised ONNX conversion | [Xenova model card](https://huggingface.co/Xenova/whisper-tiny.en/tree/79fb389fc764e7c395bd330e9531d9d32ada7049), pinned in `scripts/setup-whisper.ps1` | The conversion's model card declares Apache-2.0. [OpenAI's original Whisper](https://github.com/openai/whisper/blob/main/LICENSE) uses MIT. The model files are kept in a local ignored directory. | 2026-12-06 |
+| Transformers.js browser inference | [Hugging Face Transformers.js](https://github.com/huggingface/transformers.js/blob/main/LICENSE) via the pinned npm dependency | Apache-2.0 | 2026-12-06 |
+
+The visible school-age children use Microsoft's `Female_Child_01` and `Male_Child_01` Rocketbox
+avatars. The FBX files are unchanged and the body and head textures are converted to 1024 px JPEG.
+The copyright and MIT notice are in `frontend/public/assets/people/LICENSE.md`. [Pinned Rocketbox source](https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Children)

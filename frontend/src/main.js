@@ -4,9 +4,12 @@ import { loadSettings, saveSettings, QUALITY_PRESETS, RESIDENT_MODELS } from './
 import { Rain } from './world/rain.js';
 import { setAnisotropy, seededRandom } from './world/textures.js';
 import { buildCity } from './world/city.js';
+import { Interiors } from './world/interiors.js';
+import { BusinessSigns } from './world/businessSigns.js';
 import { DayNight } from './world/dayNight.js';
 import { CollisionWorld } from './world/collision.js';
-import { preloadOutfits, OUTFITS, POLICE_OUTFITS } from './characters/people.js';
+import { preloadOutfits, OUTFITS, POLICE_OUTFITS, CHILD_OUTFITS } from './characters/people.js';
+import { ChildWalkers } from './npc/childWalkers.js';
 import { GameplayInput } from './player/gameplayInput.js';
 import { PauseMenu } from './ui/pauseMenu.js';
 import { Player } from './player/player.js';
@@ -15,8 +18,10 @@ import { ThirdPersonCamera } from './camera/thirdPersonCamera.js';
 import { NavGraph } from './nav/navGraph.js';
 import { Wanderers, outfitsFor } from './npc/wanderers.js';
 import { ResidentDirector } from './npc/residentDirector.js';
-import { buildPrompt, composeLine, groundedFacts, LocalVoice, speak, speechStyle } from './npc/dialogue.js';
+import { buildPrompt, groundedFacts, LocalVoice, speak, speechStyle } from './npc/dialogue.js';
 import { Conversations } from './npc/conversations.js';
+import { answerPlayerQuestion } from './npc/playerQuestions.js';
+import { PushToTalk } from './player/pushToTalk.js';
 import { ResidentInspector } from './ui/residentInspector.js';
 import { Hud } from './ui/hud.js';
 import { Minimap, districtAt } from './ui/minimap.js';
@@ -34,7 +39,7 @@ import { Wallet } from './economy/wallet.js';
 import { Pickups } from './economy/pickups.js';
 import { Police } from './police/police.js';
 import { Missions } from './missions/missions.js';
-import { Breakables, Shake, Sparks } from './world/impacts.js';
+import { BonnetSmoke, Breakables, Shake, Sparks } from './world/impacts.js';
 
 const PLAYER_OUTFIT = 'Male_Adult_01';
 const TIME_SPEEDS = [1, 10, 60];
@@ -60,15 +65,16 @@ async function start() {
   const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 5000);
 
   hud.setLoading('Loading the town…');
-  const response = await fetch(`${import.meta.env.BASE_URL}city/city_layout.json`);
-  if (!response.ok) throw new Error(`city_layout.json: HTTP ${response.status}`);
+  const cityFile = new URLSearchParams(location.search).get('town') === 'coastal' ? 'city_layout.json' : 'city_layout_uk.json';
+  const response = await fetch(`${import.meta.env.BASE_URL}city/${cityFile}`);
+  if (!response.ok) throw new Error(`${cityFile}: HTTP ${response.status}`);
   const layout = await response.json();
 
   const npcOutfits = outfitsFor(settings.npcCount, 7, PLAYER_OUTFIT);
   hud.setLoading('Getting everyone dressed…');
   // Every look is loaded up front: thrown-out drivers, bounty targets and the police can
   // appear at any time.
-  await preloadOutfits([PLAYER_OUTFIT, ...OUTFITS, ...POLICE_OUTFITS]);
+  await preloadOutfits([PLAYER_OUTFIT, ...OUTFITS, ...POLICE_OUTFITS, ...Object.values(CHILD_OUTFITS)]);
 
   const city = buildCity(layout, scene, quality);
   const collision = new CollisionWorld(city.colliders, layout.half_extent);
@@ -117,7 +123,7 @@ async function start() {
   town.residentDirector = director;
   const modelUrl = (key) => `${import.meta.env.BASE_URL}models/${RESIDENT_MODELS[key].file}`;
   let loadedModel = settings.residentModel;
-  await director.loadPolicy(modelUrl(loadedModel), RESIDENT_MODELS[loadedModel].label);
+  await director.loadPolicy(modelUrl(loadedModel), RESIDENT_MODELS[loadedModel].label, RESIDENT_MODELS[loadedModel].family);
   director.update(0, dayNight.hours);
 
   const cafe = layout.destinations.find((d) => d.name.includes('Café')) ?? layout.destinations[0];
@@ -133,8 +139,11 @@ async function start() {
     castShadow: quality.shadows,
   });
   const inspector = new ResidentInspector(director);
+  const businessSigns = new BusinessSigns(scene, director.world, layout);
+  const childWalkers = new ChildWalkers(town, director.family, director.familyDecisions, quality.shadows);
   // Residents talking to each other (npc/conversations.js); you overhear them within earshot.
-  const conversations = new Conversations({ world: director.world, family: director.family, rand: seededRandom(512) });
+  const conversations = new Conversations({ world: director.world, family: director.family,
+    rand: seededRandom(512), requireModel: true });
   director.conversations = conversations;
   const genderOf = (r) => director.family.people[r.id]?.gender ?? null;
   const traffic = new Traffic(scene, layout, settings.carCount, quality.shadows, () => npcs.createTrafficDriver(), 99,
@@ -159,7 +168,7 @@ async function start() {
     applyServices();
     if (settings.residentModel !== loadedModel) {
       loadedModel = settings.residentModel;
-      director.loadPolicy(modelUrl(loadedModel), RESIDENT_MODELS[loadedModel].label);
+      director.loadPolicy(modelUrl(loadedModel), RESIDENT_MODELS[loadedModel].label, RESIDENT_MODELS[loadedModel].family);
     }
     sounds.setVolume(settings.audioVolume);
     hud.stats.classList.toggle('hidden', !settings.showFps);
@@ -184,7 +193,9 @@ async function start() {
   const minimap = new Minimap(document.querySelector('#minimap canvas'), layout, document.querySelector('#minimap .north'));
   // Crash feel: sparks, camera shake, jolted cars, lamp posts that fall over (world/impacts.js).
   const impacts = { sparks: new Sparks(scene), shake: new Shake(), breakables: new Breakables(scene, city.lamps, layout.sidewalk_height) };
+  const bonnetSmoke = new BonnetSmoke(scene);
   const driving = new Driving({ player, traffic, npcs, fights, collision, heightAt: city.heightAt, hud, sounds, impacts });
+  const interiors = new Interiors({ town, director, player, view, hud, fade: document.getElementById('interior-fade') });
   const streetLights = new StreetLights(scene, layout, quality.streetLights);
   const wallet = new Wallet(hud);
   const pickups = new Pickups(scene, wallet, sounds, hud);
@@ -218,29 +229,56 @@ async function start() {
 
   // Grounded procedural dialogue, optionally rephrased by a local model when one answers in time.
   const voice = new LocalVoice();
-  const talkRand = seededRandom(404);
   const talkTo = (npc) => {
     const r = npc.resident;
     const style = speechStyle(r.traits);
     const facts = groundedFacts(r, director.world, (id) => director.people[id]?.name.split(' ')[0] ?? 'someone');
-    const context = { resident: r, style, facts, doing: npc.doing, occupation: r.occupation, stars: fights.stars, hour: dayNight.hours };
-    const { text } = composeLine(context, talkRand);
-    hud.showDialogue(npc.name, text, 'procedural · grounded');
-    if (settings.voice) speak(text, r, { gender: genderOf(r) });
-    if (!settings.localModel) return;
+    if (!settings.localModel) {
+      hud.showNotice('Press L to enable local resident dialogue.');
+      return;
+    }
     const mood = { happiness: r.happiness, fear: r.fear, stress: r.stress, fatigue: r.fatigue };
     const key = `${r.id}:${JSON.stringify(facts)}:${Math.round(r.happiness * 4)}`;
     voice.rephrase(key, buildPrompt({ name: npc.name, occupation: r.occupation, doing: npc.doing, style, facts, mood }), facts)
       .then((reply) => {
-        if (!reply || nearbyTalker() !== npc) return;
+        if (nearbyTalker() !== npc) return;
+        if (!reply) {
+          hud.showNotice('Local resident dialogue is unavailable.');
+          return;
+        }
         hud.showDialogue(npc.name, reply.line, `local LLM · ${reply.intent}`);
-        if (settings.voice) speak(reply.line, r, { gender: genderOf(r) });
+        if (settings.voice) speak(reply.line, r, { gender: genderOf(r), localOnly: true });
       });
   };
   window.__humansimVoice = voice;
+  const pushToTalk = new PushToTalk({
+    onStatus: (text) => hud.showNotice(text),
+    async onQuestion(npc, question) {
+      if (!playing || nearbyTalker() !== npc) return;
+      const r = npc.resident;
+      const context = { resident: r, world: director.world, family: director.family, doing: npc.doing,
+        raining: director.events.raining, hour: dayNight.hours, stars: fights.stars };
+      const answer = await answerPlayerQuestion(question, context, { useModel: settings.localModel });
+      if (!playing || nearbyTalker() !== npc) return;
+      if (!answer.line) {
+        hud.showNotice(answer.source);
+        return;
+      }
+      hud.showDialogue(npc.name, answer.line, answer.source);
+      speak(answer.line, r, { gender: genderOf(r), localOnly: true });
+    },
+  });
+  window.addEventListener('keyup', (event) => { if (event.code === 'KeyR') pushToTalk.stop(); });
+  window.addEventListener('blur', () => pushToTalk.cancel());
+  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) pushToTalk.cancel(); });
 
   window.addEventListener('keydown', (e) => {
     if (!playing || e.repeat) return;
+    if (interiors.mode || interiors.transition) {
+      if (e.code === 'KeyE') interiors.interact();
+      if (e.code === 'KeyH') hud.toggleHelp();
+      return;
+    }
     switch (e.code) {
       case 'KeyI':
         inspector.toggle();
@@ -286,6 +324,16 @@ async function start() {
       case 'KeyG':
         driving.toggle();
         break;
+      case 'KeyR': {
+        if (!settings.localModel) {
+          hud.showNotice('Press L to enable local resident dialogue.');
+          break;
+        }
+        const npc = nearbyTalker();
+        if (npc?.residentEnabled) pushToTalk.start(npc);
+        else hud.showNotice('Move closer to a resident to ask a question.');
+        break;
+      }
       case 'KeyE': {
         if (player.down || player.arrested) break;
         const giver = missions.nearGiver();
@@ -294,6 +342,10 @@ async function start() {
           break;
         }
         if (missions.interact()) break;
+        if (!driving.driving && interiors.interact()) {
+          pushToTalk.cancel();
+          break;
+        }
         const npc = nearbyTalker();
         if (!npc) {
           driving.toggle();
@@ -356,7 +408,9 @@ async function start() {
     settings.cameraDistance = THREE.MathUtils.clamp(settings.cameraDistance + event.deltaY * scale * 0.004, 2.2, 12);
   }, { passive: false });
   renderer.domElement.addEventListener('mousedown', (e) => {
-    if (playing && e.button === 0 && !driving.driving && !inspector.following) fights.punch(view.facingYaw);
+    if (playing && e.button === 0 && !driving.driving && !inspector.following && !interiors.mode && !interiors.transition) {
+      fights.punch(view.facingYaw);
+    }
   });
 
   let lastFrame;
@@ -365,7 +419,7 @@ async function start() {
   // Handy from the dev-tools console, and used for benchmarking.
   window.__humansim = {
     stats, settings, layout, dayNight, player, camera: view, npcs, fights, traffic, driving, postFx, renderer,
-    police, missions, wallet, pickups, director, inspector,
+    police, missions, wallet, pickups, director, inspector, interiors, childWalkers,
   };
 
   // Development only: a handle for debugging and screenshots from the console.
@@ -375,10 +429,22 @@ async function start() {
     const elapsed = lastFrame == null ? 0 : (now - lastFrame) / 1000;
     lastFrame = now;
     const dt = Math.min(elapsed, 0.05);
+    if (playing) interiors.updateFade(dt);
+    if (interiors.mode) {
+      view.follow(null);
+      view.lookBack = false;
+      if (playing) player.update(dt, view.facingYaw, interiors.mode.collision, () => 0, [], !interiors.transition);
+      view.update(dt, player.position);
+      hud.setPrompt(playing ? interiors.prompt() : null);
+      hud.update(dt);
+      renderer.render(interiors.mode.scene, camera);
+      return;
+    }
     let jobPrompt = null;
     view.lookBack = input.keys.has('KeyC');
     if (playing && !driving.driving) {
-      player.update(dt, view.facingYaw, collision, city.heightAt, [...npcs.colliders(), ...traffic.colliders()], !inspector.following);
+      player.update(dt, view.facingYaw, collision, city.heightAt, [...npcs.colliders(), ...traffic.colliders()],
+        !inspector.following && !interiors.transition);
     }
     const carPrompt = playing ? driving.update(dt) : null;
     const inCar = driving.driving && !driving.takeover;
@@ -398,12 +464,15 @@ async function start() {
     view.update(dt, focus);
     impacts.shake.apply(camera, dt);
     impacts.sparks.update(dt);
+    bonnetSmoke.update(dt, traffic.cars, focus);
     impacts.breakables.update(dt, focus);
     director.planFocus = focus;
 
     const simStart = performance.now();
     if (!started || playing) {
       director.update(dt, dayNight.hours);
+      businessSigns.update();
+      childWalkers.update(dt, focus);
       conversations.update(dt, focus, {
         raining: director.events.raining, useModel: settings.localModel,
         listener: driving.driving ? driving.car.position : player.position,
@@ -411,7 +480,7 @@ async function start() {
           if (!line) return;
           const tag = `overheard · ${convo.by}${convo.topic !== 'small talk' ? '' : ' · small talk'}`;
           hud.showDialogue(director.family.name(speaker.id), line.text, tag);
-          if (settings.voice) speak(line.text, speaker, { gender: genderOf(speaker), queue: true });
+          if (settings.voice) speak(line.text, speaker, { gender: genderOf(speaker), queue: true, localOnly: true });
         },
       });
       npcs.update(dt, player, camera, quality.fogFar, focus);
@@ -419,6 +488,7 @@ async function start() {
       jobPrompt = playing ? missions.update(dt) : null;
       pickups.update(dt, driving.driving ? driving.car.position : player.position, !player.down && !player.arrested);
       const walkers = npcs.walkers();
+      walkers.push(...childWalkers.crossingWalkers());
       if (!driving.driving) walkers.push({ x: player.position.x, z: player.position.z });
       for (const car of traffic.update(dt, walkers, dayNight.nightFactor, player.position, focus)) {
         if (car.position.distanceTo(player.position) < 30) sounds.horn();
@@ -433,7 +503,9 @@ async function start() {
 
     const simMs = performance.now() - simStart;
     const near = playing ? nearbyTalker() : null;
-    hud.setPrompt(jobPrompt ?? (near && playing ? `E  talk to ${near.name}` : carPrompt));
+    const doorPrompt = playing && !driving.driving && !player.down && !player.arrested ? interiors.prompt() : null;
+    hud.setPrompt(jobPrompt ?? doorPrompt ?? (near && playing
+      ? `E  talk to ${near.name}${near.residentEnabled ? '  ·  Hold R to speak' : ''}` : carPrompt));
     inspector.update(dt);
     hud.setHealth(player.health);
     hud.setStars(fights.stars);

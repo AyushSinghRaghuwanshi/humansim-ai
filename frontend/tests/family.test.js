@@ -3,9 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SocialSociety } from '../src/npc/social.js';
 import { FamilyLife, attraction, compatible } from '../src/npc/family.js';
+import { FamilyDecisions, FAMILY_ACT } from '../src/npc/familyDecisions.js';
+import { RelationshipChoices } from '../src/npc/relationshipChoices.js';
 import { run } from '../../evaluation/simulate_family.mjs';
+import { tripTimes } from '../src/traffic/travelTimes.js';
 
 const layout = JSON.parse(readFileSync(new URL('../public/city/city_layout.json', import.meta.url)));
+const fixture = JSON.parse(readFileSync(new URL('../../tests/fixtures/family_fixture.json', import.meta.url)));
 const town = (count = 40, seed = 7) => {
   const world = new SocialSociety(layout, count, seed, { startMinute: 9 * 60 });
   const family = new FamilyLife(world, { genders: (id) => (id % 2 ? 'm' : 'f') });
@@ -23,6 +27,75 @@ test('orientation decides who can be attracted to whom', () => {
   assert.equal(compatible(b, m), false, 'a straight man is not attracted to a man');
   const r = { id: 1, age: 30, traits: [0.5, 0.5, 0.5, 0.5] };
   assert.equal(attraction(r, { ...r, id: 2 }, f, g, 3), 0);
+});
+
+test('households, family plans and overnight effects agree with Python', () => {
+  const { seed, count, minute, initial, later } = fixture;
+  const world = new SocialSociety(layout, count, seed, { startMinute: minute });
+  const family = new FamilyLife(world, { genders: (id) => (id % 2 ? 'm' : 'f') });
+  const couples = [...family.couples.values()];
+  const round = (value) => Number(value.toFixed(8));
+
+  assert.deepEqual(family.people.map((p) => [p.gender, p.orientation, p.first, p.surname, p.partner, p.household]), initial.people);
+  assert.deepEqual(couples.map((c) => [c.a, c.b, c.status, round(c.since), round(c.satisfaction), round(c.fit)]), initial.couples);
+  assert.deepEqual(family.households.map((h) => [h.home, h.members, h.kids, Boolean(h.flatmates)]), initial.households);
+  assert.deepEqual(family.children.map((c) => [c.first, c.surname, c.gender, c.age, c.parents, c.household]), initial.children);
+  const slots = world.residents.flatMap((r) => r.plan.filter((s) => /^(school run|picking up|family tea|tea with|date night)/.test(s.note))
+    .map((s) => [r.id, s.start, s.end, s.place, s.with, s.note]));
+  assert.deepEqual(slots, initial.slots);
+
+  for (const r of world.residents) {
+    Object.assign(r, { x: 20 * r.id, z: 0, indoors: false, loneliness: 0.5, fatigue: 0.4, stress: 0.3 });
+  }
+  const [a, b] = [world.residents[couples[0].a], world.residents[couples[0].b]];
+  b.x = a.x + 2;
+  b.relationships[a.id].conflict = 0.6;
+  const parent = family.households.find((h) => h.members.length === 2);
+  family.addChild(parent, parent.members, 0, true);
+  world.minute += 24;
+  family.update();
+  assert.deepEqual(couples.map((c) => round(c.satisfaction)), later.satisfaction);
+  assert.deepEqual(world.residents.map((r) => round(r.loneliness)), later.loneliness);
+  assert.deepEqual(world.residents.map((r) => round(r.fatigue)), later.fatigue);
+
+  const { policy } = fixture;
+  world.minute = 15.25 * 60;
+  family.lastMinute = world.minute;
+  const choices = new FamilyDecisions(world, family);
+  const carer = world.residents[policy.parent];
+  const partner = world.residents[family.people[carer.id].partner];
+  Object.assign(partner, { x: carer.x + 2, z: carer.z });
+  assert.deepEqual(choices.features(carer, [partner]).map(round), policy.before);
+  choices.assign(carer, FAMILY_ACT.CARE, [partner]);
+  assert.equal(carer.goal, policy.destination);
+  const node = world.nav.nodes[carer.goal];
+  Object.assign(carer, { x: node.x, z: node.z, reached: true });
+  world.minute += 4;
+  choices.advance();
+  assert.equal(choices.pickups.get(policy.child), 0);
+  assert.deepEqual(choices.features(carer, []).map(round), policy.after);
+  const expanded = new RelationshipChoices(world, family);
+  const [first, second] = fixture.birth.partners;
+  const expecting = family.coupleOf(first);
+  assert.equal(expanded.canPlanChild(expecting), true);
+  expanded.choose(world.residents[first], FAMILY_ACT.PLAN_CHILD, [], FAMILY_ACT);
+  assert.equal(expecting.expecting ?? null, fixture.birth.first_vote);
+  expanded.choose(world.residents[second], FAMILY_ACT.PLAN_CHILD, [], FAMILY_ACT);
+  assert.equal(expecting.expecting, fixture.birth.both_vote);
+});
+
+test('British business hours and walk-or-drive estimates match Python', () => {
+  const townLayout = JSON.parse(readFileSync(new URL('../public/city/city_layout_uk.json', import.meta.url)));
+  const world = new SocialSociety(townLayout, 2, 7);
+  assert.ok(townLayout.buildings.some((b) => b.kind === 'pub'));
+  assert.ok(!townLayout.props.some((prop) => prop.kind === 'palm'));
+  for (const [node, minute, open] of fixture.timetable) {
+    world.minute = minute;
+    assert.equal(world.scheduledOpen(node), open);
+  }
+  for (const [direct, toCar, toDoor, speed, estimates] of fixture.travel) {
+    assert.deepEqual(tripTimes(direct, toCar, toDoor, speed), estimates);
+  }
 });
 
 test('households: partners who live together share a home, names follow gender, couples are compatible', () => {

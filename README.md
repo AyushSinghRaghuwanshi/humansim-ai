@@ -14,7 +14,7 @@ No install is needed; the policies are small networks run in plain JavaScript.
 | Layer | Method | Where |
 |---|---|---|
 | Resident decisions every 4 s | Parameter-shared PPO policy over a 66-feature observation (needs, emotions, personality, memories, relationships, day plan), warm-started by behaviour cloning | `training/`, `frontend/src/npc/residentPolicy.js` |
-| Day plans | Local LLM (Qwen 2.5 1.5B via Ollama) writes each resident's day as JSON. A grounding validator rejects unknown activities, invented people and bad times, with a seeded procedural fallback | `simulation/plans.py`, `frontend/src/npc/plans.js` |
+| Day plans | Local LLM (Qwen 2.5 1.5B via Ollama) proposes a resident's day as JSON. A grounding validator rejects unknown activities, invented people and bad times. An unavailable model leaves the proposal pending | `simulation/plans.py`, `frontend/src/npc/plans.js` |
 | Cooperation | From-scratch PPO in PyTorch with a centralised (MAPPO) or local (IPPO) critic | `training/mappo.py` |
 | Memory | Residents remember shut cafés, first-hand or by word of mouth, with trust and decay | `simulation/residents.py` |
 | Traffic lights | Per-junction controller: fixed timer, max-pressure, or PPO trained in a calibrated queueing model and tested inside the real game traffic | `environments/junction.py`, `frontend/src/traffic/signals.js` |
@@ -54,7 +54,6 @@ Full write-ups, including the failures and their diagnoses, are in [AI_RESEARCH.
 ```mermaid
 flowchart LR
   LLM[Local LLM day planner<br/>Qwen 2.5 1.5B] -->|JSON plan| V[Grounding validator]
-  P[Procedural planner] -->|fallback| V
   V -->|current slot| O[66-feature observation]
   S[Needs, emotions, memory,<br/>relationships, perception] --> O
   O --> A[Shared PPO actor<br/>2x32 tanh, JSON weights]
@@ -95,6 +94,19 @@ the GitHub Pages site, start Ollama with
 `$env:OLLAMA_ORIGINS="https://ayushsinghraghuwanshi.github.io"`. The model runs on your own
 machine and no data leaves it. The resident inspector (**I**) shows whose plan came from the
 LLM, and how closely they followed it.
+
+### British town, interiors and voice
+
+The browser opens the British town by default. Add `?town=coastal` to load the earlier layout
+used in the published benchmarks. Choose **MAPPO, family choices (experimental)** in the
+pause menu or add `?model=family` to try the family policy.
+
+At a door, **E** enters an open building and leaves it again from the interior door.
+For local voice chat, install frontend dependencies and run
+`powershell -ExecutionPolicy Bypass -File scripts/setup-whisper.ps1` from the repository root.
+Press **L** to enable local Ollama replies and reflections. Hold **R** near a resident, speak,
+and release. Transcription runs in the browser. After granting microphone permission, release the key and
+hold it again to start a recording.
 
 ### Controls
 

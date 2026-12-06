@@ -13,6 +13,7 @@ export const OUTFITS = [
   'Business_Male_01', 'Business_Female_01', 'Delivery_Male_01', 'Construction_Male_01',
 ];
 export const POLICE_OUTFITS = ['Police_Male_01', 'Police_Male_02', 'Police_Female_01'];
+export const CHILD_OUTFITS = { f: 'Female_Child_01', m: 'Male_Child_01' };
 
 const BASE = `${import.meta.env.BASE_URL}assets/people/`;
 const CLIPS = {
@@ -292,8 +293,19 @@ export class Person {
     lean(this.bones.spine, forward, -0.42 * weight);
   }
 
-  dragGrip(out) {
-    return this.bones.lUpper.getWorldPosition(out);
+  gripOrigin(out) {
+    return this.bones.rUpper.getWorldPosition(out);
+  }
+
+  dragGrip(out, pullToward, weight) {
+    const { lUpper, lFore, lHand } = this.bones;
+    if (weight > 0) {
+      const direction = pullToward.clone().sub(lUpper.getWorldPosition(new THREE.Vector3())).normalize();
+      aim(lUpper, lFore, direction, weight);
+      const forearmDirection = direction.add(new THREE.Vector3(0, -0.3, 0)).normalize();
+      aim(lFore, lHand, forearmDirection, weight);
+    }
+    return lFore.getWorldPosition(out).lerp(lHand.getWorldPosition(new THREE.Vector3()), 0.55);
   }
 
   gripWithRightHand(target, weight) {

@@ -1,5 +1,24 @@
 # Project status
 
+## 6 December 2026: family policy, local voice and the British town
+
+| Feature | Status |
+|---|---|
+| Family simulation | Seeded households, relationship state, family plans, childcare and observations agree across Python and the browser on a shared fixture. Schema 5 appends 12 inputs and 8 actions. The family actor can choose partner time, childcare, invitations, responses, avoiding an ex, relationship commitments and breakups. Both partners must choose a commitment. |
+| Family MAPPO | Experimental option in the pause menu. Behaviour cloning used 48,000 teacher decisions and PPO sampled 135,360 training decisions. On 10 held-out seeds and two layouts, it completed 1.35 more pickups per episode than the teacher (95% CI 0.70–2.00). Masking the family inputs improved partner time and child wellbeing. The default learned controller is still the established schema 3 actor. See [family evaluation](experiments/family_policy_evaluation.json). |
+| Matched starts | From-scratch and imitation-start PPO each sampled 141,120 decisions with a needs-only reward and no teacher queries during PPO. From scratch had 0.40 pickups per episode and 0.001 child wellbeing. The imitation-start run had 2.95 and 0.784. The result covers one training seed. [Research report](AI_RESEARCH.md) |
+| Local voice | Hold R near a resident with local dialogue enabled. Whisper Tiny English transcribes in a browser worker using the files from `scripts/setup-whisper.ps1`. Ollama selects replies from grounded facts, and speech uses installed local voices. One headless Chromium smoke test transcribed a synthetic recording correctly. |
+| Nightly reflection | At night, local Ollama proposes opinions from episodes about help and kept or broken promises. Evidence validation happens before the opinions enter saved beliefs. Conversation, voice chat and the planner can retrieve them. |
+| British town and opening hours | The owner confirmed the British town as the default. The previous town is available with `?town=coastal` and remains the fixture for published comparisons. The new layout has a pub, a chippy, British place names and temperate street trees. The Python and browser schedules share the same source. |
+| Interiors and children | E opens a furnished procedural room at a building's entrance. The room shows the adults currently indoors at that address. Children have Rocketbox child avatars and walk to school and back on the shared navigation graph. A headless Chromium smoke test entered and exited the pub and loaded both the family policy and child walkers. |
+| Vehicle features | Visible bonnet smoke on badly damaged cars. The fleet and travel estimates are available. The rule that assigned resident car trips was disconnected after the owner required model decisions. |
+| Expanded family environment | Schema 6 adds opening status, mutual decisions to have or adopt children, arguments, starting an affair, disclosing it, keeping it private and forgiving. The shared fixture checks mutual parenthood decisions. A short from-scratch MAPPO smoke run completed. Full training for this action set is pending. |
+| Live model failure | The game pauses resident policy decisions when inference is unavailable. The live game uses local Ollama for resident replies and has no procedural reply fallback. The audit records remaining rules inside target selection, world reactions and social events. |
+| Published demo | GitHub's Pages workflow succeeded for the remote main commit `40199b7` and the published site returned HTTP 200. The development changes in this row are local. |
+
+Open work includes the remaining decision-rule migration, a full-screen desktop performance
+run, and a physical play-through of the new controls and microphone. [Decision audit](docs/NEXT_STEPS.md)
+
 ## 6 December 2026: family life, resident conversations, British voices, crashes
 
 | Feature | Status |

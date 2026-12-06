@@ -15,13 +15,13 @@ export const FACADE_GROUPS = {
   civic: { floor: 3.5, bay: 4, variants: 2 }, // police (variant 0) and community centre (1)
 };
 
-export const SHOP_KINDS = new Set(['shop', 'cafe', 'restaurant', 'market']);
+export const SHOP_KINDS = new Set(['shop', 'cafe', 'restaurant', 'market', 'pub']);
 export const SHOPFRONT_HEIGHT = 3.6; // glazed ground floor
 export const UPPER_FLOOR_FROM = 4.7; // where the first upper storey starts on a shop
 const TWO_STOREY_SHOP = 7.2; // shorter shops get a plain parapet wall instead of upper windows
 
 // Shopfront atlas rows and generic words for the projecting blade signs.
-export const SHOPFRONT_ROWS = { cafe: 0, restaurant: 1, market: 2, shop: 3 };
+export const SHOPFRONT_ROWS = { cafe: 0, restaurant: 1, market: 2, shop: 3, pub: 1 };
 const SHOP_WORDS = [
   [/pharm/i, 'Pharmacy'], [/hardware/i, 'Hardware'], [/record|music/i, 'Records'], [/surf/i, 'Surf Shop'],
   [/electr/i, 'Electronics'], [/thread|cloth|fashion|boutique/i, 'Clothing'], [/book/i, 'Books'],
@@ -33,10 +33,12 @@ const KIND_WORDS = {
   cafe: ['Café', 'Coffee', 'Espresso Bar'],
   restaurant: ['Bistro', 'Grill', 'Kitchen', 'Diner'],
   market: ['Market', 'Grocer', 'Fresh Food'],
+  pub: ['Public House'],
 };
 
 // The generic word on a shop's blade sign, e.g. "Pharmacy" or "Café".
 export function shopCategory(building, index = 0) {
+  if (building.kind === 'restaurant' && /chippy/i.test(building.name)) return 'Fish & Chips';
   if (building.kind === 'shop') {
     for (const [pattern, word] of SHOP_WORDS) if (pattern.test(building.name ?? '')) return word;
     return SHOP_FALLBACK[index % SHOP_FALLBACK.length];
@@ -52,14 +54,14 @@ export const ROOF_COLOURS = ['#b5562f', '#4d5560', '#6b4a3a', '#7d8f84', '#9a6a4
 export const BALCONY_PATTERNS = ['every', 'alternate', 'pairs', 'centre'];
 
 // Everything buildings.js needs to know about one building's look.
-export function buildingPlan(b, index) {
+export function buildingPlan(b, index, theme) {
   const rand = seededRandom(7919 * (index + 1) + 31 * (b.style ?? 0));
   const shop = SHOP_KINDS.has(b.kind);
 
   // Roofs: homes are mostly pitched, markets get a shallow metal gable, the rest are flat.
   let roof = 'flat';
   const r = rand();
-  if (b.kind === 'home') roof = r < 0.45 ? 'gable' : r < 0.82 ? 'hip' : 'flat';
+  if (b.kind === 'home') roof = theme === 'british' || r < 0.45 ? 'gable' : r < 0.82 ? 'hip' : 'flat';
   else if (b.kind === 'market') roof = r < 0.6 ? 'gable' : 'flat';
   else if (b.kind === 'community_centre') roof = 'lantern';
   const shortSide = Math.min(b.width, b.depth);
@@ -88,9 +90,9 @@ export function buildingPlan(b, index) {
     roofColour: ROOF_COLOURS[Math.floor(rand() * ROOF_COLOURS.length)],
     balconies: b.kind === 'apartment' ? BALCONY_PATTERNS[Math.floor(rand() * BALCONY_PATTERNS.length)] : null,
     balconyColour: ['#f4f4f0', '#3b4148', '#9fb3bf'][Math.floor(rand() * 3)],
-    shutters: b.kind === 'home' && rand() < 0.6,
+    shutters: b.kind === 'home' && rand() < (theme === 'british' ? 0.15 : 0.6),
     shutterColour: ['#3e5f55', '#2f4a6b', '#7a3b33', '#f2efe6', '#4b4b4b'][Math.floor(rand() * 5)],
-    chimney: (roof === 'gable' || roof === 'hip') && rand() < 0.55,
+    chimney: (roof === 'gable' || roof === 'hip') && rand() < (theme === 'british' ? 0.95 : 0.55),
     wallJitter: (rand() - 0.5) * 0.08, // small lightness change so a street of one style isn't cloned
     rand,
   };

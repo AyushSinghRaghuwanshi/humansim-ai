@@ -9,6 +9,8 @@
 // rejects invented people and lines that drop the chosen fact, and the template version is used
 // instead. You overhear conversations within earshot; with voices on (V) they are spoken aloud.
 
+import { knownOpinions, opinionText } from './reflection.js';
+
 const TONES = ['warm', 'neutral', 'tense'];
 const EARSHOT = 14;
 const REPEAT_MINUTES = 45;
@@ -40,6 +42,11 @@ export function conversationFacts(world, family, speaker, listener, { raining = 
     }
   }
   const mind = world.minds?.[speaker.id];
+  for (const opinion of knownOpinions(mind, world.minute)) {
+    if (opinion.about === listener.id) continue;
+    const keyword = first(opinion.about);
+    facts.push({ id: `opinion-${facts.length}`, kind: 'opinion', keyword, about: opinion.about, text: opinionText(opinion, keyword) });
+  }
   for (const [oid, b] of Object.entries(mind?.beliefs ?? {})) {
     const id = Number(oid);
     if (id === listener.id || !(b.unwell > 0.3) || world.minute - b.unwellAt > day / 2) continue;
@@ -191,8 +198,8 @@ export class ConversationModel {
 const manner = (t) => `${t[2] > 0.6 ? 'chatty' : t[2] < 0.35 ? 'quiet' : 'friendly enough'}${t[3] > 0.65 ? ' and kind' : t[3] < 0.3 ? ' and blunt' : ''}`;
 
 export class Conversations {
-  constructor({ world, family, rand = Math.random, model = new ConversationModel() }) {
-    Object.assign(this, { world, family, rand, model });
+  constructor({ world, family, rand = Math.random, model = new ConversationModel(), requireModel = false }) {
+    Object.assign(this, { world, family, rand, model, requireModel });
     this.last = new Map();
     this.recent = [];
     this.playing = null;
@@ -267,13 +274,27 @@ export class Conversations {
   update(seconds, focus, { raining = false, useModel = false, listener = null, onLine = null } = {}) {
     this.checkLeft -= seconds;
     if (this.playing) this.play(seconds, listener, onLine);
-    if (this.checkLeft > 0 || this.playing) return;
+    if (this.checkLeft > 0 || this.playing || (this.requireModel && (!useModel || this.model.busy))) return;
     this.checkLeft = 1;
     const w = this.world;
     const talkers = w.residents.filter((r) => !r.unavailable && !r.indoors && r.action === 5 && r.reached && focus && range(r, focus) < 35);
     for (const a of talkers) {
-      const b = talkers.find((o) => o.id > a.id && range(a, o) < 3.2);
+      const b = talkers.find((o) => o.id > a.id && range(a, o) < 3.2 && (!w.explicitChoices
+        || (w.selected.get(a.id) === o.id && w.selected.get(o.id) === a.id)));
       if (!b || w.minute - (this.last.get(pairKey(a.id, b.id)) ?? -1e9) < REPEAT_MINUTES) continue;
+      if (this.requireModel) {
+        const ctx = this.context(a, b, raining);
+        const names = this.family ? [...new Set(this.family.people.map((p) => p.first))] : [];
+        this.last.set(pairKey(a.id, b.id), w.minute);
+        this.model.converse(ctx, names).then((reply) => {
+          if (!reply || a.unavailable || b.unavailable || a.indoors || b.indoors || range(a, b) > 4) return;
+          const convo = { minute: w.minute, a: a.id, b: b.id, ctx, ...reply, by: 'local LLM', applied: false };
+          this.apply(convo);
+          this.remember(convo);
+          this.playing = { convo, index: 0, left: 0 };
+        });
+        return;
+      }
       // The one with more to say opens.
       const [x, y] = conversationFacts(w, this.family, b, a, { raining }).length > conversationFacts(w, this.family, a, b, { raining }).length ? [b, a] : [a, b];
       const convo = this.start(x, y, { raining, useModel, onLine: (c) => { if (this.playing?.convo === c) this.playing.index = 0; } });

@@ -18,12 +18,15 @@ export const DISTRICTS = [
 
 const BUILDING_COLOURS = {
   home: '#7c6a9a', apartment: '#6d5f94', office: '#56709a', shop: '#a0607e', cafe: '#b07258',
-  restaurant: '#b0605e', market: '#8f8a52', community_centre: '#4f8a7c', police: '#2f5fd0',
+  restaurant: '#b0605e', market: '#8f8a52', community_centre: '#4f8a7c', police: '#2f5fd0', pub: '#8f5b46',
 };
+const BRITISH_DISTRICTS = ['Old Town', 'High Street', 'Bramley Green', 'Station Quarter', 'Albion Road', 'Chapel Field',
+  'Hawthorn Park', 'Crown Gardens', 'The Common', 'Mill Bank', 'Market Row', 'Foundry End'];
 
 export function districtAt(layout, x, z) {
   const block = layout.blocks.find((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1);
-  return block ? DISTRICTS[(block.i * 6 + block.j) % DISTRICTS.length] : null;
+  const names = layout.theme === 'british' ? BRITISH_DISTRICTS : DISTRICTS;
+  return block ? names[(block.i * 6 + block.j) % names.length] : null;
 }
 
 export class Minimap {

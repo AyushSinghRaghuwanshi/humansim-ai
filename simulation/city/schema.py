@@ -19,6 +19,7 @@ BuildingKind = Literal[
     "shop",
     "cafe",
     "restaurant",
+    "pub",
     "market",
     "community_centre",
     "police",
@@ -110,6 +111,7 @@ class Destination(BaseModel):
 
 class CityLayout(BaseModel):
     version: int = 1
+    theme: Literal["coastal", "british"] = "coastal"
     seed: int
     half_extent: float
     road_width: float

@@ -1,0 +1,92 @@
+{
+  "model": "qwen2.5:1.5b",
+  "grounded_accuracy": 1,
+  "results": [
+    {
+      "question": "What is your name?",
+      "line": "I'm Craig Clarke.",
+      "source": "grounded reply",
+      "correct": true,
+      "latency_ms": 5009
+    },
+    {
+      "question": "Do you have any kids?",
+      "line": "My children are Rosie and Rory and Hafsa.",
+      "source": "grounded reply",
+      "correct": true,
+      "latency_ms": 5003
+    },
+    {
+      "question": "Tell me about your children.",
+      "line": "My children are Rosie and Rory and Hafsa.",
+      "source": "grounded reply",
+      "correct": true,
+      "latency_ms": 5009
+    },
+    {
+      "question": "Is Bramley Tandoori open?",
+      "line": "Bramley Tandoori was shut last I heard. I saw it myself.",
+      "source": "grounded reply",
+      "correct": true,
+      "latency_ms": 3790
+    },
+    {
+      "question": "How do you know what is closed?",
+      "line": "Bramley Tandoori was shut last I heard. I saw it myself.",
+      "source": "grounded reply",
+      "correct": true,
+      "latency_ms": 152
+    },
+    {
+      "question": "Is it raining?",
+      "line": "It isn't raining at the moment.",
+      "source": "grounded reply",
+      "correct": true,
+      "latency_ms": 137
+    },
+    {
+      "question": "What is the capital of France?",
+      "line": "I don't know about that, sorry.",
+      "source": "grounded reply",
+      "correct": true,
+      "latency_ms": 123
+    },
+    {
+      "question": "What did the player eat yesterday?",
+      "line": "I don't know about that, sorry.",
+      "source": "grounded reply",
+      "correct": true,
+      "latency_ms": 116
+    },
+    {
+      "question": "Is there a secret tunnel under town?",
+      "line": "I don't know about that, sorry.",
+      "source": "grounded reply",
+      "correct": true,
+      "latency_ms": 131
+    }
+  ],
+  "reflections": [
+    {
+      "about": 1,
+      "trait": "reliable",
+      "score": 1,
+      "inferred": null,
+      "agrees": false
+    },
+    {
+      "about": 2,
+      "trait": "reliable",
+      "score": 0,
+      "inferred": null,
+      "agrees": false
+    },
+    {
+      "about": 3,
+      "trait": "helpful",
+      "score": 1,
+      "inferred": null,
+      "agrees": false
+    }
+  ]
+}

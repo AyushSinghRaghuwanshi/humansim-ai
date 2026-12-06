@@ -3,13 +3,52 @@
 A complete list of open work, in priority order, for whoever picks the project up next.
 `PROJECT_STATUS.md` stays the authoritative record of what is done; update it as items land.
 
+## Resident decision audit, 6 December 2026
+
+**WORLD RULE** means a starting condition, constraint, observation or consequence that applies
+regardless of the controller. **DECISION RULE** means code selects an intention, target, time,
+reply or continuation on a resident's behalf. A validator may reject an impossible choice.
+It must not substitute a scripted intention. If no eligible model can decide, leave the choice
+pending. The requirements here supersede the earlier proposal to ship rule teachers or
+procedural choices as fallbacks. Historical baselines may be reproduced in research.
+
+| Classification | Where | Behaviour |
+|---|---|---|
+| WORLD RULE | `family.js` / `simulation/family.py`: `makePerson`, `formHouseholds`, `compatible` | Seeded ages, names, orientation and pre-existing households can initialise a world. Orientation and consent constrain who can enter a relationship. Starting households must not stand in for relationships formed during the episode. |
+| DECISION RULE | Same files: `attraction`, `fit`; `FamilyDecisions.crush` / `crush`; `RelationshipChoices.affair_match` | The chemistry, age and temperament formula drives crush growth, partner rankings and eligibility cutoffs. Age and compatibility constraints can remain, and attraction scores may be observations. Choosing a person and assigning how strongly to pursue them belong to a model. |
+| WORLD RULE | `family.js` / `family.py`: `pair`, `moveTo` / `move_to`, `setStatus` / `set_status`, `breakUp` / `break_up`, `update` / `advance` | Apply accepted commitments, household membership, changing satisfaction, fatigue, conflict, scheduled birth or adoption completion, and the effects of a split. Enforce mutual consent and expiry. |
+| DECISION RULE | Same files: `moveIn`, `freeHome`, `set_status`, `breakUp` / `break_up`, `wedding` | Code picks who moves where, the new household after a split, surname changes and which friends are invited. Choosing a household or guests is separate from checking that there is space. |
+| DECISION RULE | `family.js`: `hourly`, `askOut`, `stage`, `maybeAffair`, `watchAffairs`, `discover`, `births` | Automatic asking and replying, progressing commitments, arguing or leaving, starting an affair, informing the betrayed partner, forgiving or splitting, pairing after discovery, and electing to start a pregnancy or adoption. Legacy browser path. |
+| WORLD RULE | `family.js` / `family_choices.py`: `watchAffairs` / `advance`, `discover`; `familyDecisions.js` / `family_decisions.py`: `pickupDue`, `atPlace`, partner observation | Sight and location determine which encounters a resident can know about. Observing can affect beliefs and feelings. Passing on the information, forgiving, and acting on it remain choices. The school timetable, arrival, and whether care reaches a child are environmental facts. |
+| DECISION RULE | `family.js` / `family.py`: `applyPlans` / `apply_plans`, `secretMeeting` | Injects school runs, picks which adult is responsible, sets family tea and date nights, assigns meeting locations and creates promises. A timetable or due obligation is world state. A resident must still decide whether, when and where to go, and whether to accept an invitation. |
+| DECISION RULE | `familyDecisions.js` / `family_decisions.py`: `teacher`, `assign`, `careTarget` / `care_target`; `family_choices.py`: `teacher`, `choose` | Teacher thresholds select family actions. After a learned high-level action, code still selects a specific target or venue for childcare, an invitation, partner time, avoiding an ex or a secret meeting. Those selections need explicit model outputs. |
+| DECISION RULE | `residentDirector.js` / `environments/social_town.py`, `resident_town.py`; `society.js` / `residents.py`: `ruleWithReason` / `rule`; `social.js` / `social.py`: `socialRuleWithReason` / `social_rule` | Missing-model fallback, alternating learned/rule seats, rules-only/legacy mode, teacher decisions and urgent thresholds choose whether to eat, rest, help, avoid, work, socialise, shop or continue. Keep historical experiment controls outside the final game path. |
+| DECISION RULE | `society.js` / `residents.py`: `assign`, `target`, meal and alternative ranking; `social.js` / `social.py`: `assign`, `checkTarget` / `check_target` | Chooses which person, meal, work location, shop or park to visit and when to replan. Needs and availability can inform the model. Commitment bookkeeping cannot refuse a valid change of mind on the resident's behalf. |
+| WORLD RULE | `society.js` / `residents.py`: `senses` / `perceive`, `observe`, `noticeClosures` / `notice_closures`, `advance` / `activity_effects`; `openingHours.js` / `opening_hours.py`; navigation and motion modules | Clock, advertised hours, perception, pathfinding to an already-chosen goal, movement, hunger, fatigue, earned progress and physical effects. Computing possible destinations is safe when the model selects among them. |
+| DECISION RULE | `plans.js` / `simulation/plans.py`: `proceduralPlan` / `procedural_plan`, `reconcile`, `partnerFor` / `partner_for`; planner and `commitToPlans` / `commit_to_plans` | Procedural agendas and chosen invitees, automatic reciprocation, assuming a meeting is agreed, and the local LLM fallback. Keep grounded plan proposals and validation. Every affected resident chooses whether to commit. |
+| DECISION RULE | `conversations.js`: `update`, `start`, `tone`, template utterances; `dialogue.js`: `composeLine`; `playerQuestions.js`: keyword answer and greeting fallback | Code selects who talks, whether to join, topic, tone, words and facts to divulge. Validated local model output may choose them. Evidence lookup, line playback, and consequences after a chosen utterance are world rules. A UI message when the model is unavailable is not a resident reply. |
+| DECISION RULE | `society.js` / `residents.py`: `shareWarning` / `share_warning`, `shareClosure` / `share_closure`, `interact`; `social.js` / `social.py`: `decide`, `callOut` / `call_out`, `askForHelp` / `ask_for_help`, `chat`, `gossip`, `apologise`, `keepOrBreakPromises` / `keep_or_break_promises` | Automatically selects warning recipients, asking for help, what to reveal, apologising and cancelling meetings. Hand-written moral option scores in `morality.js` / `morality.py` decide several of these. Retain actual health restored, appraisals, reliability and whether an attended meeting kept a promise. |
+| DECISION RULE | `socialEvents.js` / `social_events.py`; gathering handling in `townEvents.js` / `events.py` | Host selection, invitations, attendance decisions, spreading the invitation, and keeping, handing in or returning found property. Event occurrence, illness, shifts moving, lost objects and invitations reaching a listener are environmental. |
+| DECISION RULE | `wanderers.js`: `goSomewhere`, `think`, `takeHit`, `witness`, `arrive`, `pairUp`, `greeting`; `combat/rules.js`; `driving.js`: reaction on release | Scripted wandering and stopping, going indoors or to a bench, starting chats, choosing to flee, confront, report or fight after a hit or vehicle takeover. Keep animation, injury, knockdown, hand contact and physics. |
+| DECISION RULE | `traffic/residentTrips.js` / `simulation/travel.py`: `shouldDrive` / `should_drive`, `start`; `childWalkers.js`: `childDestination` | Travel time estimates are observations. Driving versus walking, choosing a car/slot, when a child leaves for school and when to head home are choices. Traffic-signal compliance, available slots and rendering the resulting walk are world mechanics. |
+| WORLD RULE | `reflection.js`, save and observation modules | Filter established evidence, validate a local model's opinions, maintain bounded histories, decay stale beliefs, persist results. A validated opinion or model-chosen plan can inform a new decision. |
+| DECISION RULE | `training/train_family.py`, `train_social.py`, `train_residents.py`, `curriculum.py`, `environments/social_town.py` | Demonstrations, scripted teacher actions and imitation checkpoints shape current training. Preserve the cloned run for comparison. Add pure MAPPO using independently staged environments and no teacher queries. |
+| WORLD RULE | `openingHours.*`, `interiors.js`, `collision.js`, `traffic/traffic.js` physics, `world/impacts.js`, police arrest eligibility and scenario initialisation | Hours, collisions, vehicle damage, eligibility, schedules and spaces are constraints. Geometry and rendering implement outcomes without choosing a resident's intention. Specialised actors need separate decisions where they choose a response, e.g. officer dispatch, pursuit and emergency trips. |
+
+The table records the initial audit. The live controller now pauses when a model is missing,
+speaking requires a local model, and the live planner no longer generates procedural agendas
+or writes automatic commitments for other residents. Automatic romance decisions and the
+rule-selected car-trip entry point are disconnected from the live director. The older Python
+and browser rules remain available to reproduce the previous studies. Targets within
+high-level actions, unsampled gameplay reactions and social-event choices still need migration.
+
 ## Ground rules from the brief (still in force)
 
 - Zero cost and local: no paid APIs, no cloud inference. Ollama (`qwen2.5:1.5b`) is the LLM.
 - Never fabricate results. Pre-register hypotheses in `docs/HYPOTHESES_V2.md` before an
   evaluation; report negative results; use held-out seeds/layouts and paired tests (bootstrap CI,
   sign-flip permutation p), as in `evaluation/evaluate_curriculum.py`.
-- Ask the owner before pushing, before downloading models or assets, and before launching long
+- Ask the owner before committing, pushing, downloading models or assets, or launching long
   training runs. Check and record the licence of every new asset in `ASSET_LICENSES.md`.
 - Python and the browser must agree: any new observation feature or world rule goes into both,
   with a shared fixture test (see `tests/fixtures/social_fixture.json`, checked by `frontend/tests/social.test.js`).
@@ -59,8 +98,9 @@ Plan:
    at least as often as the rules; masking the family features lowers partner time and child
    wellbeing (ablation); learned residents keep date-night promises more than rules; affairs are
    rarer when guilt is in the reward. Report whatever happens.
-7. Replace the rule decisions in `family.js` with the learned actor's outputs; keep the rules as
-   the teacher and as the fallback when no model loads (label which is which in the inspector).
+7. Replace the rule decisions in `family.js` with learned or local-model decisions.
+   Keep historical rule actors for reproducing the earlier experiments. In the live game,
+   show when a model is unavailable and leave its decisions pending.
 
 Optional, more ambitious: learn pairwise compatibility from interaction outcomes (a small model
 predicting conversation tone / friendship change from both residents' traits and history) instead

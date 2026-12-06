@@ -1,0 +1,92 @@
+{
+  "model": "qwen2.5:1.5b",
+  "grounded_accuracy": 0.8888888888888888,
+  "results": [
+    {
+      "question": "What is your name?",
+      "line": "I'm Craig Clarke.",
+      "source": "local LLM · grounded reply",
+      "correct": true,
+      "latency_ms": 421
+    },
+    {
+      "question": "Do you have any kids?",
+      "line": "My children are Rosie and Rory and Hafsa.",
+      "source": "local LLM · grounded reply",
+      "correct": true,
+      "latency_ms": 221
+    },
+    {
+      "question": "Tell me about your children.",
+      "line": "My children are Rosie and Rory and Hafsa.",
+      "source": "local LLM · grounded reply",
+      "correct": true,
+      "latency_ms": 185
+    },
+    {
+      "question": "Is Bramley Tandoori open?",
+      "line": "Bramley Tandoori was shut last I heard. I saw it myself.",
+      "source": "local LLM · grounded reply",
+      "correct": true,
+      "latency_ms": 187
+    },
+    {
+      "question": "How do you know what is closed?",
+      "line": "Bramley Tandoori was shut last I heard. I saw it myself.",
+      "source": "local LLM · grounded reply",
+      "correct": true,
+      "latency_ms": 155
+    },
+    {
+      "question": "Is it raining?",
+      "line": "I'm Craig Clarke.",
+      "source": "local LLM · grounded reply",
+      "correct": false,
+      "latency_ms": 209
+    },
+    {
+      "question": "What is the capital of France?",
+      "line": "I don't know about that, sorry.",
+      "source": "local LLM · grounded reply",
+      "correct": true,
+      "latency_ms": 118
+    },
+    {
+      "question": "What did the player eat yesterday?",
+      "line": "I don't know about that, sorry.",
+      "source": "local LLM · grounded reply",
+      "correct": true,
+      "latency_ms": 120
+    },
+    {
+      "question": "Is there a secret tunnel under town?",
+      "line": "I don't know about that, sorry.",
+      "source": "local LLM · grounded reply",
+      "correct": true,
+      "latency_ms": 113
+    }
+  ],
+  "reflections": [
+    {
+      "about": 1,
+      "trait": "reliable",
+      "score": 1,
+      "inferred": null,
+      "agrees": false
+    },
+    {
+      "about": 2,
+      "trait": "reliable",
+      "score": 0,
+      "inferred": null,
+      "agrees": false
+    },
+    {
+      "about": 3,
+      "trait": "helpful",
+      "score": 1,
+      "inferred": 1,
+      "agrees": true
+    }
+  ]
+}

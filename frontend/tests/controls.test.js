@@ -243,6 +243,7 @@ function occupiedCarScenario(x, z) {
     moveLength() { return 0.9; },
     update() {},
     reset() {},
+    gripOrigin(out) { out.copy(player.position); },
     gripWithRightHand(target, weight) { grip = { target: target.clone(), weight }; },
   };
   const occupant = {
