@@ -7,6 +7,7 @@ from itertools import combinations
 
 from simulation.decision_catalogue import Option
 from simulation.minds import FRIEND
+from simulation.opening_hours import minutes_to_close
 from simulation.residents import Action, clip, distance
 
 
@@ -21,10 +22,11 @@ class Meetup:
 
 
 class Meetups:
-    def __init__(self, world, invitation_minutes, slots):
+    def __init__(self, world, invitation_minutes, slots, closing_scale):
         self.world = world
         self.invitation_minutes = invitation_minutes
         self.slots = slots
+        self.closing_scale = closing_scale
         self.groups: dict[int, Meetup] = {}
         self.membership: dict[int, int] = {}
 
@@ -70,10 +72,12 @@ class Meetups:
         friends = {ident for ident, edge in resident.relationships.items() if edge.friendship > FRIEND}
         seen = [belief.seen_at for ident, belief in w.minds[resident.id].beliefs.items() if ident in friends]
         last = next((memory for memory in resident.memories if memory.kind == "meetup"), None)
+        remaining = minutes_to_close(w.opening_hours.get(resident.goal), w.minute)
         return [clip(sum(person.id in friends for person in nearby) / 6),
                 clip((w.minute - max(seen, default=w.minute - 1440)) / 1440),
                 float(last is not None and w.scheduled_open(last.who)),
-                clip(len(self.invitations(resident)) / 3)]
+                clip(len(self.invitations(resident)) / 3), float(w.scheduled_open(resident.goal)),
+                1.0 if remaining is None else clip(remaining / self.closing_scale)]
 
     def choose(self, resident, action, option):
         w = self.world

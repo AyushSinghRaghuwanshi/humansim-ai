@@ -60,9 +60,11 @@ export class Meetups {
     const seen = Object.entries(w.minds[resident.id].beliefs)
       .filter(([id]) => friendship(resident, id) > FRIEND).map(([, belief]) => belief.seenAt);
     const last = resident.memories.find((memory) => memory.kind === 'meetup');
+    const remaining = minutesToClose(w.openingHours.get(resident.goal), w.minute);
     return [clip(nearby.filter((person) => friendship(resident, person.id) > FRIEND).length / 6),
       clip((w.minute - (seen.length ? Math.max(...seen) : w.minute - 1440)) / 1440),
-      Number(Boolean(last && w.scheduledOpen(last.who))), clip(this.invitations(resident).length / 3)];
+      Number(Boolean(last && w.scheduledOpen(last.who))), clip(this.invitations(resident).length / 3),
+      Number(w.scheduledOpen(resident.goal)), remaining == null ? 1 : clip(remaining / spec.closing_scale_minutes)];
   }
 
   choose(resident, action, option) {

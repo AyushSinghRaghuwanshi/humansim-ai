@@ -83,7 +83,7 @@ class CommunitySimulation(ChoiceSimulation):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.meetups = Meetups(self, SPEC["invitation_minutes"], SLOTS)
+        self.meetups = Meetups(self, SPEC["invitation_minutes"], SLOTS, SPEC["closing_scale_minutes"])
 
     def schema(self):
         return COMMUNITY_SCHEMA
