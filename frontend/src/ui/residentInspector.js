@@ -1,6 +1,6 @@
 import { OBSERVATIONS } from '../npc/society.js';
 import { believedUnwell } from '../npc/social.js';
-import { ACTIONS7 as ACTIONS, OBSERVATIONS7 } from '../npc/decisionCatalogue.js';
+import { ACTIONS8 as ACTIONS, OBSERVATIONS8 } from '../npc/community.js';
 import { TEMPERATURE, VALUES, helpOrWork, utility } from '../npc/morality.js';
 import { SWEEPS, SWEEP_VALUES } from '../npc/residentPolicy.js';
 
@@ -268,9 +268,9 @@ export class ResidentInspector {
       const actionIndex = ACTIONS.indexOf(action);
       if (decision.available && !decision.available[actionIndex]) continue;
       const values = policy.sweep(decision.obs, feature, action, decision.available);
-      if (values) lines.push(`${feature.padEnd(11)} → P(${action.padEnd(9)}) ${values.map((v) => percent(v).padStart(4)).join(' ')}   (now ${percent(decision.obs[OBSERVATIONS7.indexOf(feature)])})`);
+      if (values) lines.push(`${feature.padEnd(11)} → P(${action.padEnd(9)}) ${values.map((v) => percent(v).padStart(4)).join(' ')}   (now ${percent(decision.obs[OBSERVATIONS8.indexOf(feature)])})`);
     }
-    lines.push('', 'Policy observation', ...decision.obs.map((value, i) => `${OBSERVATIONS7[i].padEnd(38)} ${value.toFixed(2)}`));
+    lines.push('', 'Policy observation', ...decision.obs.map((value, i) => `${OBSERVATIONS8[i].padEnd(38)} ${value.toFixed(2)}`));
     return lines;
   }
 

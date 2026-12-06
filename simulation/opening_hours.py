@@ -28,3 +28,10 @@ def is_open(hours: tuple[int, int, int] | None, minute: float) -> bool:
         return True
     start, end, closed_day = hours
     return (minute // 1440) % 7 != closed_day and start <= minute % 1440 < end
+
+
+def minutes_to_close(hours, minute: float) -> float | None:
+    """None denotes a place without closing hours."""
+    if hours is None:
+        return None
+    return hours[1] - minute % 1440 if is_open(hours, minute) else 0

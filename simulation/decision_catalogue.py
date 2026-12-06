@@ -153,6 +153,8 @@ class DecisionCatalogue:
 class ChoiceSimulation(HoursSimulation):
     """The live controller and trainer use the same indexed choices."""
 
+    catalogue_class = DecisionCatalogue
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.catalogues = []
@@ -164,7 +166,7 @@ class ChoiceSimulation(HoursSimulation):
 
     def observe(self):
         rows = super().observe()
-        self.catalogues = [DecisionCatalogue(self, resident, row.senses)
+        self.catalogues = [self.catalogue_class(self, resident, row.senses)
                            for resident, row in zip(self.residents, rows, strict=True)]
         for row, catalogue in zip(rows, self.catalogues, strict=True):
             row.features.extend(catalogue.features)

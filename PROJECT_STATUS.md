@@ -18,6 +18,12 @@ Across three 72-hour replays the archived rules averaged 4.555 eating sessions p
 resident-day and the pilot averaged 0.261. Food access is unchanged. The expanded evaluator
 now measures nutrition across the episode. [Nutrition diagnostic](AI_RESEARCH.md#schema-6-nutrition-diagnostic)
 
+The three-seed target-choice study found identical pickup rates with and without
+target context, and lower child wellbeing with target context. Schema 8 adds
+resident-selected invitations and responses, closing effects and slot-specific
+venue observations in Python and the browser. Training and seven-day network
+evaluation are prepared. [Community experiment](docs/COMMUNITY_EXPERIMENT.md)
+
 ## 6 December 2026: family policy, local voice and the British town
 
 | Feature | Status |

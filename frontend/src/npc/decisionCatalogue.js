@@ -5,8 +5,8 @@ import { ACTIONS6, FAMILY_ACT, OBSERVATIONS6 } from './familyDecisions.js';
 import spec from './decisionSchema.json' with { type: 'json' };
 
 const DAY = 1440;
-const SLOTS = spec.slots;
-const intents = spec.targeted.map((name) => ACTIONS6.indexOf(name));
+export const SLOTS = spec.slots;
+export const intents = spec.targeted.map((name) => ACTIONS6.indexOf(name));
 export const POLICY_SCHEMA7 = spec.version;
 export const REWARD_REVISION7 = spec.reward_revision;
 export const ACTIONS7 = [...ACTIONS6, ...spec.targeted.flatMap((name) => Array.from({ length: SLOTS },

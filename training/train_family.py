@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from environments.social_town import ChoiceTown, FamilyTown, HoursTown
+from environments.social_town import ChoiceTown, CommunityTown, FamilyTown, HoursTown
 from training.curriculum import POPULATIONS, STAGES, TRAIN_LAYOUTS, layout_path
 from training.mappo import actor_from_json, collect, critic, ppo_update
 from training.train_social import export, imitate, make_actor
@@ -38,6 +38,7 @@ def main():
     action_set = parser.add_mutually_exclusive_group()
     action_set.add_argument("--expanded", action="store_true", help="Use the British town and the expanded family actions")
     action_set.add_argument("--choose-targets", action="store_true", help="Learn the person or place as well as the activity")
+    action_set.add_argument("--communities", action="store_true", help="Learn invitations and meetups with venue observations")
     start = parser.add_mutually_exclusive_group()
     start.add_argument("--from-scratch", action="store_true", help="Train with MAPPO alone and no teacher queries")
     start.add_argument("--warm-start", type=Path, help="Load an archived imitation actor for a matched comparison")
@@ -49,7 +50,8 @@ def main():
     args = parser.parse_args()
     if args.expanded and not args.from_scratch:
         parser.error("the expanded action set trains from scratch")
-    if args.choose_targets and (not args.from_scratch or not args.needs_reward):
+    explicit_targets = args.choose_targets or args.communities
+    if explicit_targets and (not args.from_scratch or not args.needs_reward):
         parser.error("target choice training requires --from-scratch with the needs reward")
     if min(args.days, args.steps, args.demonstrations) < 1 or (args.horizon is not None and args.horizon < 1):
         parser.error("days, steps, demonstrations and horizon must be positive")
@@ -58,7 +60,15 @@ def main():
     rng = np.random.default_rng(args.seed)
     horizon = args.horizon or 360 * args.days
     started = time.perf_counter()
-    town_type = ChoiceTown if args.choose_targets else HoursTown if args.expanded else FamilyTown
+    if args.communities:
+        town_type, prefix = CommunityTown, "communities"
+    elif args.choose_targets:
+        town_type, prefix = ChoiceTown, "choices"
+    elif args.expanded:
+        town_type, prefix = HoursTown, "expanded"
+    else:
+        town_type = FamilyTown
+        prefix = "scratch" if args.from_scratch else "warm" if args.warm_start else "seed"
     schema = town_type.observation_schema
     input_count, action_count = len(schema["features"]), len(schema["actions"])
     actor = make_actor(input_count, action_count)
@@ -66,7 +76,6 @@ def main():
         actor = actor_from_json(args.warm_start)
         if actor[0].in_features != input_count or actor[-1].out_features != action_count:
             parser.error("the warm-start actor does not match the training schema")
-    prefix = "choices" if args.choose_targets else "expanded" if args.expanded else "scratch" if args.from_scratch else "warm" if args.warm_start else "seed"
     run = args.run_dir / f"{prefix}-{args.seed}"
     common = {"seed": args.seed, "team_weight": 0.25}
     warm_start = str(args.warm_start) if args.warm_start else None
@@ -93,7 +102,7 @@ def main():
         count = int(rng.choice(POPULATIONS)) if varied else 12
         key = stage, layout, count
         if key not in towns:
-            if args.choose_targets:
+            if explicit_targets:
                 options = {"practice_pickups": stage == 0}
                 episode_length = min(horizon, {0: 90, 2: 180}.get(stage, horizon))
             else:
@@ -101,7 +110,7 @@ def main():
                 if not args.expanded:
                     options["publish_baselines"] = not (args.from_scratch or args.warm_start)
                 episode_length = horizon
-            theme = "british" if args.expanded or args.choose_targets else "coastal"
+            theme = "british" if args.expanded or explicit_targets else "coastal"
             towns[key] = town_type(count=count, horizon=episode_length, layout=layout_path(layout, theme=theme),
                                     team_weight=common["team_weight"], variation=variation,
                                     events=variation.events, closures=variation.closures, **options)

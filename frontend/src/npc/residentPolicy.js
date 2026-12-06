@@ -3,6 +3,7 @@ import { ACTIONS4, OBSERVATIONS4, POLICY_SCHEMA4, REWARD_REVISION4 } from './soc
 import { ACTIONS5, ACTIONS6, OBSERVATIONS5, POLICY_SCHEMA5, REWARD_REVISION5, OBSERVATIONS6,
   POLICY_SCHEMA6, REWARD_REVISION6 } from './familyDecisions.js';
 import { ACTIONS7, OBSERVATIONS7, POLICY_SCHEMA7, REWARD_REVISION7 } from './decisionCatalogue.js';
+import { ACTIONS8, OBSERVATIONS8, POLICY_SCHEMA8, REWARD_REVISION8 } from './community.js';
 
 export const EXPLANATION_GROUPS = {
   Personality: Array.from({ length: 8 }, (_, i) => i),
@@ -19,6 +20,7 @@ export const EXPLANATION_GROUPS = {
   'Opening hours': [OBSERVATIONS5.length],
   'Family choices': OBSERVATIONS6.slice(OBSERVATIONS5.length + 1).map((_, i) => OBSERVATIONS5.length + 1 + i),
   'Available targets': OBSERVATIONS7.slice(OBSERVATIONS6.length).map((_, i) => OBSERVATIONS6.length + i),
+  'Meetups and venues': OBSERVATIONS8.slice(OBSERVATIONS7.length).map((_, i) => OBSERVATIONS7.length + i),
 };
 // Sensitivity sweeps the inspector shows: one input varied, everything else held at its current value.
 export const SWEEPS = [
@@ -45,9 +47,10 @@ export class ResidentPolicy {
       [POLICY_SCHEMA5]: [REWARD_REVISION5, OBSERVATIONS5.length, ACTIONS5.length],
       [POLICY_SCHEMA6]: [REWARD_REVISION6, OBSERVATIONS6.length, ACTIONS6.length],
       [POLICY_SCHEMA7]: [REWARD_REVISION7, OBSERVATIONS7.length, ACTIONS7.length],
+      [POLICY_SCHEMA8]: [REWARD_REVISION8, OBSERVATIONS8.length, ACTIONS8.length],
     }[version];
-    if (!Number.isInteger(version) || version < 1 || version > POLICY_SCHEMA7 || !Number.isInteger(actor.steps) || actor.steps < 0 ||
-        !prefix(actor.actions, ACTIONS7) || !prefix(actor.features, OBSERVATIONS7) ||
+    if (!Number.isInteger(version) || version < 1 || version > POLICY_SCHEMA8 || !Number.isInteger(actor.steps) || actor.steps < 0 ||
+        !prefix(actor.actions, ACTIONS8) || !prefix(actor.features, OBSERVATIONS8) ||
         (exact && (actor.reward_revision !== exact[0] || actor.features.length !== exact[1] || actor.actions.length !== exact[2])) ||
         !Array.isArray(actor.layers) || actor.layers.length < 1 || actor.layers.length > 5 ||
         !Array.isArray(actor.mask) || !actor.mask.every((i) => Number.isInteger(i) && i >= 0 && i < actor.features.length)) {
@@ -94,7 +97,7 @@ export class ResidentPolicy {
   }
 
   explain(observation, available = null) {
-    const fatigue = OBSERVATIONS7.indexOf('fatigue');
+    const fatigue = OBSERVATIONS8.indexOf('fatigue');
     const rested = observation.slice();
     const tired = observation.slice();
     rested[fatigue] = 0.15;
@@ -114,8 +117,8 @@ export class ResidentPolicy {
 
   // Probability of `action` as one input is varied over SWEEP_VALUES, others held fixed.
   sweep(observation, feature, action, available = null) {
-    const index = OBSERVATIONS7.indexOf(feature);
-    const a = ACTIONS7.indexOf(action);
+    const index = OBSERVATIONS8.indexOf(feature);
+    const a = ACTIONS8.indexOf(action);
     if (index < 0 || index >= this.inputs || a < 0 || a >= this.outputs) return null;
     const rows = SWEEP_VALUES.map((value) => {
       const input = observation.slice();

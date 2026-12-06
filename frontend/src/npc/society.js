@@ -48,6 +48,7 @@ export class Society {
     this.closures = closures;
     this.closed = new Map();
     this.openingHours = hoursByNode(layout);
+    this.enforceBusinessHours = false;
     this.closureDue = this.minute;
     this.events = [];
     this.places = new Map(layout.destinations.map((place) => [place.node, place]));
@@ -450,11 +451,13 @@ export class Society {
       r.reached = atGoal;
       let active = atGoal && !r.unavailable ? r.action : ACT.CONTINUE;
       if ((eatingAction(active) && shut) || (active === ACT.SHOP && !this.scheduledOpen(r.goal))) active = ACT.CONTINUE;
+      if (this.enforceBusinessHours && shut && (active === ACT.SHOP || active === ACT.WORK)) active = ACT.CONTINUE;
       const sleeping = active === ACT.GO_HOME && (hour >= r.sleep || hour < 5.5);
       const resting = sleeping || active === ACT.REST || active === ACT.GO_HOME;
       const eating = eatingAction(active) || active === ACT.SHOP;
       r.indoors = Boolean(this.places.get(r.goal)?.building) &&
-        (sleeping || active === ACT.GO_HOME || active === ACT.WORK || eating || active === ACT.REST);
+        (sleeping || active === ACT.GO_HOME || active === ACT.WORK || eating || active === ACT.REST)
+        && (!this.enforceBusinessHours || !shut);
       r.hunger = clip(r.hunger + minutes * (eating ? (eatingAction(active) ? -0.035 : -0.015) : 0.00155));
       const restQuality = !this.places.has(r.goal) && active === ACT.REST ? 0.65 : 1;
       r.energy = clip(r.energy + minutes * (resting ? (sleeping ? 0.023 : 0.013) * restQuality : -0.00115));

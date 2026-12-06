@@ -212,6 +212,7 @@ class Observation:
 
 
 class ResidentSimulation:
+    enforce_business_hours = False
     def __init__(self, layout: CityLayout, nav: NavGraph, count: int, seed: int, start_minute=360.0,
                  closures: bool = True, personal_rewards: bool = False, plans: str | None = None):
         """plans: None (no plans), "procedural", or "external" (set with set_plans, e.g. from an LLM)."""
@@ -651,11 +652,14 @@ class ResidentSimulation:
         active = r.action if at_goal and not r.unavailable else Action.CONTINUE
         if (active in EATING and shut) or (active == Action.SHOP and not self.scheduled_open(r.goal)):
             active = Action.CONTINUE
+        if self.enforce_business_hours and shut and active in (Action.SHOP, Action.WORK):
+            active = Action.CONTINUE
         sleeping = active == Action.GO_HOME and (self.hour >= r.sleep or self.hour < 5.5)
         resting = active in (Action.REST, Action.GO_HOME)
         eating = active in (*EATING, Action.SHOP)
         place = self.places.get(r.goal)
-        r.indoors = bool(place and place.building and (resting or eating or active == Action.WORK))
+        r.indoors = bool(place and place.building and (resting or eating or active == Action.WORK)
+                         and (not self.enforce_business_hours or not shut))
         food_rate = (-0.035 if active in EATING else -0.015) if eating else 0.00155
         r.hunger = clip(r.hunger + minutes * food_rate)
         quality = 0.65 if not place and active == Action.REST else 1.0

@@ -20,6 +20,7 @@ from gymnasium import spaces
 from environments.resident_town import DEFAULT_LAYOUT, ResidentTown
 from simulation.city.navgraph import NavGraph
 from simulation.city.schema import CityLayout
+from simulation.community_policy import COMMUNITY_SCHEMA, CommunitySimulation
 from simulation.decision_catalogue import DECISION_SCHEMA, ChoiceSimulation
 from simulation.events import apply_variation
 from simulation.family_decisions import FAMILY_SCHEMA, HOURS_SCHEMA, FamilySimulation, HoursSimulation
@@ -178,4 +179,10 @@ class ChoiceTown(HoursTown):
         return np.asarray([catalogue.mask for catalogue in self.world.catalogues], dtype=bool)
 
 
-__all__ = ["SocialTown", "FamilyTown", "HoursTown", "ChoiceTown", "Action"]
+class CommunityTown(ChoiceTown):
+    metadata = {**ChoiceTown.metadata, "name": "humansim_communities_v8"}
+    simulation_class = CommunitySimulation
+    observation_schema = COMMUNITY_SCHEMA
+
+
+__all__ = ["SocialTown", "FamilyTown", "HoursTown", "ChoiceTown", "CommunityTown", "Action"]

@@ -32,6 +32,7 @@ export const RESIDENT_MODELS = {
   society: { file: 'residents-ppo-society.json', label: 'MAPPO, multi-objective society (round 8, experimental)' },
   family: { file: 'residents-ppo-family.json', label: 'MAPPO, family choices (experimental)', family: true },
   choices: { file: 'residents-ppo-choices.json', label: 'From-scratch MAPPO, resident choices (experimental)', family: true, minimumSchema: 7 },
+  community: { file: 'residents-ppo-community.json', label: 'From-scratch MAPPO, community choices', family: true, minimumSchema: 8 },
 };
 const DISPATCH = ['coordinated', 'nearest', 'broadcast'];
 

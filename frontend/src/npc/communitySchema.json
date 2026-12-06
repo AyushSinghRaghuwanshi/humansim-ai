@@ -1,0 +1,9 @@
+{
+  "version": 8,
+  "reward_revision": 13,
+  "actions": ["Invite to meet", "Join meetup", "Decline meetup"],
+  "features": ["friends nearby", "time since seeing a friend", "last meetup place open", "pending invitations"],
+  "target_features": ["open", "minutes until closing", "known closed", "familiarity", "friends there"],
+  "invitation_minutes": 180,
+  "closing_scale_minutes": 720
+}

@@ -9,6 +9,7 @@ import { FamilyLife } from './family.js';
 import { ACTIONS5, FAMILY_ACT, FamilyDecisions, POLICY_SCHEMA5, POLICY_SCHEMA6 } from './familyDecisions.js';
 import { RelationshipChoices } from './relationshipChoices.js';
 import { applyChoice, DecisionCatalogue, POLICY_SCHEMA7 } from './decisionCatalogue.js';
+import { CommunityCatalogue, Meetups, POLICY_SCHEMA8 } from './community.js';
 import { formatHours } from '../world/openingHours.js';
 import { NightlyReflection, knownOpinions, opinionText } from './reflection.js';
 import { SocialEvents } from './socialEvents.js';
@@ -40,6 +41,7 @@ export class ResidentDirector {
     this.saveLeft = 15;
     this.modelStatus = 'Loading PPO actor';
     this.policy = null;
+    this.meetups = null;
     this.random = seededRandom(2026);
     this.lastInferenceMs = 0;
     // Residents near the camera can get proposed plans from the local LLM, one at a time.
@@ -96,6 +98,8 @@ export class ResidentDirector {
       if (policy.version < minimumSchema) throw new Error(`Resident actor must use schema ${minimumSchema} or later`);
       this.policy = policy;
       this.world.explicitChoices = policy.version >= POLICY_SCHEMA7;
+      this.world.enforceBusinessHours = policy.version >= POLICY_SCHEMA8;
+      this.meetups = this.world.enforceBusinessHours ? new Meetups(this.world, this.familyDecisions) : null;
       this.world.selected.clear();
       this.policyLabel = label;
       this.policyAlgorithm = actor.algorithm ?? 'PPO (stable-baselines3)';
@@ -174,6 +178,7 @@ export class ResidentDirector {
         this.family.update({ automatic: false });
         this.familyDecisions.lastMinute = this.world.minute;
       }
+      this.meetups?.advance(minutes);
       for (const person of this.people) {
         const r = person.resident;
         if (!r.unavailable) {
@@ -246,7 +251,9 @@ export class ResidentDirector {
     }
     if (this.policy?.version >= POLICY_SCHEMA7) {
       rows.forEach((row, i) => {
-        row.catalogue = new DecisionCatalogue(this.world, this.familyDecisions, this.relationshipChoices, this.world.residents[i], row.senses);
+        const Catalogue = this.meetups ? CommunityCatalogue : DecisionCatalogue;
+        row.catalogue = new Catalogue(this.world, this.familyDecisions, this.relationshipChoices, this.world.residents[i], row.senses,
+          this.meetups);
         row.obs.push(...row.catalogue.features);
       });
     }
@@ -275,7 +282,10 @@ export class ResidentDirector {
       const previous = r.goal;
       const previousAction = r.action;
       const choice = catalogue?.resolve(action);
-      if (catalogue) {
+      if (typeof choice?.intent === 'string') {
+        this.meetups.choose(r, choice.intent, choice.option);
+      } else if (catalogue) {
+        if (choice?.intent === ACT.SOCIALISE || choice?.intent === FAMILY_ACT.PARTNER_TIME) this.meetups?.leave(r.id);
         applyChoice(this.world, this.familyDecisions, this.relationshipChoices, r, choice, senses);
       } else if (action >= ACTIONS5.length) {
         this.familyDecisions.careGoals.delete(r.id);

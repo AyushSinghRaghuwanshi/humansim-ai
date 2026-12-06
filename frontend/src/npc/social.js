@@ -119,7 +119,7 @@ export class SocialSociety extends Society {
   }
 
   commitToPlans() {
-    if (this.planSource === 'external') return;
+    if (this.explicitChoices || this.planSource === 'external') return;
     const base = Math.floor(this.minute / 1440) * 1440;
     for (const r of this.residents) {
       const mind = this.minds[r.id];

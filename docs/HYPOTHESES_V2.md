@@ -338,3 +338,28 @@ per resident-day. A session begins when an eating or shopping action first lower
 hunger at its destination. Also record end health and the 22:00–06:00 parent home
 share. Use the original food world for H31–H32. The three replayed seeds remain
 exploratory and are unsuitable for a new held-out claim.
+
+## Learned communities (registered before training or evaluation)
+
+Compare schema 8 (resident-selected invitations and meetups plus target context) with
+the schema 7 explicit-target control. Train both from scratch with seeds 7, 11 and 13,
+the same needs-only reward, a budget of 2 million resident decisions per actor,
+and up to seven-day episodes. Report the actual number of decisions collected.
+During evaluation both actors run in the schema 8 environment. The control reads
+its original prefix and can choose only its original actions. This is an end-to-end
+comparison of the additions. It cannot distinguish the effects of invitations,
+venue observations and the change to indoor access during training.
+
+Use layout seeds 42 and 77, episode seeds 12101–12108, seven simulated days from
+06:00 and 20 residents. Compare paired outcomes by episode seed after averaging
+the two layouts and three training seeds within each episode. Report paired
+bootstrap 95% intervals and sign-flip permutation p-values. Report Coventry
+separately if the real town is available. It remains outside the training layouts.
+
+- **H33.** Schema 8 has more friendship edges from day six that persist through day seven.
+- **H34.** Schema 8 has higher reciprocity on day seven.
+
+Report day-seven friendship edges, clustering, communities and isolated residents.
+Also report residents who attend a meetup at the same venue on at least two
+different days, along with episode-average hunger. A recurring-meetup count alone
+does not establish that residents formed a lasting community.
