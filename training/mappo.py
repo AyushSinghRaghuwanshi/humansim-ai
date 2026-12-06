@@ -82,11 +82,17 @@ def collect(make_town, actor, value, central: bool, rng, episodes: int):
         obs_dict, _ = town.reset(seed=int(rng.integers(1 << 30)))
         agents = town.possible_agents
         O, C, A, L, R, V = [], [], [], [], [], []
+        masks = []
+        action_masks = getattr(town, "action_masks", None)
         obs = np.stack([obs_dict[a] for a in agents])
         while town.agents:
             cin = critic_inputs(town.world, obs, central)
             with torch.no_grad():
                 logits = actor(torch.as_tensor(obs))
+                if action_masks is not None:
+                    available = action_masks()
+                    masks.append(available)
+                    logits = logits.masked_fill(~torch.as_tensor(available), -torch.inf)
                 dist = torch.distributions.Categorical(logits=logits)
                 action = dist.sample()
                 v = value(torch.as_tensor(cin, dtype=torch.float32)).squeeze(-1)
@@ -106,6 +112,8 @@ def collect(make_town, actor, value, central: bool, rng, episodes: int):
         # Flatten per episode: towns in one batch may have different populations.
         batch["obs"].append(np.concatenate(O)); batch["cin"].append(np.concatenate(C)); batch["act"].append(np.concatenate(A))
         batch["logp"].append(np.concatenate(L)); batch["adv"].append(adv.reshape(-1)); batch["ret"].append((adv + V).reshape(-1))
+        if masks:
+            batch.setdefault("available", []).append(np.concatenate(masks))
         metrics = town.metrics()
         stats["reward"] += float(R.sum(0).mean()) / episodes
         stats["meetups"] += float(np.mean([m["meetups"] for m in metrics])) / episodes
@@ -121,6 +129,7 @@ def ppo_update(actor, value, actor_opt, critic_opt, batch, train_actor: bool) ->
     logp_t = torch.as_tensor(np.concatenate(batch["logp"]))
     adv_t = torch.as_tensor(np.concatenate(batch["adv"]))
     ret_t = torch.as_tensor(np.concatenate(batch["ret"]))
+    available = torch.as_tensor(np.concatenate(batch["available"])) if "available" in batch else None
     adv_t = (adv_t - adv_t.mean()) / (adv_t.std() + 1e-8)
     # The first update only fits the critic, so a random critic can't wreck the cloned actor.
     for _ in range(EPOCHS):
@@ -128,7 +137,10 @@ def ppo_update(actor, value, actor_opt, critic_opt, batch, train_actor: bool) ->
             v_loss = ((value(cin_t[idx]).squeeze(-1) - ret_t[idx]) ** 2).mean()
             critic_opt.zero_grad(); v_loss.backward(); critic_opt.step()
             if train_actor:
-                dist = torch.distributions.Categorical(logits=actor(obs_t[idx]))
+                logits = actor(obs_t[idx])
+                if available is not None:
+                    logits = logits.masked_fill(~available[idx], -torch.inf)
+                dist = torch.distributions.Categorical(logits=logits)
                 ratio = torch.exp(dist.log_prob(act_t[idx]) - logp_t[idx])
                 a = adv_t[idx]
                 loss = -torch.min(ratio * a, torch.clamp(ratio, 1 - CLIP, 1 + CLIP) * a).mean() - ENTROPY * dist.entropy().mean()

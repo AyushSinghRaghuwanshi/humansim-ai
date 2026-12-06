@@ -1,7 +1,8 @@
 import json
 
-from environments.social_town import FamilyTown, HoursTown
+from environments.social_town import ChoiceTown, FamilyTown, HoursTown
 from scripts.make_family_fixture import OUT, replay
+from simulation.decision_catalogue import ACTIONS7
 from simulation.family_decisions import FamilyAction
 from simulation.residents import Action
 
@@ -27,6 +28,25 @@ def test_training_step_uses_family_schema_and_appends_both_spaces():
     assert all(env.action_space(agent).contains(int(action)) for agent, action in env.teacher.items())
     observations, rewards, *_ = env.step(env.teacher)
     assert observations.keys() == rewards.keys()
+
+
+def test_target_policy_routes_to_selected_option_and_has_no_teacher():
+    town = ChoiceTown(count=12, horizon=2, practice_pickups=True)
+    rows, _ = town.reset(seed=7)
+    assert not town.teacher
+    assert all(town.observation_space(agent).contains(row) for agent, row in rows.items())
+    masks = town.action_masks()
+    assert masks[:, Action.CONTINUE].all()
+    assert not masks[:, Action.EAT].any()
+    action = ACTIONS7.index("Eat · option 2")
+    carer, catalogue = next((r, c) for r, c in zip(town.world.residents, town.world.catalogues) if c.mask[action])
+    _, option = catalogue.resolve(action)
+    _, first = catalogue.resolve(action - 1)
+    assert option.node != first.node
+    actions = dict.fromkeys(town.agents, Action.CONTINUE)
+    actions[town.agents[carer.id]] = action
+    town.step(actions)
+    assert carer.goal == option.node
 
 
 def test_commitment_requires_a_current_vote_from_both_partners():

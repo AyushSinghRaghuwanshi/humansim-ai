@@ -7,6 +7,7 @@ from environments.resident_town import DEFAULT_LAYOUT
 from environments.social_town import HoursTown
 from simulation.city.navgraph import NavGraph
 from simulation.city.schema import CityLayout
+from simulation.decision_catalogue import ACTIONS7, DecisionCatalogue
 from simulation.family import FamilyLife
 from simulation.family_choices import RelationshipChoices
 from simulation.family_decisions import FamilyAction, FamilyDecisions
@@ -73,6 +74,12 @@ def replay(seed: int, count: int, minute: float) -> dict:
     first_vote = couple.expecting
     expanded.choose(world.residents[couple.b], FamilyAction.PLAN_CHILD, [], FamilyAction)
     birth = {"partners": [couple.a, couple.b], "first_vote": first_vote, "both_vote": couple.expecting}
+    world.family_decisions, world.relationship_choices = decisions, expanded
+    options = DecisionCatalogue(world, parent, world.perceive(parent))
+    alternate_meal = ACTIONS7.index("Eat · option 2")
+    _, meal = options.resolve(alternate_meal)
+    choice = {"carer": parent.id, "mask": options.mask, "features": [round(value, 8) for value in options.features],
+              "meal_action": alternate_meal, "meal_node": meal.node}
     hours = HoursTown(count=2, horizon=1)
     hours.reset(seed=seed)
     timetable = hours.world
@@ -86,7 +93,7 @@ def replay(seed: int, count: int, minute: float) -> dict:
             visits.append([place.node, check, timetable.scheduled_open(place.node)])
     travel = [(85, 15, 7, 1.4), (120, 110, 4, 1.4), (79, 0, 0, 1.4), (180, 10, 8, 1.6)]
     return {"seed": seed, "count": count, "minute": minute, "initial": initial, "later": later, "policy": policy,
-            "birth": birth, "timetable": visits, "travel": [[*case, trip_times(*case)] for case in travel]}
+            "birth": birth, "choice": choice, "timetable": visits, "travel": [[*case, trip_times(*case)] for case in travel]}
 
 
 if __name__ == "__main__":

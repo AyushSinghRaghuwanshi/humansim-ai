@@ -31,6 +31,7 @@ export const RESIDENT_MODELS = {
   memory: { file: 'residents-ppo-memory.json', label: 'SB3 PPO, memory (round 3)' },
   society: { file: 'residents-ppo-society.json', label: 'MAPPO, multi-objective society (round 8, experimental)' },
   family: { file: 'residents-ppo-family.json', label: 'MAPPO, family choices (experimental)', family: true },
+  choices: { file: 'residents-ppo-choices.json', label: 'From-scratch MAPPO, resident choices (experimental)', family: true, minimumSchema: 7 },
 };
 const DISPATCH = ['coordinated', 'nearest', 'broadcast'];
 

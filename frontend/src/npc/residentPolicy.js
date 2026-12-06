@@ -128,9 +128,12 @@ export class ResidentPolicy {
 
 export function sampleAction(probabilities, random) {
   let threshold = random();
+  let lastAvailable = 0;
   for (const [i, probability] of probabilities.entries()) {
+    if (probability <= 0) continue;
+    lastAvailable = i;
     threshold -= probability;
     if (threshold < 0) return i;
   }
-  return probabilities.length - 1;
+  return lastAvailable;
 }

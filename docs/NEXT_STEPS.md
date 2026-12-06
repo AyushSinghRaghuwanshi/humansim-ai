@@ -40,7 +40,13 @@ speaking requires a local model, and the live planner no longer generates proced
 or writes automatic commitments for other residents. Automatic romance decisions and the
 rule-selected car-trip entry point are disconnected from the live director. The older Python
 and browser rules remain available to reproduce the previous studies. Targets within
-high-level actions, unsampled gameplay reactions and social-event choices still need migration.
+high-level actions were subsequently implemented in the experimental schema 7 path. Python and
+the browser share an action catalogue and a fixture that selects the second available meal
+destination. The catalogue describes up to three feasible targets per action, and the actor
+chooses among them. Legacy actors still use their original target assignment. Schema 7 pauses
+the scripted hosting, gathering and lost-property choices. Household moves, detailed commitments,
+some conversational disclosures, combat reactions, transport mode and children’s own travel
+decisions still need model outputs. See [project status](../PROJECT_STATUS.md) for the live default.
 
 ## Ground rules from the brief (still in force)
 

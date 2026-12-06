@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { SocialSociety } from '../src/npc/social.js';
 import { FamilyLife, attraction, compatible } from '../src/npc/family.js';
 import { FamilyDecisions, FAMILY_ACT } from '../src/npc/familyDecisions.js';
+import { applyChoice, DecisionCatalogue } from '../src/npc/decisionCatalogue.js';
 import { RelationshipChoices } from '../src/npc/relationshipChoices.js';
+import { ACT } from '../src/npc/society.js';
 import { run } from '../../evaluation/simulate_family.mjs';
 import { tripTimes } from '../src/traffic/travelTimes.js';
 
@@ -82,6 +84,14 @@ test('households, family plans and overnight effects agree with Python', () => {
   assert.equal(expecting.expecting ?? null, fixture.birth.first_vote);
   expanded.choose(world.residents[second], FAMILY_ACT.PLAN_CHILD, [], FAMILY_ACT);
   assert.equal(expecting.expecting, fixture.birth.both_vote);
+
+  const senses = world.senses()[carer.id];
+  const catalogue = new DecisionCatalogue(world, choices, expanded, carer, senses);
+  assert.deepEqual(catalogue.mask, fixture.choice.mask);
+  assert.deepEqual(catalogue.features.map(round), fixture.choice.features);
+  assert.equal(catalogue.resolve(ACT.EAT), null);
+  applyChoice(world, choices, expanded, carer, catalogue.resolve(fixture.choice.meal_action), senses);
+  assert.equal(carer.goal, fixture.choice.meal_node);
 });
 
 test('British business hours and walk-or-drive estimates match Python', () => {

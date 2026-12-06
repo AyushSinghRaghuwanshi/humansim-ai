@@ -42,8 +42,7 @@ export class ResidentDirector {
     this.policy = null;
     this.random = seededRandom(2026);
     this.lastInferenceMs = 0;
-    // With the local model switched on, residents near the camera get their day planned by the
-    // LLM, one at a time; everyone else keeps the procedural plan.
+    // Residents near the camera can get proposed plans from the local LLM, one at a time.
     this.planner = new LlmPlanner();
     this.reflection = new NightlyReflection(this.world);
     this.planFocus = null;
@@ -82,18 +81,19 @@ export class ResidentDirector {
     window.addEventListener('pagehide', () => this.save());
   }
 
-  async loadPolicy(url, label = 'Shared PPO', family = false) {
+  async loadPolicy(url, label = 'Shared PPO', family = false, minimumSchema = family ? POLICY_SCHEMA5 : 1) {
     const request = Symbol('policy load');
     this.policyRequest = request;
     this.policy = null;
     this.familyPolicyRequested = family;
+    if (minimumSchema >= POLICY_SCHEMA7) this.world.explicitChoices = true;
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const actor = await response.json();
       if (this.policyRequest !== request) return;
       const policy = new ResidentPolicy(actor);
-      if (family && policy.version < POLICY_SCHEMA5) throw new Error('Family actor must use schema 5 or later');
+      if (policy.version < minimumSchema) throw new Error(`Resident actor must use schema ${minimumSchema} or later`);
       this.policy = policy;
       this.world.explicitChoices = policy.version >= POLICY_SCHEMA7;
       this.world.selected.clear();
@@ -274,8 +274,9 @@ export class ResidentDirector {
       const controller = this.usesFamilyPolicy ? 'Family MAPPO' : 'Shared PPO';
       const previous = r.goal;
       const previousAction = r.action;
+      const choice = catalogue?.resolve(action);
       if (catalogue) {
-        applyChoice(this.world, this.familyDecisions, this.relationshipChoices, r, catalogue.resolve(action), senses);
+        applyChoice(this.world, this.familyDecisions, this.relationshipChoices, r, choice, senses);
       } else if (action >= ACTIONS5.length) {
         this.familyDecisions.careGoals.delete(r.id);
         this.relationshipChoices.choose(r, action, senses.nearby, FAMILY_ACT);
@@ -287,7 +288,15 @@ export class ResidentDirector {
         if (r.timeline.length > 16) r.timeline.pop();
       }
       r.controller = controller;
-      r.decision = { obs, probs, action, available: catalogue?.mask, at: this.world.minute, nearby: senses.nearby.length };
+      const option = choice?.option;
+      let target = option && (this.world.places.get(option.node)?.name ?? 'Street');
+      if (option?.who != null) {
+        if (choice.intent === FAMILY_ACT.CARE) target = this.family.children[option.who].first;
+        else if (choice.intent === FAMILY_ACT.DISCLOSE || choice.intent === FAMILY_ACT.KEEP_PRIVATE) {
+          target = this.family.name(this.family.affairs[option.who].partner);
+        } else target = this.family.name(option.who);
+      }
+      r.decision = { obs, probs, action, target, available: catalogue?.mask, at: this.world.minute, nearby: senses.nearby.length };
       if (previous !== r.goal || person.residentGoal !== r.goal) {
         person.residentGoal = r.goal;
         const startNode = this.town.nav.nearest(r.x, r.z);

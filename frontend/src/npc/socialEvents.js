@@ -27,6 +27,7 @@ export class SocialEvents extends TownEvents {
   }
 
   trigger(kind) {
+    if (this.world.explicitChoices && ['gathering', 'lost property', 'host'].includes(kind)) return null;
     if (kind === 'lost property') return this.startLostProperty();
     if (kind === 'host') return this.maybeHost(true);
     return super.trigger(kind);
@@ -35,6 +36,7 @@ export class SocialEvents extends TownEvents {
   update() {
     super.update();
     const w = this.world;
+    if (w.explicitChoices) return;
     for (const item of this.items) {
       if (item.state === 'lost') this.maybeFound(item);
       else if (item.state === 'carried') this.maybeReturned(item);
@@ -46,6 +48,10 @@ export class SocialEvents extends TownEvents {
     }
     for (const g of this.hosted) this.inviteFriends(g);
     for (const g of this.gatherings) this.bondAt(g);
+  }
+
+  updateGathering(gathering) {
+    if (!this.world.explicitChoices) super.updateGathering(gathering);
   }
 
   startIllness() {

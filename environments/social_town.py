@@ -20,6 +20,7 @@ from gymnasium import spaces
 from environments.resident_town import DEFAULT_LAYOUT, ResidentTown
 from simulation.city.navgraph import NavGraph
 from simulation.city.schema import CityLayout
+from simulation.decision_catalogue import DECISION_SCHEMA, ChoiceSimulation
 from simulation.events import apply_variation
 from simulation.family_decisions import FAMILY_SCHEMA, HOURS_SCHEMA, FamilySimulation, HoursSimulation
 from simulation.residents import Action
@@ -139,4 +140,42 @@ class HoursTown(FamilyTown):
                          publish_baselines=False, **kwargs)
 
 
-__all__ = ["SocialTown", "FamilyTown", "HoursTown", "Action"]
+class ChoiceTown(HoursTown):
+    metadata = {**HoursTown.metadata, "name": "humansim_resident_choices_v7"}
+    simulation_class = ChoiceSimulation
+    observation_schema = DECISION_SCHEMA
+
+    def __init__(self, *args, events=SOCIAL_KINDS, practice_pickups=False, **kwargs):
+        # Illness and shift changes are exogenous. Hosting and found-property decisions
+        # need their own model outputs before training with them.
+        events = tuple(kind for kind in events if kind in ("illness", "shift"))
+        super().__init__(*args, events=events, hosting=False, plans=False, needs_reward=True, **kwargs)
+        self.practice_pickups = practice_pickups
+
+    def reset(self, seed=None, options=None):
+        if not self.practice_pickups:
+            return super().reset(seed, options)
+        observations, infos = super().reset(seed, {"hour": 15.25, **(options or {})})
+        world = self.world
+        schools = world.groups["community"]
+        if not schools:
+            return observations, infos
+        school = schools[0]
+        family = world.family_decisions.family
+        for child in family.children:
+            if not world.family_decisions.pickup_due(child):
+                continue
+            child.wellbeing = float(self.rng.uniform(0.25, 0.65))
+            parent = world.residents[int(self.rng.choice(child.parents))]
+            parent.x, parent.z = school.x, school.z
+            parent.action, parent.goal = Action.CONTINUE, school.id
+            parent.route.clear()
+            parent.reached, parent.indoors = True, False
+        self.rows = world.observe()
+        return self._result(world), infos
+
+    def action_masks(self):
+        return np.asarray([catalogue.mask for catalogue in self.world.catalogues], dtype=bool)
+
+
+__all__ = ["SocialTown", "FamilyTown", "HoursTown", "ChoiceTown", "Action"]

@@ -300,3 +300,26 @@ hours alone exclude school hours. Paired bootstrap 95% intervals and sign-flip p
 
 Also report hunger and the social objective, so that gains for children that cost the
 residents' own needs are visible. One training seed: no claim of an advantage across seeds.
+
+## Resident target choice (schema 7, registered before training and evaluation)
+
+Train three independent from-scratch MAPPO actors with seeds 7, 21 and 43.
+Use a target of 288,000 decisions per seed, with the final batch bounded by the
+300,000-decision limit. The curriculum starts with short episodes near school pickup
+time and shifts to ordinary days, town events and varied British layouts. No
+demonstrations are used. The reward measures changes in resident and child needs.
+
+Evaluate each actor with and without the distance and context inputs attached to
+individual candidate targets. The ablation sets these inputs to 0.5 and preserves
+which actions are available. Both conditions use the same world rules, layouts
+42 and 77, held-out seeds 10201–10210 and 20 residents for two simulated days
+starting at 06:00. Average training seeds and layouts within each held-out seed
+before computing paired bootstrap intervals and sign-flip permutation tests.
+
+- **H31.** The actor given the target information completes more school pickups.
+- **H32.** The actor given the target information achieves higher child wellbeing
+  averaged over the episode.
+
+Also report hours children spend home alone, partner minutes, hunger and child counts.
+This tests whether observations help target selection. It does not compare training
+from scratch against imitation or establish that the policy learned long-term planning.

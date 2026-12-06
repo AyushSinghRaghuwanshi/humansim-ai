@@ -123,8 +123,12 @@ async function start() {
   const director = new ResidentDirector(town, npcs.people, settings, dayNight);
   town.residentDirector = director;
   const modelUrl = (key) => `${import.meta.env.BASE_URL}models/${RESIDENT_MODELS[key].file}`;
+  const loadResidentModel = (key) => {
+    const { label, family, minimumSchema } = RESIDENT_MODELS[key];
+    return director.loadPolicy(modelUrl(key), label, family, minimumSchema);
+  };
   let loadedModel = settings.residentModel;
-  await director.loadPolicy(modelUrl(loadedModel), RESIDENT_MODELS[loadedModel].label, RESIDENT_MODELS[loadedModel].family);
+  await loadResidentModel(loadedModel);
   director.update(0, dayNight.hours);
 
   const cafe = layout.destinations.find((d) => d.name.includes('Café')) ?? layout.destinations[0];
@@ -169,7 +173,7 @@ async function start() {
     applyServices();
     if (settings.residentModel !== loadedModel) {
       loadedModel = settings.residentModel;
-      director.loadPolicy(modelUrl(loadedModel), RESIDENT_MODELS[loadedModel].label, RESIDENT_MODELS[loadedModel].family);
+      loadResidentModel(loadedModel);
     }
     sounds.setVolume(settings.audioVolume);
     hud.stats.classList.toggle('hidden', !settings.showFps);

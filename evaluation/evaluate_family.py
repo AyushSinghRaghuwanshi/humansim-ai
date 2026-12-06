@@ -11,14 +11,14 @@ import numpy as np
 from agents.resident_actor import ResidentActor
 from environments.social_town import FamilyTown, HoursTown
 from evaluation.evaluate_v2 import paired
+from simulation.family_decisions import FEATURES6
 from simulation.social import FEATURES4
-from training.curriculum import layout_path
 
 LAYOUTS = (42, 77)
 SEEDS = range(10201, 10211)
 
 
-def play(town, seed, actor=None, masked=False):
+def play(town, seed, actor=None, masked=False, *, mask_target_context=False):
     rng = np.random.default_rng(seed * 7919)
     observations, _ = town.reset(seed=seed, options={"hour": 6})
     agents = town.possible_agents
@@ -29,9 +29,17 @@ def play(town, seed, actor=None, masked=False):
             rows = np.stack([observations[a] for a in agents])
             if masked:
                 rows[:, len(FEATURES4):] = 0.5
-            probs = actor.probabilities(rows)
+            available = town.action_masks() if hasattr(town, "action_masks") else None
+            if mask_target_context:
+                rows[:, len(FEATURES6) + 1::3] = 0.5
+                rows[:, len(FEATURES6) + 2::3] = 0.5
+            probs = actor.probabilities(rows, available)
             draws = rng.random(len(agents))
-            picks = np.minimum((np.cumsum(probs, axis=1) < draws[:, None]).sum(axis=1), probs.shape[1] - 1)
+            if available is None:
+                picks = np.minimum((np.cumsum(probs, axis=1) < draws[:, None]).sum(axis=1), probs.shape[1] - 1)
+            else:
+                cumulative = np.cumsum(probs, axis=1, dtype=np.float64)
+                picks = (cumulative <= draws[:, None] * cumulative[:, -1:]).sum(axis=1)
             actions = dict(zip(agents, picks.tolist(), strict=True))
         observations, *_ = town.step(actions)
     final = town.metrics()
@@ -52,6 +60,8 @@ def play(town, seed, actor=None, masked=False):
 
 
 def expanded(args):
+    from training.curriculum import layout_path
+
     actor = ResidentActor(args.expanded / "actor.json")
     controllers = {"learned": (actor, False), "masked": (actor, True), "archived rules": (None, False)}
     rows = []
@@ -82,6 +92,8 @@ def expanded(args):
 
 
 def main():
+    from training.curriculum import layout_path
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, default=Path("experiments/runs/family/seed-7"))
     parser.add_argument("--output", type=Path, default=Path("experiments/family_policy_evaluation.json"))
