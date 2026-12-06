@@ -24,6 +24,7 @@ const BRITISH_DISTRICTS = ['Old Town', 'High Street', 'Bramley Green', 'Station 
   'Hawthorn Park', 'Crown Gardens', 'The Common', 'Mill Bank', 'Market Row', 'Foundry End'];
 
 export function districtAt(layout, x, z) {
+  if (layout.source) return layout.source.area;
   const block = layout.blocks.find((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1);
   const names = layout.theme === 'british' ? BRITISH_DISTRICTS : DISTRICTS;
   return block ? names[(block.i * 6 + block.j) % names.length] : null;
@@ -57,12 +58,25 @@ export class Minimap {
     g.fillStyle = '#0e3550';
     g.fillRect(0, 0, size, size);
     rect(-half - 40, -half - 40, half + 40, half + 40, '#d9c48f'); // beach
-    rect(-half, -half, half, half, '#8d93a6'); // roads
+    rect(-half, -half, half, half, layout.source ? '#3a3f55' : '#8d93a6');
     for (const b of layout.blocks) {
       rect(b.x0, b.z0, b.x1, b.z1, '#3a3f55'); // pavement
       const inset = layout.sidewalk_width;
       const ground = b.kind === 'buildings' ? '#2c3044' : '#2f7a52';
       rect(b.x0 + inset, b.z0 + inset, b.x1 - inset, b.z1 - inset, ground);
+    }
+    if (layout.source) {
+      g.strokeStyle = '#8d93a6';
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+      for (const road of layout.roads) {
+        if (!road.path?.length) continue;
+        g.lineWidth = road.width * PX_PER_M;
+        g.beginPath();
+        g.moveTo(this.toPx(road.path[0].x), this.toPx(road.path[0].z));
+        for (const point of road.path.slice(1)) g.lineTo(this.toPx(point.x), this.toPx(point.z));
+        g.stroke();
+      }
     }
     for (const b of layout.buildings) {
       // width is always along x and depth along z, whichever way the building faces.

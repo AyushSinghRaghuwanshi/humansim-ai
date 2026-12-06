@@ -66,10 +66,14 @@ async function start() {
   const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 5000);
 
   hud.setLoading('Loading the town…');
-  const cityFile = new URLSearchParams(location.search).get('town') === 'coastal' ? 'city_layout.json' : 'city_layout_uk.json';
+  const townName = new URLSearchParams(location.search).get('town');
+  const cityFile = townName === 'coventry' ? 'city_layout_coventry.json'
+    : townName === 'coastal' ? 'city_layout.json' : 'city_layout_uk.json';
   const response = await fetch(`${import.meta.env.BASE_URL}city/${cityFile}`);
   if (!response.ok) throw new Error(`${cityFile}: HTTP ${response.status}`);
   const layout = await response.json();
+  const mappedTown = layout.source?.provider === 'OpenStreetMap';
+  document.getElementById('map-credit').hidden = !mappedTown;
 
   const npcOutfits = outfitsFor(settings.npcCount, 7, PLAYER_OUTFIT);
   hud.setLoading('Getting everyone dressed…');
@@ -151,8 +155,15 @@ async function start() {
     rand: seededRandom(512), requireModel: true });
   director.conversations = conversations;
   const genderOf = (r) => director.family.people[r.id]?.gender ?? null;
-  const traffic = new Traffic(scene, layout, settings.carCount, quality.shadows, () => npcs.createTrafficDriver(), 99,
-    { signalPolicy: settings.signalPolicy === 'learned' ? 'actuated' : settings.signalPolicy, parked: settings.parkedCount, quality });
+  // The vehicle graph requires a Cartesian road grid. Imported streets use the real walking graph.
+  const trafficLayout = mappedTown ? { ...layout, roads: [] } : layout;
+  const traffic = new Traffic(scene, trafficLayout, mappedTown ? 0 : settings.carCount, quality.shadows,
+    () => npcs.createTrafficDriver(), 99, {
+      signalPolicy: settings.signalPolicy === 'learned' ? 'actuated' : settings.signalPolicy,
+      parked: mappedTown ? 0 : settings.parkedCount,
+      emergencies: !mappedTown,
+      quality,
+    });
   town.signals = traffic.signals;
   const signalHeads = new SignalVisuals(scene, traffic.signals, city.heightAt);
   // The learned controller loads in the background; until then (or if it's missing) the

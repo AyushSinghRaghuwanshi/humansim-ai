@@ -7,6 +7,9 @@ LLM planner and learned traffic signals, all running in the browser.**
 **[watch the hands-free AI tour](https://ayushsinghraghuwanshi.github.io/humansim-ai/?demo)**.
 No install is needed; the policies are small networks run in plain JavaScript.
 
+For local research, `?town=coventry` loads an OpenStreetMap-derived pedestrian
+layout for a held-out real town. [Coventry layout and licence](docs/COVENTRY.md)
+
 ![Evening in the town: a resident walks past a café on a palm-lined street](docs/media/town-evening.jpg)
 
 ## What the AI does

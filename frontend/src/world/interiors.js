@@ -75,7 +75,7 @@ export class Interiors {
     const node = this.byBuilding.get(building.id)?.node;
     if (world.scheduledOpen(node) && !world.closed.has(node)) return `E  enter ${building.name}`;
     const hours = world.openingHours.get(node);
-    return `${building.name} is closed${hours ? ` · ${formatHours(hours)}` : ''}`;
+    return `${building.name} is closed${hours ? ` · ${formatHours(hours, world.minute)}` : ''}`;
   }
 
   interact() {

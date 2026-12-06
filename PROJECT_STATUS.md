@@ -24,6 +24,11 @@ resident-selected invitations and responses, closing effects and slot-specific
 venue observations in Python and the browser. Training and seven-day network
 evaluation are prepared. [Community experiment](docs/COMMUNITY_EXPERIMENT.md)
 
+Coventry city centre is selectable with `?town=coventry`. The derived
+OpenStreetMap layout loads through the Python and JavaScript tests and the local
+dev server serves its asset and credits. The desktop browser host was unavailable
+for an interactive check. [Coventry map and licence](docs/COVENTRY.md)
+
 ## 6 December 2026: family policy, local voice and the British town
 
 | Feature | Status |

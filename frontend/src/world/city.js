@@ -50,8 +50,44 @@ function addGround(layout, root) {
     map: layout.theme === 'british' ? TX.grassTexture() : TX.sandTexture(), roughness: 1,
   });
   root.add(flatPlane(half * 2 + 120, half * 2 + 120, sand, 0, -0.02, 0, 6));
+  if (layout.source) {
+    root.add(flatPlane(half * 2, half * 2, TX.photoMaterial('concrete_pavement', { tile: 3 }), 0, 0, 0, 1));
+    return;
+  }
   const asphalt = TX.photoMaterial('asphalt_02', { tile: 5, color: '#c9c9c9' });
   root.add(flatPlane(half * 2, half * 2, asphalt, 0, 0, 0, 1));
+}
+
+function addMappedStreets(layout, root) {
+  const positions = [], uvs = [], faces = [];
+  for (const road of layout.roads) {
+    const points = road.path ?? [];
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      const dx = b.x - a.x, dz = b.z - a.z;
+      const length = Math.hypot(dx, dz);
+      if (!length) continue;
+      const xw = -dz * road.width / (2 * length), zw = dx * road.width / (2 * length);
+      const offset = positions.length / 3;
+      positions.push(a.x - xw, 0.012, a.z - zw, a.x + xw, 0.012, a.z + zw,
+        b.x - xw, 0.012, b.z - zw, b.x + xw, 0.012, b.z + zw);
+      uvs.push(0, 0, road.width, 0, 0, length, road.width, length);
+      faces.push(offset, offset + 1, offset + 2, offset + 1, offset + 3, offset + 2);
+    }
+  }
+  const paths = new THREE.BufferGeometry();
+  paths.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  paths.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  paths.setIndex(faces);
+  paths.computeVertexNormals();
+  const mesh = new THREE.Mesh(paths, TX.photoMaterial('asphalt_02', { tile: 5, color: '#c9c9c9' }));
+  mesh.receiveShadow = true;
+  root.add(mesh);
+  const grass = new THREE.MeshStandardMaterial({ map: TX.grassTexture(), roughness: 1 });
+  for (const park of layout.blocks) {
+    root.add(flatPlane(park.x1 - park.x0, park.z1 - park.z0, grass,
+      (park.x0 + park.x1) / 2, 0.005, (park.z0 + park.z1) / 2, 5));
+  }
 }
 
 function addRoadMarkings(layout, root) {
@@ -178,8 +214,11 @@ export function buildCity(layout, scene, quality) {
   scene.add(root);
 
   addGround(layout, root);
-  addRoadMarkings(layout, root);
-  addBlocks(layout, root);
+  if (layout.source) addMappedStreets(layout, root);
+  else {
+    addRoadMarkings(layout, root);
+    addBlocks(layout, root);
+  }
   const buildings = buildBuildings(layout, root, quality);
   const props = buildProps(layout, root, quality);
 

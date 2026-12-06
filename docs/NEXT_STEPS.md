@@ -46,7 +46,10 @@ destination. The catalogue describes up to three feasible targets per action, an
 chooses among them. Legacy actors still use their original target assignment. Schema 7 pauses
 the scripted hosting, gathering and lost-property choices. Household moves, detailed commitments,
 some conversational disclosures, combat reactions, transport mode and children’s own travel
-decisions still need model outputs. See [project status](../PROJECT_STATUS.md) for the live default.
+decisions still need model outputs. Schema 8 adds model-selected invitations and
+join or decline choices, along with venue closing behaviour and target context.
+Its training and held-out evaluations are prepared. See [project status](../PROJECT_STATUS.md)
+for the live default and [community experiment](COMMUNITY_EXPERIMENT.md) for the next study.
 
 ## Ground rules from the brief (still in force)
 

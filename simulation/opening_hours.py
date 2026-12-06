@@ -8,14 +8,19 @@ HOURS = json.loads(
 )
 
 
-def hours_by_node(layout) -> dict[int, tuple[int, int, int]]:
+def hours_by_node(layout) -> dict:
     if layout.theme != "british":
         return {}
     buildings = {b.id: b for b in layout.buildings}
     result = {}
     for destination in layout.destinations:
         building = buildings.get(destination.building)
-        if building is None or building.kind not in HOURS:
+        if building is None:
+            continue
+        if building.opening_hours is not None:
+            result[destination.node] = building.opening_hours
+            continue
+        if building.kind not in HOURS:
             continue
         number = int(building.id.removeprefix("bld_"))
         closed_day = (number // 5) % 5 if number % 5 == 0 else -1
@@ -23,15 +28,35 @@ def hours_by_node(layout) -> dict[int, tuple[int, int, int]]:
     return result
 
 
-def is_open(hours: tuple[int, int, int] | None, minute: float) -> bool:
+def periods_on(hours, day):
+    if isinstance(hours[0], int):
+        start, end, closed_day = hours
+        return () if day % 7 == closed_day else ((start, end),)
+    return hours[day % 7]
+
+
+def is_open(hours, minute: float) -> bool:
     if hours is None:
         return True
-    start, end, closed_day = hours
-    return (minute // 1440) % 7 != closed_day and start <= minute % 1440 < end
+    day, local = int(minute // 1440), minute % 1440
+    return any(start <= local < end for start, end in periods_on(hours, day))
 
 
 def minutes_to_close(hours, minute: float) -> float | None:
     """None denotes a place without closing hours."""
     if hours is None:
         return None
-    return hours[1] - minute % 1440 if is_open(hours, minute) else 0
+    day, local = int(minute // 1440), minute % 1440
+    end = next((end for start, end in periods_on(hours, day) if start <= local < end), 0)
+    if end == 0:
+        return 0
+    remaining = end - local
+    for offset in range(1, 8):
+        if end < 1440:
+            return remaining
+        next_day = periods_on(hours, day + offset)
+        if not next_day or next_day[0][0] != 0:
+            return remaining
+        end = next_day[0][1]
+        remaining += end
+    return None

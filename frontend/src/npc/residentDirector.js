@@ -224,7 +224,7 @@ export class ResidentDirector {
     const places = { food: world.places.get(r.preferredFood)?.name ?? 'the café',
       park: world.places.get(r.preferredPark)?.name ?? 'the park', opinions };
     const hours = world.openingHours.get(r.preferredFood);
-    if (hours) places.food = `${places.food} (${formatHours(hours)})`;
+    if (hours) places.food = `${places.food} (${formatHours(hours, world.minute)})`;
     const failedBefore = this.planner.stats.failed;
     this.planner.plan(r, known.filter((id) => id != null), places, r.preferredPark).then((plan) => {
       // Ollama missing or erroring: put the resident back in the queue and wait before retrying.
