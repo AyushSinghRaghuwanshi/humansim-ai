@@ -288,3 +288,18 @@ hallucinates can at worst produce a rejected reply, never a change to the world.
   evaluations retain their original dynamics.
 - The community reward uses changes in existing needs. Invitations, attendance counts and
   network statistics carry no direct bonus.
+
+### Coventry
+
+- Reuse the existing city data contract with optional road paths and per-day opening
+  intervals. Geometry and names are simplified for the simulator. The imported walking
+  graph keeps road and path connectivity. The procedural car and race systems require a
+  regular grid, so the real town is a pedestrian layout.
+- The derived OpenStreetMap database has its own ODbL licence and game credit. Coventry
+  stays outside the training layout pool.
+
+### Morning report
+
+- The local report watcher reads only the overnight directory's completion marker
+  and evaluation outputs. It averages paired layouts and training seeds within each
+  world seed, validates all expected controller rows and records missing results explicitly.
