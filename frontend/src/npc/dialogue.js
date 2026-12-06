@@ -190,7 +190,10 @@ export class LocalVoice {
   // Resolves to a validated reply or null. Never throws and never queues more than one request.
   async rephrase(key, prompt, facts) {
     if (this.cache.has(key)) return this.cache.get(key);
-    if (this.busy || !this.fetcher) return null;
+    if (this.busy || !this.fetcher) {
+      this.status = this.fetcher ? 'busy' : 'off';
+      return null;
+    }
     this.busy = true;
     const started = performance.now();
     try {
@@ -208,8 +211,8 @@ export class LocalVoice {
         if (this.cache.size > 64) this.cache.delete(this.cache.keys().next().value);
       }
       return reply;
-    } catch {
-      this.status = 'unavailable';
+    } catch (error) {
+      this.status = error?.name === 'TimeoutError' ? 'timed out' : error instanceof TypeError ? 'unreachable' : 'unavailable';
       return null;
     } finally {
       this.busy = false;

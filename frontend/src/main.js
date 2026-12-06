@@ -229,8 +229,16 @@ async function start() {
   });
 
   // Grounded procedural dialogue, optionally rephrased by a local model when one answers in time.
-  const voice = new LocalVoice();
-  const talkTo = (npc) => {
+  // Talking to someone is the player's request, so it goes ahead of the residents' own model work
+  // (see modelGate.js) and is given time to answer.
+  const voice = new LocalVoice({ fetcher: (...args) => globalThis.fetch(...args), timeoutMs: 20_000 });
+  const talkFailure = (status, name) => ({
+    busy: `${name} is still thinking…`,
+    'timed out': `${name} took too long to answer. Try again.`,
+    unreachable: "Can't reach the local model. Is Ollama running?",
+    'rejected output': `${name} couldn't find the words. Try again.`,
+  }[status] ?? `The local model gave no usable answer (${status}). Try again.`);
+  const talkTo = async (npc) => {
     const r = npc.resident;
     const style = speechStyle(r.traits);
     const facts = groundedFacts(r, director.world, (id) => director.people[id]?.name.split(' ')[0] ?? 'someone');
@@ -240,16 +248,20 @@ async function start() {
     }
     const mood = { happiness: r.happiness, fear: r.fear, stress: r.stress, fatigue: r.fatigue };
     const key = `${r.id}:${JSON.stringify(facts)}:${Math.round(r.happiness * 4)}`;
-    voice.rephrase(key, buildPrompt({ name: npc.name, occupation: r.occupation, doing: npc.doing, style, facts, mood }), facts)
-      .then((reply) => {
-        if (nearbyTalker() !== npc) return;
-        if (!reply) {
-          hud.showNotice('Local resident dialogue is unavailable.');
-          return;
-        }
-        hud.showDialogue(npc.name, reply.line, `local LLM · ${reply.intent}`);
-        if (settings.voice) speak(reply.line, r, { gender: genderOf(r), localOnly: true });
-      });
+    const prompt = buildPrompt({ name: npc.name, occupation: r.occupation, doing: npc.doing, style, facts, mood });
+    hud.showNotice(`${npc.name} is thinking…`);
+    const reply = await withPlayerPriority(async () => {
+      const first = await voice.rephrase(key, prompt, facts);
+      // A reply that fails the grounding checks gets one more try.
+      return first ?? (voice.status === 'rejected output' ? voice.rephrase(`${key}#retry`, prompt, facts) : null);
+    });
+    if (nearbyTalker() !== npc) return;
+    if (!reply) {
+      hud.showNotice(talkFailure(voice.status, npc.name));
+      return;
+    }
+    hud.showDialogue(npc.name, reply.line, `local LLM · ${reply.intent}`);
+    if (settings.voice) speak(reply.line, r, { gender: genderOf(r), localOnly: true });
   };
   window.__humansimVoice = voice;
   const pushToTalk = new PushToTalk({
