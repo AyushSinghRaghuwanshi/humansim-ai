@@ -79,6 +79,42 @@ Mutual decisions schedule birth or adoption and the reward ignores the creation 
 record. The schema 6 changes have parity and smoke tests. The matched results above use the
 original schema 5 care accounting, so no finding here tests the new scoring.
 
+### Explicit target selection
+
+Schema 7 gives each action up to three feasible people or places. The PyTorch actor
+scores the action and target together. The simulator and browser apply the selected target
+and use the same feasibility mask. A shared fixture verifies the route to a second-choice
+meal venue. The three-seed run starts at random weights and uses needs-only rewards.
+The initial seed-7 checkpoint recorded 295,200 training decisions and is available for local
+gameplay testing. The held-out comparison is specified as H31–H32.
+[Hypotheses and evaluation protocol](docs/HYPOTHESES_V2.md)
+
+### Schema 6 nutrition diagnostic
+
+The original pilot recorded 3,006,720 decisions from training seed 7. Its evaluation
+sampled final hunger at 06:00. To check whether residents could actually reach food,
+we replayed three 72-hour episodes (layout 42, seeds 10201, 10203 and 10205,
+20 residents each) using the original food environment. Hunger is sampled every four
+simulated minutes. One eating session counts when an eating or shopping action first
+reduces hunger at an available destination.
+
+| Controller | Episode mean hunger | Time above 0.9 | Sessions per resident-day | End health | Parents home, 22:00–06:00 |
+|---|---:|---:|---:|---:|---:|
+| Archived rules | 0.5869 | 19.07% | 4.555 | 0.6047 | 82.06% |
+| From-scratch pilot | 0.9039 | 79.36% | 0.261 | 0.0696 | 39.97% |
+| Pilot with family inputs masked | 0.9138 | 81.43% | 0.194 | 0.0385 | 45.08% |
+
+The archived controller consistently got to food despite ending each replay at 0.937–0.965
+hunger. The pilot spent much of the episode above 0.9 and rarely completed an eating
+session. The environment supports regular meals under the archived controller, so we
+discarded the proposed home-food change. The schema 6 needs reward tracks belonging,
+stress, guilt, partner satisfaction and child wellbeing. Hunger and health carry no
+direct term. This is a candidate explanation for the pilot's behaviour, and the three
+replays cannot establish it causally. Expanded evaluations report episode-average
+hunger as well as time above 0.9 and meal frequency. Earlier evaluation files keep their
+original end-of-episode meaning.
+[Per-seed diagnostic](experiments/hourstown_nutrition_diagnostic.json)
+
 ### Local dialogue and reflection
 
 The model-only player-question check answered eight of nine typed questions correctly with

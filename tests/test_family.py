@@ -1,10 +1,31 @@
 import json
+from types import SimpleNamespace
 
 from environments.social_town import ChoiceTown, FamilyTown, HoursTown
+from evaluation.evaluate_family import NutritionMetrics
 from scripts.make_family_fixture import OUT, replay
 from simulation.decision_catalogue import ACTIONS7
 from simulation.family_decisions import FamilyAction
 from simulation.residents import Action
+
+
+def test_nutrition_uses_the_whole_day_and_counts_one_session_per_meal():
+    resident = SimpleNamespace(id=0, hunger=0.95, action=Action.CONTINUE, goal=2, home=1, reached=True, unavailable=False)
+    world = SimpleNamespace(residents=[resident], closed={}, scheduled_open=lambda _: True)
+    metrics = NutritionMetrics(world)
+    for _ in range(90):
+        metrics.observe()
+    resident.action = Action.EAT
+    for level in (0.8, 0.5, 0.2):
+        resident.hunger = level
+        metrics.observe()
+    resident.action = Action.CONTINUE
+    for _ in range(267):
+        metrics.observe()
+    outcome = metrics.results()
+    assert abs(outcome["hunger_episode_mean"] - 0.39) < 1e-10
+    assert outcome["time_hunger_above_0_9"] == 0.25
+    assert outcome["meals_per_resident_day"] == 1
 
 
 def test_family_fixture_matches_the_python_simulator():

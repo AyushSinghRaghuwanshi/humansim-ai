@@ -1,0 +1,123 @@
+{
+  "layout": 42,
+  "actor": "experiments\\runs\\pilot-expanded\\expanded-7\\actor.json",
+  "rows": [
+    {
+      "controller": "archived rules",
+      "seed": 10201,
+      "end_hunger": 0.946249999999999,
+      "end_health": 0.5577599999999993,
+      "parents_home_at_night": 0.7777777777777778,
+      "school_pickups": 5,
+      "child_alone_hours": 35.72727272727273,
+      "partner_minutes": 1116.8,
+      "hunger_episode_mean": 0.6008420246573244,
+      "time_hunger_above_0_9": 0.19550925925925927,
+      "meals_per_resident_day": 4.85
+    },
+    {
+      "controller": "archived rules",
+      "seed": 10203,
+      "end_hunger": 0.9645799999999993,
+      "end_health": 0.7053599999999998,
+      "parents_home_at_night": 0.8564814814814815,
+      "school_pickups": 1,
+      "child_alone_hours": 31.39047619047619,
+      "partner_minutes": 1270.8,
+      "hunger_episode_mean": 0.5723247965551753,
+      "time_hunger_above_0_9": 0.18518518518518517,
+      "meals_per_resident_day": 4.133333333333334
+    },
+    {
+      "controller": "archived rules",
+      "seed": 10205,
+      "end_hunger": 0.9375299999999998,
+      "end_health": 0.5510899999999992,
+      "parents_home_at_night": 0.8277777777777777,
+      "school_pickups": 1,
+      "child_alone_hours": 34.27619047619048,
+      "partner_minutes": 1403.2,
+      "hunger_episode_mean": 0.5876735434958501,
+      "time_hunger_above_0_9": 0.19152777777777777,
+      "meals_per_resident_day": 4.683333333333334
+    },
+    {
+      "controller": "learned",
+      "seed": 10201,
+      "end_hunger": 0.9823599999999999,
+      "end_health": 0.0633099999999998,
+      "parents_home_at_night": 0.4345679012345679,
+      "school_pickups": 7,
+      "child_alone_hours": 24.266666666666666,
+      "partner_minutes": 71.2,
+      "hunger_episode_mean": 0.9008929406162084,
+      "time_hunger_above_0_9": 0.7904166666666667,
+      "meals_per_resident_day": 0.26666666666666666
+    },
+    {
+      "controller": "learned",
+      "seed": 10203,
+      "end_hunger": 0.9668599999999999,
+      "end_health": 0.054939999999999906,
+      "parents_home_at_night": 0.38842592592592595,
+      "school_pickups": 9,
+      "child_alone_hours": 21.78095238095238,
+      "partner_minutes": 38.4,
+      "hunger_episode_mean": 0.9104374122795377,
+      "time_hunger_above_0_9": 0.8036111111111112,
+      "meals_per_resident_day": 0.23333333333333334
+    },
+    {
+      "controller": "learned",
+      "seed": 10205,
+      "end_hunger": 0.98329,
+      "end_health": 0.09082999999999973,
+      "parents_home_at_night": 0.3763888888888889,
+      "school_pickups": 3,
+      "child_alone_hours": 18.79047619047619,
+      "partner_minutes": 41.6,
+      "hunger_episode_mean": 0.9006283679363066,
+      "time_hunger_above_0_9": 0.7868518518518518,
+      "meals_per_resident_day": 0.2833333333333333
+    },
+    {
+      "controller": "masked",
+      "seed": 10201,
+      "end_hunger": 0.97368,
+      "end_health": 0.05305,
+      "parents_home_at_night": 0.49382716049382713,
+      "school_pickups": 7,
+      "child_alone_hours": 18.64242424242424,
+      "partner_minutes": 116.4,
+      "hunger_episode_mean": 0.915758068280866,
+      "time_hunger_above_0_9": 0.8192592592592592,
+      "meals_per_resident_day": 0.16666666666666666
+    },
+    {
+      "controller": "masked",
+      "seed": 10203,
+      "end_hunger": 1.0,
+      "end_health": 0.0144,
+      "parents_home_at_night": 0.44027777777777777,
+      "school_pickups": 9,
+      "child_alone_hours": 14.257142857142858,
+      "partner_minutes": 42.4,
+      "hunger_episode_mean": 0.9144586649877697,
+      "time_hunger_above_0_9": 0.8171759259259259,
+      "meals_per_resident_day": 0.21666666666666667
+    },
+    {
+      "controller": "masked",
+      "seed": 10205,
+      "end_hunger": 0.97151,
+      "end_health": 0.04814000000000001,
+      "parents_home_at_night": 0.4185185185185185,
+      "school_pickups": 3,
+      "child_alone_hours": 13.523809523809524,
+      "partner_minutes": 89.2,
+      "hunger_episode_mean": 0.9113126907758198,
+      "time_hunger_above_0_9": 0.8065740740740741,
+      "meals_per_resident_day": 0.2
+    }
+  ]
+}

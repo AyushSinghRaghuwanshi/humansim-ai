@@ -323,3 +323,18 @@ before computing paired bootstrap intervals and sign-flip permutation tests.
 Also report hours children spend home alone, partner minutes, hunger and child counts.
 This tests whether observations help target selection. It does not compare training
 from scratch against imitation or establish that the policy learned long-term planning.
+
+## British town nutrition diagnostic
+
+The original schema 6 pilot was checked on British layout 42, world seeds 10201,
+10203 and 10205, with 20 residents for 72 hours starting at 06:00. Its reported
+hunger came from the final 06:00 sample. Hunger rises overnight, including during
+sleep, so the final value alone cannot establish whether a controller missed meals.
+
+Replay the seed-7 pilot, its masked copy and the archived rules in the original
+food environment on those same diagnostic seeds. Record hunger averaged across
+resident-steps, the share of resident time strictly above 0.9, and eating sessions
+per resident-day. A session begins when an eating or shopping action first lowers
+hunger at its destination. Also record end health and the 22:00–06:00 parent home
+share. Use the original food world for H31–H32. The three replayed seeds remain
+exploratory and are unsuitable for a new held-out claim.

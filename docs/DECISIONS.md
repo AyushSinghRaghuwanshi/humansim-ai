@@ -261,3 +261,30 @@ not mirrored in Python and is described as rules, not learned behaviour.
 The model picks a topic from facts the speaker knows, a tone and the lines. The effects of a
 conversation are fixed in code and identical for template and model versions, so a model that
 hallucinates can at worst produce a rejected reply, never a change to the world.
+
+## Overnight development, 6 December 2026
+
+### Baseline and training isolation
+
+- The nutrition replay on British layout 42 found 4.555 eating sessions per resident-day
+  for the archived rules and 0.261 for the pilot. The proposed home kitchens were removed.
+  Expanded evaluations now report episode-average hunger, time above 0.9, eating frequency
+  and end-of-episode hunger. [Per-seed results](../experiments/hourstown_nutrition_diagnostic.json)
+- The overnight schema 6 runs use checkpoint `efd4e78` in their own worktree. Their
+  evaluator's hunger metric is the 06:00 snapshot. Keep that meaning when reading the
+  overnight outputs.
+- Preserve the schema 7 experiment and local actor as an independent baseline. Add
+  community actions and venue observations in an append-only schema so earlier actors
+  and replays remain usable.
+
+### Community policy
+
+- An invitation offers an explicit person and venue for an immediate meetup. A guest
+  chooses whether to join or decline. Residents can repeat these decisions to form recurring
+  meetups. Venue access, an invitation's expiry and the consequences of being there together
+  are simulation rules.
+- A venue's closing time ends indoor access and meetup effects. Residents decide their
+  subsequent action. The closing behaviour is part of the new policy environment so older
+  evaluations retain their original dynamics.
+- The community reward uses changes in existing needs. Invitations, attendance counts and
+  network statistics carry no direct bonus.

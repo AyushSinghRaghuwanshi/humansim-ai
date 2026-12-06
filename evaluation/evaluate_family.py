@@ -12,16 +12,60 @@ from agents.resident_actor import ResidentActor
 from environments.social_town import FamilyTown, HoursTown
 from evaluation.evaluate_v2 import paired
 from simulation.family_decisions import FEATURES6
+from simulation.residents import Action, DECISION_SECONDS, EATING
 from simulation.social import FEATURES4
 
 LAYOUTS = (42, 77)
 SEEDS = range(10201, 10211)
 
 
-def play(town, seed, actor=None, masked=False, *, mask_target_context=False):
+class NutritionMetrics:
+    """Measure hunger and distinct eating sessions across an entire rollout."""
+
+    def __init__(self, world):
+        self.world = world
+        self.steps = 0
+        self.hunger_sum = 0.0
+        self.very_hungry = 0
+        self.meals = 0
+        self.previous_hunger = [r.hunger for r in world.residents]
+        self.feeding_at = [None for _ in world.residents]
+
+    def observe(self):
+        self.steps += 1
+        world = self.world
+        for resident in world.residents:
+            ident = resident.id
+            self.hunger_sum += resident.hunger
+            self.very_hungry += resident.hunger > 0.9
+            consuming = (resident.reached and not resident.unavailable
+                         and resident.action in (*EATING, Action.SHOP)
+                         and world.scheduled_open(resident.goal)
+                         and (resident.action == Action.SHOP or resident.goal not in world.closed))
+            old_place = self.feeding_at[ident]
+            if not consuming or old_place != resident.goal:
+                self.feeding_at[ident] = None
+            if consuming and resident.hunger < self.previous_hunger[ident] and self.feeding_at[ident] is None:
+                self.feeding_at[ident] = resident.goal
+                self.meals += 1
+            self.previous_hunger[ident] = resident.hunger
+
+    def results(self):
+        samples = self.steps * len(self.world.residents)
+        resident_days = samples * DECISION_SECONDS / 1440
+        return {"hunger_episode_mean": self.hunger_sum / samples,
+                "time_hunger_above_0_9": self.very_hungry / samples,
+                "meals_per_resident_day": self.meals / resident_days}
+
+
+def play(town, seed, actor=None, masked=False, *, mask_target_context=False, measure_night_presence=False):
     rng = np.random.default_rng(seed * 7919)
     observations, _ = town.reset(seed=seed, options={"hour": 6})
     agents = town.possible_agents
+    world = town.world
+    decisions = world.family_decisions
+    nutrition = NutritionMetrics(world)
+    parents_at_home, night_samples = 0, 0
     while town.agents:
         if actor is None:
             actions = town.teacher
@@ -42,10 +86,18 @@ def play(town, seed, actor=None, masked=False, *, mask_target_context=False):
                 picks = (cumulative <= draws[:, None] * cumulative[:, -1:]).sum(axis=1)
             actions = dict(zip(agents, picks.tolist(), strict=True))
         observations, *_ = town.step(actions)
+        nutrition.observe()
+        if measure_night_presence and (world.hour >= 22 or world.hour < 6):
+            parents = {ident for child in decisions.family.children for ident in child.parents}
+            night_samples += len(parents)
+            for ident in parents:
+                resident = world.residents[ident]
+                parents_at_home += decisions.at_place(resident, resident.home)
     final = town.metrics()
-    decisions = town.world.family_decisions
     children = decisions.family.children
-    return {
+    nutrition_results = nutrition.results()
+    end_hunger = float(np.mean([r["hunger"] for r in final]))
+    result = {
         "school_pickups": sum(r["school_pickups"] for r in final),
         "partner_minutes": float(np.mean([r["partner_minutes"] for r in final])),
         "children": len(children),
@@ -54,9 +106,15 @@ def play(town, seed, actor=None, masked=False, *, mask_target_context=False):
         # Over the whole episode, and hours children spent at home with no adult there.
         "child_wellbeing_mean": float(np.mean(means)) if (means := [m for m in (decisions.child_wellbeing_mean(c.id) for c in children) if m is not None]) else None,
         "child_alone_hours": float(sum(decisions.child_alone_minutes.values()) / 60 / len(children)) if children else None,
-        "hunger": float(np.mean([r["hunger"] for r in final])),
+        "hunger": end_hunger if town.schema["version"] == 5 else nutrition_results["hunger_episode_mean"],
+        "end_hunger": end_hunger,
+        "end_health": float(np.mean([r.health for r in world.residents])),
         "social_reward": float(np.mean([r["objective: social"] for r in final])),
+        **nutrition_results,
     }
+    if measure_night_presence:
+        result["parents_home_at_night"] = parents_at_home / night_samples if night_samples else None
+    return result
 
 
 def expanded(args):
@@ -73,7 +131,8 @@ def expanded(args):
                 rows.append({"seed": seed, "layout": layout, "controller": label, **play(town, seed, controller, masked)})
             print(f"Layout {layout}, held-out seed {seed} complete", flush=True)
     rng = np.random.default_rng(2026)
-    metrics = ("school_pickups", "partner_minutes", "child_wellbeing_mean", "child_alone_hours", "hunger", "social_reward")
+    metrics = ("school_pickups", "partner_minutes", "child_wellbeing_mean", "child_alone_hours",
+               "hunger_episode_mean", "time_hunger_above_0_9", "meals_per_resident_day", "social_reward")
     tests = {}
     for other in ("masked", "archived rules"):
         for metric in metrics:

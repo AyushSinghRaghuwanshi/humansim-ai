@@ -1,5 +1,23 @@
 # Project status
 
+## Local checkpoint on 6 December 2026
+
+The working branch is `checkpoint/codex-learned-family`. The newer player conversation flow
+asks the local model for a reply and for a separate action such as following, waiting or
+carrying on. Automated tests cover reply handling and action validation.
+
+Schema 7 can choose a destination or another resident as part of an action in both Python and
+the browser. The shared fixture and a 432-decision MAPPO smoke run passed. The training entry
+point uses a needs-only reward from random weights. The three-seed held-out study is registered
+as H31–H32. The seed-7 checkpoint trained for 295,200 decisions and is available locally as
+`?model=choices` for gameplay testing. The default game still uses the schema 3 actor.
+[Decision audit](docs/NEXT_STEPS.md)
+
+The schema 6 pilot's 06:00 hunger snapshot obscured the difference between controllers.
+Across three 72-hour replays the archived rules averaged 4.555 eating sessions per
+resident-day and the pilot averaged 0.261. Food access is unchanged. The expanded evaluator
+now measures nutrition across the episode. [Nutrition diagnostic](AI_RESEARCH.md#schema-6-nutrition-diagnostic)
+
 ## 6 December 2026: family policy, local voice and the British town
 
 | Feature | Status |
