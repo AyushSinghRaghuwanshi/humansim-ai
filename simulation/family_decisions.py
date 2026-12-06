@@ -64,6 +64,11 @@ class FamilyDecisions:
         self.pickups: dict[int, int] = {}
         self.school_runs: dict[int, int] = {}
         self.partner_minutes: dict[int, float] = {}
+        # Measured over the whole episode, not at its last minute: wellbeing x minutes, minutes
+        # counted, and minutes a child spent at home with no adult of the household there.
+        self.child_wellbeing_minutes: dict[int, float] = {}
+        self.child_minutes: dict[int, float] = {}
+        self.child_alone_minutes: dict[int, float] = {}
         self.child_reward: dict[int, float] = {}
         self.last_minute = world.minute
         self.crush_hour = floor(world.minute / 60)
@@ -129,15 +134,22 @@ class FamilyDecisions:
             (not resident.indoors and distance(resident, self.world.nodes[place]) <= TOGETHER)
         )
 
+    def child_wellbeing_mean(self, ident):
+        minutes = self.child_minutes.get(ident, 0)
+        return self.child_wellbeing_minutes.get(ident, 0) / minutes if minutes else None
+
     def alone(self, child):
         household = self.family.households[child.household]
         return not any(self.at_place(self.world.residents[ident], household.home) for ident in household.members)
+
+    def at_school(self, child):
+        return self.school_supervision and 4 <= child.age <= 11 and 8.75 <= self.world.hour < PICKUP
 
     def care_rate(self, child, attended):
         if attended:
             return 0.012
         if self.school_supervision and 4 <= child.age <= 11:
-            if 8.75 <= self.world.hour < PICKUP:
+            if self.at_school(child):
                 return 0
             if self.pickup_due(child):
                 return -0.001
@@ -308,6 +320,10 @@ class FamilyDecisions:
             before = child.wellbeing
             rate = self.care_rate(child, caregivers)
             child.wellbeing = clip(before + minutes * rate)
+            self.child_wellbeing_minutes[child.id] = self.child_wellbeing_minutes.get(child.id, 0) + child.wellbeing * minutes
+            self.child_minutes[child.id] = self.child_minutes.get(child.id, 0) + minutes
+            if not caregivers and not self.at_school(child) and self.alone(child):
+                self.child_alone_minutes[child.id] = self.child_alone_minutes.get(child.id, 0) + minutes
             for ident in child.parents:
                 self.child_reward[ident] = self.child_reward.get(ident, 0) + (child.wellbeing - before) * 2
 
@@ -375,6 +391,8 @@ class FamilySimulation(SocialSimulation):
             children = family.family.kids_of(resident.id)
             row["partner_minutes"] = family.partner_minutes.get(resident.id, 0)
             row["child_wellbeing"] = sum(child.wellbeing for child in children) / len(children) if children else 0
+            means = [m for m in (family.child_wellbeing_mean(child.id) for child in children) if m is not None]
+            row["child_wellbeing_mean"] = sum(means) / len(means) if means else 0
             row["children"] = len(children)
             row["school_pickups"] = family.school_runs.get(resident.id, 0)
         return rows

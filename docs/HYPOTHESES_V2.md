@@ -272,3 +272,31 @@ environment and is outside this comparison.
 
 Also report partner minutes, hunger and the measured social objective. No result establishes
 a general advantage across training seeds from this single-seed comparison.
+
+## Expanded family policy from scratch (registered 6 December 2026, before the long run is evaluated)
+
+Background. A check of the schema 5 results found that the coastal training towns have no
+opening hours (all 22 food places open at 02:00) and no school, so under the archived rules
+children were home alone for 53 of 72 hours and 63% of the night. In the British town with
+opening hours and school supervision (`HoursTown`, schema 6), parents are at home at night
+(children alone at night about 1%), and the archived rules leave children alone 31–36 hours
+outside school with 1–5 school pickups in three days. These are decisions, not world faults,
+so they leave room for a learned policy. Earlier H22–H26 results were obtained in the coastal
+towns and are not compared with what follows.
+
+Train `training/train_family.py --expanded --from-scratch` (no teacher queries, needs-only
+reward) with training seed 7. A 3M-step pilot checks that the learning curve rises; the
+registered run is the longer run that follows it. Evaluate on layouts 42 and 77 (British
+theme), seeds 10201–10210, three-day episodes, 20 residents, with
+`evaluation/evaluate_family.py --expanded`. Child wellbeing is averaged over the episode;
+hours alone exclude school hours. Paired bootstrap 95% intervals and sign-flip permutation p.
+
+- **H27.** Children of learned residents spend fewer hours home alone than with the same actor
+  with its family features masked.
+- **H28.** Learned residents complete more school pickups than the same actor masked.
+- **H29.** Child wellbeing averaged over the episode is higher with learned residents than
+  with the archived rules.
+- **H30.** Learned residents spend more minutes with a partner than the same actor masked.
+
+Also report hunger and the social objective, so that gains for children that cost the
+residents' own needs are visible. One training seed: no claim of an advantage across seeds.
