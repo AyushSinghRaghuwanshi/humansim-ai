@@ -15,7 +15,7 @@ export const sentences = (text) => {
     else joined.push(part);
   }
   // A long opening sentence is split at its first comma, so the voice starts sooner.
-  const comma = joined[0]?.length > 50 ? joined[0].indexOf(', ', 12) : -1;
+  const comma = joined[0]?.length > 28 ? joined[0].indexOf(', ', 8) : -1;
   if (comma > 0) joined.splice(0, 1, joined[0].slice(0, comma + 1), joined[0].slice(comma + 2));
   return joined;
 };
@@ -71,15 +71,24 @@ class NaturalVoice {
     const voice = voiceFor(resident.id, gender);
     // Calm, easy-going people speak a little slower; lively ones a little faster.
     const speed = 0.94 + (resident.traits?.[2] ?? 0.5) * 0.1 + (resident.traits?.[4] ?? 0.5) * 0.06;
-    const audio = sentences(text).map((part) => this.fetchLine(part, voice, speed, urgent));
+    // The player's conversation is made a sentence at a time so it starts sooner; overheard
+    // chatter is one request, voiced only if the server is free (otherwise subtitles only).
+    const audio = (urgent ? sentences(text) : [text]).map((part) => this.fetchLine(part, voice, speed, urgent));
+    let started;
+    const startedPromise = new Promise((resolve) => { started = resolve; });
     this.playing = this.playing.then(async () => {
       for (const next of audio) {
         const buffer = await next;
-        if (generation !== this.generation) return;
-        if (buffer) await this.play(buffer);
+        if (generation !== this.generation) break;
+        if (!buffer) continue;
+        const done = this.play(buffer);
+        started(true);
+        await done;
       }
+      started(false);
     });
-    return true;
+    // Resolves when the first words are heard (true), or when there will be none (false).
+    return startedPromise;
   }
 
   play(buffer) {

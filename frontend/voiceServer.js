@@ -86,6 +86,9 @@ export function voiceServer() {
           if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT || !VOICES.has(voice)) {
             throw Object.assign(new Error('bad request'), { status: 400 });
           }
+          // Overheard chatter is only voiced when nothing else is being made, so it never holds
+          // up the player's own conversation (it stays as subtitles otherwise).
+          if (!urgent && (working || queue.length)) throw Object.assign(new Error('busy'), { status: 409 });
           let closed = false;
           res.on('close', () => { closed = true; });
           const wav = await new Promise((done, fail) => {

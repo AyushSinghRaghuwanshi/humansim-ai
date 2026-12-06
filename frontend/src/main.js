@@ -258,9 +258,13 @@ async function start() {
       return;
     }
     // Stay for the answer plus a moment to reply to it.
-    npc.holdConversation(6 + reply.line.length * 0.07, true);
-    hud.showDialogue(npc.name, reply.line, `local LLM · feels ${reply.feeling === 'same' ? 'the same' : reply.feeling} about you`);
-    if (settings.voice) speak(reply.line, r, { gender: genderOf(r), localOnly: true });
+    npc.holdConversation(8 + reply.line.length * 0.07, true);
+    const show = () => hud.showDialogue(npc.name, reply.line, `local LLM · feels ${reply.feeling === 'same' ? 'the same' : reply.feeling} about you`);
+    if (!settings.speakAloud) return show();
+    // Show the words as the voice starts, so they arrive together (at most 4 s later).
+    const voiced = speak(reply.line, r, { gender: genderOf(r), localOnly: true });
+    if (voiced instanceof Promise) await Promise.race([voiced, new Promise((resolve) => setTimeout(resolve, 4000))]);
+    show();
   };
   const talkTo = (npc) => converse(npc, null);
   const pushToTalk = new PushToTalk({
@@ -366,9 +370,9 @@ async function start() {
         break;
       }
       case 'KeyO':
-        settings.voice = !settings.voice;
+        settings.speakAloud = !settings.speakAloud;
         saveSettings(settings);
-        hud.showNotice(`Resident voices ${settings.voice ? 'on' : 'off'}`);
+        hud.showNotice(`Resident voices ${settings.speakAloud ? 'on' : 'off'}`);
         break;
       case 'KeyL':
         settings.localModel = !settings.localModel;
@@ -485,7 +489,7 @@ async function start() {
           if (!line) return;
           const tag = `overheard · ${convo.by}${convo.topic !== 'small talk' ? '' : ' · small talk'}`;
           hud.showDialogue(director.family.name(speaker.id), line.text, tag);
-          if (settings.voice) speak(line.text, speaker, { gender: genderOf(speaker), queue: true, localOnly: true });
+          if (settings.speakAloud) speak(line.text, speaker, { gender: genderOf(speaker), queue: true, localOnly: true });
         },
       });
       npcs.update(dt, player, camera, quality.fogFar, focus);

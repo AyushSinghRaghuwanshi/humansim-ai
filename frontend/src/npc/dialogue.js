@@ -237,7 +237,8 @@ export function pickVoice(voices, gender, id = 0) {
   return british[id % (british.length || 1)] ?? english[id % (english.length || 1)] ?? null;
 }
 
-// Optional browser speech with a per-resident voice. Off unless the player turns it on (V).
+// Residents speaking aloud (O turns it off). With the natural voice installed this returns a
+// promise that resolves when the first words are heard.
 // queue: wait for the current line instead of cutting it off (conversations between residents).
 export function speak(text, resident, { gender = null, queue = false, localOnly = false } = {}) {
   // Natural local voice when the voice server is installed (see naturalVoice.js).

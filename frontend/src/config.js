@@ -70,7 +70,7 @@ export function loadSettings() {
     dispatchStrategy: DISPATCH.includes(dispatchStrategy) ? dispatchStrategy : 'coordinated',
     townEvents: stored.townEvents !== false,
     decisionSeconds: settingNumber(stored.decisionSeconds, 1, 12, 4),
-    voice: stored.voice === true, // browser speech for residents, off by default
+    speakAloud: stored.speakAloud !== false, // residents speak aloud (O toggles); replaces the old 'voice' setting, which was off by default
     localModel: params.has('llm') || stored.localModel === true, // optional Ollama, off by default
     npcCount: Math.round(settingNumber(npcCount, 0, 120, DEFAULT_PEOPLE)),
   };

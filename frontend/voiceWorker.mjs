@@ -1,4 +1,5 @@
 // Worker thread for voiceServer.js: runs Kokoro off the dev server's main thread.
+import { availableParallelism } from 'node:os';
 import { parentPort, workerData } from 'node:worker_threads';
 import { env } from '@huggingface/transformers';
 import { KokoroTTS } from 'kokoro-js';
@@ -6,7 +7,12 @@ import { KokoroTTS } from 'kokoro-js';
 env.allowLocalModels = true;
 env.allowRemoteModels = false;
 env.localModelPath = workerData.root;
-const ready = KokoroTTS.from_pretrained('model', { dtype: 'q8', device: 'cpu' });
+// A fixed thread count: left to its default, the ONNX runtime fought the game and the language
+// model for the CPU and a short phrase took 20 s instead of about 1.4 s.
+const threads = Math.max(2, Math.min(8, availableParallelism() - 2));
+const ready = KokoroTTS.from_pretrained('model', {
+  dtype: 'q8', device: 'cpu', session_options: { intraOpNumThreads: threads, interOpNumThreads: 1 },
+});
 
 parentPort.on('message', async ({ id, text, voice, speed }) => {
   try {
