@@ -22,6 +22,7 @@ import { buildPrompt, groundedFacts, LocalVoice, speak, speechStyle } from './np
 import { Conversations } from './npc/conversations.js';
 import { answerPlayerQuestion } from './npc/playerQuestions.js';
 import { PushToTalk } from './player/pushToTalk.js';
+import { withPlayerPriority } from './npc/modelGate.js';
 import { ResidentInspector } from './ui/residentInspector.js';
 import { Hud } from './ui/hud.js';
 import { Minimap, districtAt } from './ui/minimap.js';
@@ -258,7 +259,8 @@ async function start() {
       const r = npc.resident;
       const context = { resident: r, world: director.world, family: director.family, doing: npc.doing,
         raining: director.events.raining, hour: dayNight.hours, stars: fights.stars };
-      const answer = await answerPlayerQuestion(question, context, { useModel: settings.localModel });
+      hud.showNotice(`You: “${question}” · ${npc.name} is thinking…`);
+      const answer = await withPlayerPriority(() => answerPlayerQuestion(question, context, { useModel: settings.localModel }));
       if (!playing || nearbyTalker() !== npc) return;
       if (!answer.line) {
         hud.showNotice(answer.source);

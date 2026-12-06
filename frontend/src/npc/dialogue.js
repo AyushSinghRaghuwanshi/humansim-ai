@@ -1,3 +1,4 @@
+import { backgroundFetch } from './modelGate.js';
 // What residents say. Every line is built from the speaker's own state: personality shapes how
 // they talk, and their memories, needs, mood and history with the player decide what they talk
 // about. A resident can only mention a closure or a hazard they saw themselves or were told about,
@@ -178,7 +179,7 @@ export function buildPrompt({ name, occupation, doing, style, facts, mood }) {
 
 // One shared, optional local model with a single-request queue, a timeout and a cache.
 export class LocalVoice {
-  constructor({ url = 'http://localhost:11434', model = 'qwen2.5:1.5b', timeoutMs = 6000, fetcher = (...args) => globalThis.fetch(...args) } = {}) {
+  constructor({ url = 'http://localhost:11434', model = 'qwen2.5:1.5b', timeoutMs = 6000, fetcher = backgroundFetch } = {}) {
     Object.assign(this, { url, model, timeoutMs, fetcher });
     this.busy = false;
     this.cache = new Map();

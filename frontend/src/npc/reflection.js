@@ -1,3 +1,4 @@
+import { backgroundFetch } from './modelGate.js';
 const DAY = 1440;
 const MAX_EPISODES = 24;
 const OPINION_AGE = 5 * DAY;
@@ -47,7 +48,7 @@ export function opinionText(opinion, name) {
 }
 
 export class NightlyReflection {
-  constructor(world, { fetcher = (...args) => globalThis.fetch(...args) } = {}) {
+  constructor(world, { fetcher = backgroundFetch } = {}) {
     this.world = world;
     this.fetcher = fetcher;
     this.busy = false;

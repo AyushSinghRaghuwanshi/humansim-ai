@@ -73,7 +73,7 @@ const ask = async (fetcher, model, prompt, format, temperature) => {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ model, prompt, format, stream: false, options: { temperature, num_predict: 120 } }),
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.timeout(20_000),
   });
   if (!response.ok) throw new Error(`model replied ${response.status}`);
   return JSON.parse((await response.json()).response);
@@ -104,9 +104,17 @@ const wordPrompt = (resident, family, fact, question, rejected) => [
   'Reply only as JSON {"line":"what you say"}.',
 ].filter(Boolean).join('\n');
 
+// Says why there is no reply, so a slow model doesn't look like a missing one.
+function unavailable(error) {
+  if (error?.name === 'TimeoutError') return 'The local model took too long to answer. Try again.';
+  if (error instanceof TypeError) return "Can't reach the local model. Is Ollama running?";
+  return 'The local model gave no usable answer. Try again.';
+}
+
 export async function answerPlayerQuestion(question, context, { useModel = false, fetcher = globalThis.fetch, model = 'qwen2.5:1.5b' } = {}) {
   const text = question.trim().slice(0, 320);
-  if (!text || !useModel || !fetcher) return { line: null, source: 'Local resident dialogue is unavailable' };
+  if (!text) return { line: null, source: 'No question heard.' };
+  if (!useModel || !fetcher) return { line: null, source: 'Press L to turn on local resident dialogue.' };
   const { resident, world, family } = context;
   const facts = questionFacts(resident, world, family, context);
   let chosen;
@@ -115,8 +123,8 @@ export async function answerPlayerQuestion(question, context, { useModel = false
       { type: 'object', properties: { fact: { enum: [null, ...facts.map((fact) => fact.id)] } }, required: ['fact'], additionalProperties: false }, 0);
     if (choice.fact !== null && !facts.some((f) => f.id === choice.fact)) throw new Error('unknown fact');
     chosen = choice.fact === null ? null : facts.find((f) => f.id === choice.fact);
-  } catch {
-    return { line: null, source: 'Local resident dialogue is unavailable' };
+  } catch (error) {
+    return { line: null, source: unavailable(error) };
   }
 
   const names = residentNames(world, family);
