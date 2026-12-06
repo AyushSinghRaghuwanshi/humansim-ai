@@ -301,6 +301,22 @@ hours alone exclude school hours. Paired bootstrap 95% intervals and sign-flip p
 Also report hunger and the social objective, so that gains for children that cost the
 residents' own needs are visible. One training seed: no claim of an advantage across seeds.
 
+### Three-seed overnight extension
+
+Recorded while the runs were training and before any overnight evaluation. Checkpoint
+`efd4e78` trains seeds 7, 11 and 13 independently from scratch with a target of
+18 million resident decisions each. Report actual decisions when the checkpoints
+finish. Evaluation keeps the H27–H30 outcomes, layouts and episode seeds above.
+The original evaluator records hunger at the final 06:00 sample.
+
+Report each training seed and a pooled result. For the pooled test, average paired
+layout outcomes within each training seed, then average the three training seeds
+within each world seed. Pair child outcomes only where both controllers have a value
+on the same layout. Bootstrap and sign-flip tests use the world seed as the unit
+for the per-seed and pooled comparisons. Read an interval crossing zero or a
+permutation p-value of at least 0.05 as inconclusive. A zero mean difference
+provides no support for a directional hypothesis. Record reversed outcomes.
+
 ## Resident target choice (schema 7, registered before training and evaluation)
 
 Train three independent from-scratch MAPPO actors with seeds 7, 21 and 43.

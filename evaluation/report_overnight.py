@@ -131,6 +131,16 @@ def render(directory, checks):
     ]
     if issues:
         lines += ["", "## Output verification", "", *(f"- {issue}" for issue in issues)]
+    for seed in TRAINING_SEEDS:
+        training_path = directory / f"seed-{seed}" / f"expanded-{seed}" / "training.json"
+        try:
+            checkpoint = json.loads(training_path.read_text(encoding="utf-8-sig"))
+            if checkpoint.get("seed") != seed or type(checkpoint.get("steps")) is not int:
+                raise ValueError("training metadata does not match the requested seed")
+        except (OSError, ValueError):
+            lines += ["", f"Training seed {seed} has no verified decision count."]
+        else:
+            lines += ["", f"Training seed {seed} completed {checkpoint['steps']:,} resident decisions."]
     rng = np.random.default_rng(2026)
     if len(data) == len(TRAINING_SEEDS):
         lines += ["", "## All three training seeds pooled", "", table(list(data.values()), rng)]
