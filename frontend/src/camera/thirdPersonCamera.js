@@ -10,6 +10,11 @@ export const CAMERA_DEFAULTS = {
 const TAU = 2 * Math.PI;
 const CLEARANCE = 0.22;
 const wrap = (yaw) => THREE.MathUtils.euclideanModulo(yaw + Math.PI, TAU) - Math.PI;
+// Auto-follow: while moving, the camera swings back behind the direction of travel, but only
+// after the mouse has been still for a moment, so looking around is never fought.
+const FOLLOW_AFTER = { walking: 1.2, driving: 0.7 }; // seconds without mouse movement
+const FOLLOW_RATE = { walking: 1.6, driving: 2.6 }; // how quickly the swing closes (1/s)
+const REST_PITCH = { walking: 0.28, driving: 0.2 };
 
 export class ThirdPersonCamera {
   constructor(camera, blockers, heightAt, settings = CAMERA_DEFAULTS) {
@@ -29,6 +34,16 @@ export class ThirdPersonCamera {
     this.distance = settings.cameraDistance;
     this.currentDistance = this.distance;
     this.initialised = false;
+    this.sinceLook = Infinity;
+    this.followHeading = null;
+    this.followStrength = 0;
+  }
+
+  // Each frame: the heading the player (or their car) is moving along, and how strongly to follow
+  // it (0 standing still, 1 moving at speed). null stops following (inspector, demo tour).
+  follow(heading, strength = 1) {
+    this.followHeading = heading;
+    this.followStrength = THREE.MathUtils.clamp(strength, 0, 1);
   }
 
   get facingYaw() {
@@ -37,6 +52,7 @@ export class ThirdPersonCamera {
 
   look(dx, dy) {
     if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+    if (Math.abs(dx) + Math.abs(dy) > 1.5) this.sinceLook = 0;
     this.yaw = wrap(this.yaw - dx * 0.0026 * this.settings.sensitivityX);
     const pitchStep = (this.settings.invertY ? -dy : dy) * 0.0022 * this.settings.sensitivityY;
     this.pitch = THREE.MathUtils.clamp(this.pitch + pitchStep, -0.38, 1.23);
@@ -53,6 +69,16 @@ export class ThirdPersonCamera {
       this.initialised = true;
     } else {
       this.focus.lerp(this.target, 1 - Math.exp(-23 * dt));
+    }
+    this.sinceLook += dt;
+    const mode = this.driving ? 'driving' : 'walking';
+    if (this.followHeading != null && this.followStrength > 0 && !this.lookBack && this.settings.cameraFollow !== false
+      && this.sinceLook > FOLLOW_AFTER[mode]) {
+      // Ease in over half a second after the mouse stops, then swing towards "behind".
+      const ease = THREE.MathUtils.clamp((this.sinceLook - FOLLOW_AFTER[mode]) / 0.5, 0, 1);
+      const k = 1 - Math.exp(-FOLLOW_RATE[mode] * this.followStrength * ease * dt);
+      this.yaw = wrap(this.yaw + wrap(this.followHeading + Math.PI - this.yaw) * k);
+      this.pitch += (REST_PITCH[mode] - this.pitch) * k * 0.5;
     }
     const preferredDistance = this.settings.cameraDistance * (this.driving ? 1.4 : 1);
     this.distance = THREE.MathUtils.damp(this.distance, preferredDistance, 9, dt);

@@ -61,6 +61,7 @@ export function loadSettings() {
     sensitivityY: settingNumber(stored.sensitivityY, 0.2, 3, CAMERA_DEFAULTS.sensitivityY),
     cameraDistance: settingNumber(stored.cameraDistance, 2.2, 12, CAMERA_DEFAULTS.cameraDistance),
     invertY: stored.invertY === true,
+    cameraFollow: stored.cameraFollow !== false, // swing the camera behind you while moving
     audioVolume: settingNumber(stored.audioVolume, 0, 1, 0.8),
     showFps: stored.showFps !== false,
     residentController: CONTROLLERS.includes(params.get('controller') ?? stored.residentController) ? params.get('controller') ?? stored.residentController : 'compare',

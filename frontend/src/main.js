@@ -383,6 +383,14 @@ async function start() {
     const carPrompt = playing ? driving.update(dt) : null;
     const inCar = driving.driving && !driving.takeover;
     view.setDriving(inCar && !inspector.following);
+    // Camera auto-follow behind the direction of travel (camera/thirdPersonCamera.js).
+    if (inspector.following || demo.focus || bench || !playing) view.follow(null);
+    else if (inCar) view.follow(driving.car.heading, Math.abs(driving.car.speed) / 6);
+    else {
+      const speed = Math.hypot(player.velocity.x, player.velocity.z);
+      const along = Math.cos(player.heading - (view.yaw + Math.PI)); // 1 = walking away from the camera
+      view.follow(player.heading, Math.min(1, speed / 3) * THREE.MathUtils.clamp(along + 0.2, 0, 1));
+    }
     demo.update(dt);
     if (bench) view.yaw += dt * 0.1;
     const focus = benchFocus ?? demo.focus ?? (inspector.following ? inspector.person.position

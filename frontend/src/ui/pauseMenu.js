@@ -6,7 +6,7 @@ export class PauseMenu {
     this.message = document.getElementById('capture-message');
     this.resumeButton = document.getElementById('resume-game');
     this.form = this.dialog.querySelector('form');
-    const live = ['sensitivityX', 'sensitivityY', 'cameraDistance', 'audioVolume', 'invertY', 'showFps', 'residentController', 'signalPolicy', 'decisionSeconds',
+    const live = ['sensitivityX', 'sensitivityY', 'cameraDistance', 'audioVolume', 'invertY', 'cameraFollow', 'showFps', 'residentController', 'signalPolicy', 'decisionSeconds',
       'residentModel', 'dispatchStrategy', 'townEvents'];
     for (const key of [...live, 'quality', 'npcCount', 'trafficDensity']) {
       const input = this.form.elements[key];
