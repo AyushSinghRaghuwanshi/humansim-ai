@@ -1,0 +1,136 @@
+{
+  "days": 10,
+  "residents": 60,
+  "note": "Rules with seeded randomness; teleporting movement. A sanity check, not a research result.",
+  "results": [
+    {
+      "seed": 2026,
+      "start": {
+        "couples": 23,
+        "children": 18,
+        "households": 42
+      },
+      "end": {
+        "couples": 24,
+        "children": 18,
+        "households": 41,
+        "statuses": {
+          "married": 16,
+          "dating": 5,
+          "living together": 3
+        }
+      },
+      "events": {
+        "living together": 2,
+        "engaged": 5,
+        "argument": 1,
+        "married": 5,
+        "split": 1,
+        "turned down": 6,
+        "together": 2
+      },
+      "sample": [
+        "day 8 18:00 Steve and Claire got married",
+        "day 8 12:00 Chloe and Fraser are now going out",
+        "day 8 09:00 Shirley and Susan are now going out",
+        "day 7 21:00 Brian and Pauline got married",
+        "day 7 16:00 Malcolm asked Chloe out and was turned down",
+        "day 6 21:00 Fraser asked Chloe out and was turned down",
+        "day 6 16:00 Malcolm asked Chloe out and was turned down",
+        "day 6 14:00 Steve and Claire got engaged",
+        "day 6 11:00 Mohammed and Simran got married",
+        "day 5 14:00 Malcolm asked Chloe out and was turned down",
+        "day 5 12:00 Fraser asked Chloe out and was turned down",
+        "day 4 16:00 Malcolm and Margaret got married"
+      ]
+    },
+    {
+      "seed": 7,
+      "start": {
+        "couples": 23,
+        "children": 16,
+        "households": 43
+      },
+      "end": {
+        "couples": 25,
+        "children": 17,
+        "households": 38,
+        "statuses": {
+          "living together": 7,
+          "married": 14,
+          "dating": 3,
+          "engaged": 1
+        }
+      },
+      "events": {
+        "engaged": 4,
+        "living together": 6,
+        "together": 3,
+        "married": 3,
+        "argument": 3,
+        "split": 1,
+        "expecting": 1,
+        "baby": 1
+      },
+      "sample": [
+        "day 9 15:00 Lee and Helen got married",
+        "day 8 21:00 Niamh and Tariq moved in together",
+        "day 8 15:00 Simran and Steve moved in together",
+        "day 7 18:00 Brenda and Malcolm got engaged",
+        "day 7 09:00 Charlie and Zara welcomed a baby girl, Maisie",
+        "day 5 15:00 Lee and Helen got engaged",
+        "day 5 11:00 Fraser and Ayesha are now going out",
+        "day 5 09:00 Charlie and Zara are expecting a baby",
+        "day 3 23:00 Pauline and James split up (they had grown apart)",
+        "day 3 22:00 Steve and Simran are now going out",
+        "day 3 18:00 Chloe and Kwame got married",
+        "day 3 14:00 Brenda and Malcolm moved in together"
+      ]
+    },
+    {
+      "seed": 42,
+      "start": {
+        "couples": 23,
+        "children": 18,
+        "households": 42
+      },
+      "end": {
+        "couples": 25,
+        "children": 18,
+        "households": 40,
+        "statuses": {
+          "married": 12,
+          "engaged": 2,
+          "living together": 6,
+          "dating": 5
+        }
+      },
+      "events": {
+        "engaged": 8,
+        "living together": 4,
+        "affair": 2,
+        "found out": 2,
+        "split": 2,
+        "together": 4,
+        "turned down": 4,
+        "married": 6,
+        "seen": 1,
+        "argument": 2
+      },
+      "sample": [
+        "day 9 22:00 Andrew and Janet had a row",
+        "day 9 18:00 Andrew and Janet had a row",
+        "day 9 14:00 Darren and Nicola got engaged",
+        "day 9 10:00 Keith and Valerie got married",
+        "day 8 17:00 Paul and Simran got married",
+        "day 8 16:00 Ayesha and Steve got married",
+        "day 6 20:00 Joanne and Neil got engaged",
+        "day 6 18:00 Janet and Andrew are now going out",
+        "day 6 15:00 Kieran and Megan got married",
+        "day 6 14:00 Keith and Valerie got engaged",
+        "day 6 11:00 Gareth and Ngozi got married",
+        "day 5 21:00 Ayesha and Steve got engaged"
+      ]
+    }
+  ]
+}

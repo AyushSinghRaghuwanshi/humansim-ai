@@ -250,3 +250,14 @@ slots, illness lowers health so the existing "need for help nearby" input fires,
 changes trigger a replan. No event adds an observation feature, so every trained actor
 (schema 3) still loads, and the events double as a test of whether policies react to
 situations they didn't see in training.
+
+**D-034 · 2026-12-06 · Family life is a browser-side rule layer acting through plans.**
+Households, romance, children, splits and affairs change homes, plan slots, relationships and
+minds, never the observation vector. So the trained actors keep loading, and the RL policy
+carries out school runs and date nights the same way it carries out any plan slot. The layer is
+not mirrored in Python and is described as rules, not learned behaviour.
+
+**D-035 · 2026-12-06 · The LLM chooses words, not consequences, in resident conversations.**
+The model picks a topic from facts the speaker knows, a tone and the lines. The effects of a
+conversation are fixed in code and identical for template and model versions, so a model that
+hallucinates can at worst produce a rejected reply, never a change to the world.

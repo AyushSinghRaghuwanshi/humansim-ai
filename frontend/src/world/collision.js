@@ -77,6 +77,7 @@ export class CollisionWorld {
   }
 
   _pushCircle(pos, radius, c) {
+    if (c.down) return; // a knocked-over lamp post
     const dx = pos.x - c.x, dz = pos.z - c.z;
     const min = radius + c.r;
     const d2 = dx * dx + dz * dz;

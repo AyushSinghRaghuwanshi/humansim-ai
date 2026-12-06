@@ -216,16 +216,33 @@ export class LocalVoice {
   }
 }
 
-// Optional browser speech with a per-resident voice. Off unless the player turns it on.
-export function speak(text, resident) {
+// Voices that come with Windows, Edge and Chrome, by the name they report, so a woman resident
+// gets a woman's voice. British voices first; any English voice is the fallback.
+const FEMALE_VOICES = /hazel|susan|libby|sonia|maisie|mia|abbi|bella|hollie|olivia|kate|serena|martha|female|zira|aria|jenny|emma|natasha|clara/i;
+const MALE_VOICES = /george|ryan|thomas|alfie|elliot|ethan|noah|oliver|arthur|daniel|male|david|mark|guy|william|james/i;
+
+export function pickVoice(voices, gender, id = 0) {
+  const english = voices.filter((v) => v.lang?.startsWith('en'));
+  const british = english.filter((v) => /en[-_]GB/i.test(v.lang));
+  const wanted = gender === 'f' ? FEMALE_VOICES : gender === 'm' ? MALE_VOICES : null;
+  for (const pool of [british, english]) {
+    const matching = wanted ? pool.filter((v) => wanted.test(v.name) && !(gender === 'm' && /female/i.test(v.name))) : pool;
+    if (matching.length) return matching[id % matching.length];
+  }
+  return british[id % (british.length || 1)] ?? english[id % (english.length || 1)] ?? null;
+}
+
+// Optional browser speech with a per-resident voice. Off unless the player turns it on (V).
+// queue: wait for the current line instead of cutting it off (conversations between residents).
+export function speak(text, resident, { gender = null, queue = false } = {}) {
   const synth = globalThis.speechSynthesis;
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return false;
   const utterance = new SpeechSynthesisUtterance(text);
-  const voices = synth.getVoices().filter((v) => v.lang?.startsWith('en'));
-  if (voices.length) utterance.voice = voices[resident.id % voices.length];
-  utterance.pitch = 0.8 + resident.traits[2] * 0.4;
-  utterance.rate = 0.85 + resident.traits[2] * 0.25 + resident.traits[4] * 0.1;
-  synth.cancel();
+  const voice = pickVoice(synth.getVoices(), gender, resident.id);
+  if (voice) { utterance.voice = voice; utterance.lang = voice.lang; } else utterance.lang = 'en-GB';
+  utterance.pitch = 0.85 + resident.traits[2] * 0.3;
+  utterance.rate = 0.9 + resident.traits[2] * 0.2 + resident.traits[4] * 0.08;
+  if (!queue) synth.cancel();
   synth.speak(utterance);
   return true;
 }

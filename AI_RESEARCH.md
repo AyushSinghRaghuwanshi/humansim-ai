@@ -755,3 +755,60 @@ Code: `simulation/morality.py`, `simulation/minds.py`, `simulation/social.py`, `
 **Not done this round:**
 - Multi-day social network analysis: `evaluation/evaluate_multiday.py` is written but its results are not in yet.
 - Personality-driven animation, LLM phrasing of intents, a community-graph view, and integrating vehicles and ownership into resident decisions.
+
+## Family life, resident conversations and crashes (6 December 2026)
+
+**Family life** (`frontend/src/npc/family.js`, browser only). Residents now live in households:
+couples (dating, living together, engaged, married), children, single parents and young
+flat-sharers. Names are British and follow the avatar's gender; married couples share a
+surname. Over days of town time, crushes grow on attractive friends (attraction = seeded
+chemistry, age fit and similar temperament, zero when orientations don't fit), people ask each
+other out and are accepted or turned down, couples move in, get engaged and marry (friends get
+the wedding in their plans), have or adopt babies, row and split up. A couple's satisfaction
+drifts towards a level set by how well suited they are, less conflict and stress, with day-to-day
+noise. An affair needs an unhappy couple, mutual attraction and a resident whose own moral
+weights put little on honesty and promises; it is discovered only when the partner sees the
+lovers, or a friend who saw them decides (by loyalty and honesty) to tell. Households get school
+runs, family tea and date nights as plan slots, so the RL policy carries them out without any new
+observation feature: every trained actor still loads.
+
+These are hand-written rules with seeded randomness, and the timescale is compressed (a
+pregnancy lasts two game days). `evaluation/simulate_family.mjs` checks that the dynamics are
+neither frozen nor runaway (60 residents, 10 days, 3 seeds, `experiments/family_dynamics.json`):
+couples 23 → 24–25 per seed, 1–2 splits, 0–1 births, 4–8 engagements; one seed had two affairs,
+both discovered. An earlier version saturated satisfaction at 100% within a day and married
+everyone; the fixed-point model replaced it. No research claim rests on this layer.
+
+**Resident conversations** (`frontend/src/npc/conversations.js`). When two residents stop to
+chat near the camera, the opener brings up something they actually know: their own family news
+from the last day, a café they remember is shut, a friend they believe is unwell, their
+children, how their day is going, or the rain. Template lines are British English. With the
+local LLM on, the model gets the same facts with ids and must reply with JSON naming the fact it
+talks about; the validator rejects unknown topics, dropped facts, invented residents and badly
+formed exchanges, and the template conversation stands. What a conversation changes is fixed in
+code (the listener hears the news as an episode, the tone nudges friendship and conflict); the
+model only picks the topic, the tone and the words. You overhear conversations within 14 m, as
+subtitles and, with voices on (V), spoken in British voices that match the speaker's gender where
+the system has one.
+
+LLM conversations, Qwen 2.5 1.5B, `evaluation/evaluate_conversations.mjs`
+(`experiments/conversation_evaluation.json`), pairs and facts from the game's own layers:
+
+| Run | n | Passed validator | Topic was a fact, when passed | Median latency |
+|---|---|---|---|---|
+| 1: strict topic ids | 30 | 37% | 45% | 1.24 s |
+| 2: labels mapped to ids ("nothing in particular" → small talk) | 30 | 83% | 24% | 1.27 s |
+| 3: prompt asks A to raise an item | 30 | 60% | 50% | 1.30 s |
+| 4 (shipped): run 3 + longer token limit | 40 | 65% | 42% | 1.35 s |
+
+The main failure in run 1 was the model naming an option by its label instead of its id. In run
+3, truncated JSON appeared; a longer limit removed it. Samples are small and the model samples at
+temperature 0.8, so differences of ±15 points between runs are within noise. Rejected replies
+fall back to templates, so what players hear is always grounded.
+
+**Crashes** (`frontend/src/world/impacts.js`). Hard hits throw sparks from the bumper, shake the
+camera and rock the car on its suspension; a vehicle that is hit rocks too and its driver stops
+for a few seconds. Lamp posts topple when a car hits one above 4.5 m/s (a rod pivoting about its
+base, with a small bounce), stop blocking, and come back after two minutes when nobody is
+watching. Checked in the browser: at 12 m/s the car knocked a post down, slowed to 9.4 m/s, and
+the post settled flat across the road.

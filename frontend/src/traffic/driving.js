@@ -26,9 +26,15 @@ function approachSpeed(speed, target, change) {
   return speed + Math.sign(delta) * Math.min(Math.abs(delta), change);
 }
 
+// Rock a vehicle on its suspension: pitch (nose down positive) and roll in radians, decaying
+// (drawn in carVisuals.js).
+export function joltCar(car, pitch, roll) {
+  car.jolt = { pitch: (car.jolt?.pitch ?? 0) * 0.5 + pitch, roll: (car.jolt?.roll ?? 0) * 0.5 + roll, t: 0 };
+}
+
 export class Driving {
-  constructor({ player, traffic, npcs, fights, collision, heightAt, hud, sounds }) {
-    Object.assign(this, { player, traffic, npcs, fights, collision, heightAt, hud, sounds });
+  constructor({ player, traffic, npcs, fights, collision, heightAt, hud, sounds, impacts = null }) {
+    Object.assign(this, { player, traffic, npcs, fights, collision, heightAt, hud, sounds, impacts });
     this.car = null;
     this.steer = 0;
     this.keys = player.keys;
@@ -266,6 +272,13 @@ export class Driving {
       for (const end of [1.15, -1.15]) {
         const x = car.position.x + fx * end, z = car.position.z + fz * end;
         const bumper = this.bumper.set(x, 0, z);
+        if (this.impacts?.breakables.collide(bumper, 0.95, v * Math.sign(end), { x: fx * Math.sign(end), z: fz * Math.sign(end) })) {
+          this.sounds.thump(Math.min(1.5, Math.abs(v) / 10));
+          this.impacts.sparks.burst({ x, y: 0.45, z }, { x: fx * Math.sign(v), z: fz * Math.sign(v) }, Math.abs(v) / 12);
+          this.impacts.shake.add(Math.min(0.25, Math.abs(v) / 80));
+          joltCar(car, 0.05, 0);
+          v *= 0.78;
+        }
         this.collision.resolve(bumper, 0.95, others);
         car.position.x += bumper.x - x;
         car.position.z += bumper.z - z;
@@ -275,6 +288,7 @@ export class Driving {
     const expected = Math.abs(v) * dt;
     if (expected - moved > 0.02) {
       if (Math.abs(v) > 6) this.sounds.thump(Math.min(1.5, Math.abs(v) / 12));
+      if (Math.abs(v) > 4) this.crash(car, v, fx, fz);
       v *= Math.max(0, moved / expected) * 0.7;
     }
     car.speed = v;
@@ -287,6 +301,27 @@ export class Driving {
     this.player.heading = car.heading;
     this.hud.setSpeed(Math.abs(v) * 3.6);
     return 'E / G  get out';
+  }
+
+  // A hard stop against a wall or another vehicle: sparks at the bumper, a camera jolt, the car
+  // rocks on its suspension, and a vehicle that was hit rocks too and stops for a moment.
+  crash(car, v, fx, fz) {
+    const strength = Math.min(1.6, Math.abs(v) / 10);
+    const s = Math.sign(v);
+    const at = { x: car.position.x + fx * 1.9 * s, y: 0.5, z: car.position.z + fz * 1.9 * s };
+    car.damage = Math.min(1, (car.damage ?? 0) + strength * 0.08);
+    if (!this.impacts) return;
+    this.impacts.sparks.burst(at, { x: -fz, z: fx }, strength);
+    this.impacts.sparks.burst(at, { x: fz, z: -fx }, strength * 0.7);
+    this.impacts.shake.add(0.08 + strength * 0.22);
+    joltCar(car, -0.07 * strength * s, (Math.random() - 0.5) * 0.05 * strength);
+    const hit = this.traffic.cars.find((other) => other !== car && Math.hypot(other.position.x - at.x, other.position.z - at.z) < (other.length ?? 4.4) / 2 + 1.2);
+    if (hit) {
+      const side = Math.sin(hit.heading - car.heading);
+      joltCar(hit, 0.05 * strength, 0.09 * strength * Math.sign(side || 1));
+      hit.stunned = Math.max(hit.stunned ?? 0, 2 + strength * 2);
+      hit.damage = Math.min(1, (hit.damage ?? 0) + strength * 0.08);
+    }
   }
 
   hitPeople(car, v) {

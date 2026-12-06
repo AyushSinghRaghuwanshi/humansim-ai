@@ -9,6 +9,7 @@ import { SWEEPS, SWEEP_VALUES } from '../npc/residentPolicy.js';
 //   Decision  the controller's actual output: probabilities, latency, measured counterfactuals
 //   Ties      relationship graph and list
 //   Town      event timeline, police dispatch and models in use
+//   Family    household, partner, children, crushes, secrets and the town's family news
 // Every section says what produced it: learned (PPO), rules, procedural or LLM.
 
 const percent = (value) => `${Math.round(value * 100)}%`;
@@ -16,7 +17,7 @@ const title = (name) => name[0].toUpperCase() + name.slice(1);
 const hour = (value) => `${String(Math.floor(value)).padStart(2, '0')}:${String(Math.floor((value % 1) * 60)).padStart(2, '0')}`;
 const clock = (minute) => hour((minute % 1440) / 60);
 const bar = (value, width = 10) => '█'.repeat(Math.round(value * width)).padEnd(width, '·');
-export const TABS = ['Resident', 'Mind', 'Decision', 'Ties', 'Town'];
+export const TABS = ['Resident', 'Mind', 'Decision', 'Ties', 'Town', 'Family'];
 
 export class ResidentInspector {
   constructor(director) {
@@ -118,7 +119,7 @@ export class ResidentInspector {
     const r = person.resident;
     const decision = person.residentEnabled ? r.decision : null;
     this.showDecision(r, this.tab === 0 || this.tab === 2 ? decision : null, this.director.lastInferenceMs, this.tab === 2);
-    const lines = [this.residentTab, this.mindTab, this.decisionTab, this.tiesTab, this.townTab][this.tab].call(this, person, r, decision);
+    const lines = [this.residentTab, this.mindTab, this.decisionTab, this.tiesTab, this.townTab, this.familyTab][this.tab].call(this, person, r, decision);
     if (this.tab === 3) this.drawGraph(r);
     this.summary.textContent = `${person.name} · ${TABS[this.tab]}`;
     const scroll = this.content.scrollTop;
@@ -294,6 +295,41 @@ export class ResidentInspector {
       if (e.police) lines.push(`      → ${e.police}`);
     }
     if (!events.timeline.length) lines.push('Nothing has happened yet. Events start about 40 town-minutes in.');
+    return lines;
+  }
+
+  familyTab(person, r) {
+    const family = this.director.family;
+    if (!family) return ['Family life is off.'];
+    const f = family.describe(r.id);
+    const lines = [`${f.name} · ${r.age} · ${f.gender === 'f' ? 'woman' : 'man'} · ${f.orientation}  [family life: hand-written rules with seeded randomness]`];
+    lines.push(`Status          ${f.status}${f.partner != null ? ` with ${this.name(f.partner)}` : ''}${f.expecting ? ' · expecting a baby' : ''}`);
+    if (f.satisfaction != null) lines.push(`Happy together  ${bar(f.satisfaction)} ${percent(f.satisfaction)}  [drifts towards how well suited they are, less conflict and stress]`);
+    if (f.household) {
+      const h = f.household;
+      const who = [...h.members.map((m) => this.name(m)), ...h.kids.map((k) => `${k.first} (${k.age === 0 ? 'baby' : `${k.age}`})`)];
+      lines.push(`Home            ${this.place(r.home)}${h.flatmates ? ' (flat share)' : ''}${who.length ? ` with ${who.join(', ')}` : ', lives alone'}`);
+    }
+    if (f.kids.length) lines.push(`Children        ${f.kids.map((k) => `${k.first} ${k.surname}, ${k.age === 0 ? 'baby' : k.age}`).join(' · ')}`);
+    if (f.exes.length) lines.push(`Exes            ${f.exes.map((id) => this.name(id)).join(', ')}`);
+    lines.push('', 'Fancies  [grows on attractive friends; attraction = chemistry, age fit, similar temperament]');
+    for (const c of f.crushes) lines.push(`${this.name(c.id).padEnd(18)} ${bar(c.level)} ${percent(c.level)}`);
+    if (!f.crushes.length) lines.push('Nobody in particular.');
+    lines.push('', 'Secrets  [only you can see these; residents learn them by seeing or being told]');
+    if (f.affair) lines.push(f.affair.cheat === r.id ? `Seeing ${this.name(f.affair.lover)} behind ${this.name(f.affair.partner)}'s back` : `Seeing ${this.name(f.affair.cheat)}, who is with ${this.name(f.affair.partner)}`);
+    for (const a of f.knowsSecret) lines.push(`Saw ${this.name(a.cheat)} with ${this.name(a.lover)}; hasn't told ${this.name(a.partner)} yet`);
+    if (!f.affair && !f.knowsSecret.length) lines.push('None.');
+    lines.push('', 'Conversations  [templates or local LLM; the model picks the topic from facts the speaker knows]');
+    const talks = this.director.conversations?.recentFor(r.id) ?? [];
+    for (const c of talks.slice(0, 3)) {
+      const other = c.a === r.id ? c.b : c.a;
+      lines.push(`${clock(c.minute)} with ${this.name(other)} · ${c.tone} · ${c.by}`);
+      for (const l of c.lines) lines.push(`   ${l.speaker === 'A' ? c.ctx.A.first : c.ctx.B.first}: ${l.text}`);
+    }
+    if (!talks.length) lines.push('None overheard yet.');
+    lines.push('', 'Family news in town');
+    for (const e of family.timeline.filter((x) => !x.secret).slice(0, 12)) lines.push(`${clock(e.minute)} ${e.text}`);
+    if (!family.timeline.some((x) => !x.secret)) lines.push('Nothing yet. Couples move in, marry, have babies and split up over days of town time (T speeds time up).');
     return lines;
   }
 

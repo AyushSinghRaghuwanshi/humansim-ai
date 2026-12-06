@@ -386,6 +386,8 @@ class Car {
     if (this.yieldingTo) limit = Math.min(limit, 2.5);
 
     let target = Math.min(limit, Math.max(0, (room - 0.5) * 1.2));
+    // Just been hit (traffic/driving.js crash): the driver stops for a moment.
+    if (this.stunned > 0) { this.stunned -= dt; target = 0; }
     // A moment's reaction before moving off from a standstill.
     if (this.speed < 0.3 && target > 1.5) {
       if (this.reacting <= 0) this.reacting = profile.reactionDelay;

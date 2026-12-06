@@ -22,7 +22,12 @@ const LAST = ['Vega', 'Okafor', 'Raman', 'Whitcombe', 'Ferreira', 'Mori', 'Diall
   'Novak', 'Sato', 'Haddad', 'Moreau', 'Brooks', 'Holm', 'Cruz', 'Petrova', 'Callahan', 'Lindqvist', 'Mensah',
   'Ortiz', 'Kowalski', 'Nakamura', 'Reyes', 'Byrne', 'Adeyemi', 'Rossi', 'Chen', 'Duarte'];
 // Stepping through both lists at different strides gives a few hundred distinct names.
-export const nameFor = (id) => `${FIRST[(id * 7) % FIRST.length]} ${LAST[(id * 11 + 3) % LAST.length]}`;
+export const defaultName = (id) => `${FIRST[(id * 7) % FIRST.length]} ${LAST[(id * 11 + 3) % LAST.length]}`;
+// The game swaps in the family layer's British names (setNameSource); Python fixtures and tests
+// keep the default list.
+let nameSource = null;
+export const nameFor = (id) => nameSource?.(id) ?? defaultName(id);
+export function setNameSource(fn) { nameSource = fn; }
 const OCCUPATIONS = ['Accountant', 'Designer', 'Technician', 'Administrator'];
 
 const round3 = (x) => Math.round(x * 1000) / 1000;

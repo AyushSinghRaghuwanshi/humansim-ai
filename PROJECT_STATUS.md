@@ -1,5 +1,19 @@
 # Project status
 
+## 6 December 2026: family life, resident conversations, British voices, crashes
+
+| Feature | Status |
+|---|---|
+| Households, British names by gender, couples, children, flat-shares | Implemented (`npc/family.js`), tested (7 tests), checked in the game |
+| Romance over days: crushes, asking out, moving in, engagement, weddings, babies/adoption, rows, splits | Implemented as seeded rules; headless 10-day check across 3 seeds shows change without runaway (`experiments/family_dynamics.json`) |
+| Affairs, witnesses, telling the partner, forgiveness or a split | Implemented; tested (discovery by the partner); seen in 1 of 3 headless seeds |
+| School runs, family tea, date nights as plan slots | Implemented; carried out by the existing policy, no schema change |
+| Inspector **Family** tab | Implemented and checked in the game |
+| Resident-to-resident conversations (templates; optional local LLM with validator) | Implemented and tested; LLM pass rate 65% on 40 cases, the rest fall back to templates (`experiments/conversation_evaluation.json`) |
+| British, gender-matched voices (V) | Implemented; depends on the voices installed in the browser/OS. Not listened to by a person yet |
+| Crash feel: sparks, camera shake, cars rocking, hit cars stopping, lamp posts falling | Implemented; checked in the browser by script (post knocked over at 12 m/s, no console errors). Not yet felt by a player at the keyboard |
+| Open from the request | Voice input (local Whisper), opening hours, enterable buildings, child avatars, a British-looking town (the current town is Miami-style) |
+
 ## 5 December 2026, round 8: society layer (stable checkpoint)
 
 - **Residents now have minds.** Moral weights, feelings, beliefs about others, ties, promises and structured messages are simulated in Python and mirrored in the browser; a parity fixture checks they agree.

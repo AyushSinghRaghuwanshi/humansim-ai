@@ -196,5 +196,6 @@ export function buildCity(layout, scene, quality) {
     colliders: { boxes: buildings.boxes, circles: props.circles },
     bulbMaterial: props.bulbs,
     poolMaterial: props.pools,
+    lamps: props.lamps,
   };
 }

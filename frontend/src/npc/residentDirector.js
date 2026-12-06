@@ -4,7 +4,8 @@ import { ACT, ACTIONS, DECISION_SECONDS } from './society.js';
 import { ACTIONS4, SocialSociety } from './social.js';
 import { ResidentSave } from './residentSave.js';
 import { ResidentPolicy, sampleAction } from './residentPolicy.js';
-import { LlmPlanner } from './plans.js';
+import { LlmPlanner, setNameSource } from './plans.js';
+import { FamilyLife } from './family.js';
 import { SocialEvents } from './socialEvents.js';
 
 function browserStorage() {
@@ -42,6 +43,19 @@ export class ResidentDirector {
     // Gatherings, illness, moved shifts, rain, lost property and get-togethers residents organise
     // (npc/socialEvents.js); the inspector shows the log.
     this.events = new SocialEvents(this.world, { names: (id) => this.people[id]?.name ?? `Resident ${id + 1}` });
+    // Households, romance, children, break-ups and affairs (npc/family.js). Names follow the avatar:
+    // a woman's outfit gets a woman's name, and married couples share a surname.
+    this.family = new FamilyLife(this.world, {
+      genders: (id) => (/Female/.test(this.people[id]?.outfit ?? '') ? 'f' : 'm'),
+      onName: (id, name) => { if (this.people[id]) this.people[id].name = name; },
+    });
+    this.familyKey = `${this.storage.key}.family`;
+    try {
+      if (restored) this.family.load(JSON.parse(browserStorage()?.getItem(this.familyKey) ?? 'null'));
+    } catch {
+      // A damaged family save starts the households afresh.
+    }
+    setNameSource((id) => this.family.name(id));
     this.people.forEach((person, i) => {
       const r = this.world.residents[i];
       person.resident = r;
@@ -73,7 +87,13 @@ export class ResidentDirector {
   }
 
   save() {
-    if (this.settings.residentController !== 'legacy') this.storage.save();
+    if (this.settings.residentController === 'legacy') return;
+    this.storage.save();
+    try {
+      browserStorage()?.setItem(this.familyKey, JSON.stringify(this.family));
+    } catch {
+      // Storage full or blocked: the family state lives on in memory.
+    }
   }
 
   greet(person) {
@@ -129,6 +149,7 @@ export class ResidentDirector {
       this.sync();
       this.world.advance(minutes);
       if (this.settings.townEvents !== false) this.events.update();
+      this.family.update();
       for (const person of this.people) {
         const r = person.resident;
         if (!r.unavailable) {

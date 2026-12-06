@@ -105,6 +105,7 @@ export function buildProps(layout, root, { shadows }) {
 
   let bulbs = null;
   let pools = null;
+  let lampSet = null;
   const lamps = ofKind('streetlight');
   if (lamps.length) {
     const post = mergeGeometries([
@@ -112,17 +113,22 @@ export function buildProps(layout, root, { shadows }) {
       new THREE.BoxGeometry(0.08, 0.08, 1.4).translate(0, 5.5, 0.65),
       new THREE.CylinderGeometry(0.16, 0.16, 0.25, 8).translate(0, 0.12, 0),
     ]);
-    scatter(post, new THREE.MeshStandardMaterial({ color: '#30353b', roughness: 0.5, metalness: 0.7 }), lamps);
+    const postMaterial = new THREE.MeshStandardMaterial({ color: '#30353b', roughness: 0.5, metalness: 0.7 });
+    const postMesh = scatter(post, postMaterial, lamps);
     bulbs = new THREE.MeshStandardMaterial({ color: '#fff4dc', emissive: '#ffd28a', emissiveIntensity: 0 });
-    scatter(new THREE.BoxGeometry(0.4, 0.12, 0.6).translate(0, 5.42, 1.25), bulbs, lamps, { castShadow: false });
+    const bulbMesh = scatter(new THREE.BoxGeometry(0.4, 0.12, 0.6).translate(0, 5.42, 1.25), bulbs, lamps, { castShadow: false });
     // Fake light: a soft additive splash on the pavement instead of hundreds of real lights.
     pools = new THREE.MeshBasicMaterial({
       map: TX.lightPoolTexture(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
     });
     const splash = new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2).translate(0, 0.03, 1.25);
-    scatter(splash, pools, lamps, { castShadow: false }).renderOrder = 2;
-    lamps.forEach((p) => circles.push({ x: p.x, z: p.z, r: 0.2, height: 5.6 * (p.scale ?? 1) }));
+    const poolMesh = scatter(splash, pools, lamps, { castShadow: false });
+    poolMesh.renderOrder = 2;
+    const lampCircles = lamps.map((p) => ({ x: p.x, z: p.z, r: 0.2, height: 5.6 * (p.scale ?? 1), kind: 'lamp' }));
+    circles.push(...lampCircles);
+    // Lamp posts can be knocked down by cars (world/impacts.js).
+    lampSet = { items: lamps, circles: lampCircles, meshes: [postMesh, bulbMesh, poolMesh], geometry: post, material: postMaterial };
   }
 
-  return { circles, bulbs, pools };
+  return { circles, bulbs, pools, lamps: lampSet };
 }

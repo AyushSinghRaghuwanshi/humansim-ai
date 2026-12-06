@@ -1,0 +1,507 @@
+{
+  "summary": {
+    "model": "qwen2.5:1.5b",
+    "n": 40,
+    "valid": 0.65,
+    "withFacts": 24,
+    "validWithFacts": 0.625,
+    "topicIsFactWhenValid": 0.4230769230769231,
+    "reasons": {
+      "ok": 26,
+      "unknown topic id": 8,
+      "invented person or bad field": 1,
+      "fact dropped or invented person": 2,
+      "bad line count": 3
+    },
+    "latency_ms": {
+      "median": 1349,
+      "p90": 2347
+    }
+  },
+  "rows": [
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": "kids-0",
+      "usedFact": true,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1795,
+      "sample": [
+        "A: Rosie's been asking about that new IKEA table she saw in the local store. What do you think about furniture?",
+        "B: Oh, I've seen that table too. It's pretty affordable and fits well in any room. I'd love to get one for myself. What about you, Priya?"
+      ]
+    },
+    {
+      "facts": 2,
+      "bond": "neighbours who barely know each other",
+      "topic": null,
+      "usedFact": false,
+      "valid": false,
+      "reason": "unknown topic id",
+      "ms": 1260,
+      "sample": "{\n  \"topic\": \"Malcolm and Margaret got engaged\",\n  \"tone\": \"neutral\",\n  \"lines\": [\n    {\"speaker\": \"A\", \"text\": \"So, any chance we could catch up with Malcolm and Margaret soon? They’re planning a surprise engagement...\"},\n    {\"speaker\": \"B\", \"text\": \"Oh yeah, that sounds exciting! I hope they have"
+    },
+    {
+      "facts": 1,
+      "bond": "good friends",
+      "topic": null,
+      "usedFact": false,
+      "valid": false,
+      "reason": "invented person or bad field",
+      "ms": 1656,
+      "sample": "{\"topic\": \"small talk\", \"tone\": \"warm\", \"lines\": [{\"speaker\": \"A\", \"text\": \"Hey Chloe, have you been to the Sunset Market lately? I haven't been there in a while and I've been hearing about it closing. How do you think it's going?\"}, {\"speaker\": \"B\", \"text\": \"Yeah, I've been meaning to go. I heard i"
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1044,
+      "sample": [
+        "A: Hey Pat, what’s cooking around here?",
+        "B: Oh, just the usual, what about you?"
+      ]
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": "closure-0",
+      "usedFact": true,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1198,
+      "sample": [
+        "A: You know, the sunset market's closed today. How about a cup of tea in the park?",
+        "B: That sounds nice. I could use a break."
+      ]
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": null,
+      "usedFact": false,
+      "valid": false,
+      "reason": "fact dropped or invented person",
+      "ms": 1290,
+      "sample": "{\n  \"topic\": \"kids-0\",\n  \"tone\": \"warm\",\n  \"lines\": [\n    {\"speaker\": \"A\", \"text\": \"Hey Malcolm, how's your son doing with his art project?\"},\n    {\"speaker\": \"B\", \"text\": \"He's doing great, Siobhan. Thanks for asking. He's been working on a new piece about the local trees. I think it'll be amazing!"
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": null,
+      "usedFact": false,
+      "valid": false,
+      "reason": "unknown topic id",
+      "ms": 1340,
+      "sample": "{\n  \"topic\": \"Sunset Market is shut\",\n  \"tone\": \"warm\",\n  \"lines\": [\n    {\n      \"speaker\": \"A\",\n      \"text\": \"Hi, Malcolm! I hear you’re not feeling well today. How are you holding up?\"\n    },\n    {\n      \"speaker\": \"B\",\n      \"text\": \"Hey Harry, it’s nice of you to ask. I’ve been feeling a bit un"
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 911,
+      "sample": [
+        "A: Hi Niamh, nice day, isn't it?",
+        "B: Yes, it's a bit chilly today, isn't it?"
+      ]
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1242,
+      "sample": [
+        "A: Hey Darren, nice day, isn't it?",
+        "B: Yes, it's lovely. How are you, Niamh? I've been meaning to ask about the new car you've got. Is it a Tesla?"
+      ]
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": null,
+      "usedFact": false,
+      "valid": false,
+      "reason": "unknown topic id",
+      "ms": 1427,
+      "sample": "{\n  \"topic\": \"Sunset Market is shut\",\n  \"tone\": \"warm\",\n  \"lines\": [\n    {\n      \"speaker\": \"A\",\n      \"text\": \"Hey, did you hear about the sunset market closing? I was planning on going there with my wife.\"\n    },\n    {\n      \"speaker\": \"B\",\n      \"text\": \"Yeah, I heard about that. They've been hav"
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1108,
+      "sample": [
+        "A: Hey Brian, how's the market doing? It's not open today, is it?",
+        "B: Ah, yes, that's right. The sun's starting to set and I've been looking forward to it."
+      ]
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": "closure-0",
+      "usedFact": true,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1349,
+      "sample": [
+        "A: Hey, have you heard about the sunset market closing? Steve and I have been planning to go tomorrow, but it's a shame they're shutting it down.",
+        "B: Oh, that's a shame. It's always a pleasure to explore the market. Maybe we could meet up later to find some great finds."
+      ]
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1420,
+      "sample": [
+        "A: The weather is really nice today, isn't it? Have you seen the sun yet?",
+        "B: Yes, it's out in the middle of the day. I was just going for a walk when I saw it. What about you? Did you see the pelican there?"
+      ]
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 873,
+      "sample": [
+        "A: Hi, do you like the weather today?",
+        "B: Yeah, quite nice. The birds are singing in the trees."
+      ]
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": "closure-0",
+      "usedFact": true,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1386,
+      "sample": [
+        "A: Hey Malcolm, have you heard about Mama Rosa's Trattoria? Callum says it's closed for good.",
+        "B: Oh no, that's too bad. I haven't been there in a while, but it always smelled good."
+      ]
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": null,
+      "usedFact": false,
+      "valid": false,
+      "reason": "bad line count",
+      "ms": 3255,
+      "sample": "{\n  \"topic\": \"nothing in particular\",\n  \"tone\": \"warm\",\n  \"lines\": [\n    {\"speaker\": \"A\", \"text\": \"It's nice seeing the sun today, isn't it?\"},\n    {\"speaker\": \"B\", \"text\": \"Yes, it's been a bit gloomy lately. What do you like to do in the afternoon?\"},\n    {\"speaker\": \"A\", \"text\": \"I like walking b"
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": "kids-0",
+      "usedFact": true,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1399,
+      "sample": [
+        "A: Hey Fraser, have you seen my son Teddy around? He's been asking about the new garden project you're working on.",
+        "B: No, I haven't seen him. Where is he from now? Maybe he's just out running around?"
+      ]
+    },
+    {
+      "facts": 1,
+      "bond": "married",
+      "topic": "kids-0",
+      "usedFact": true,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1321,
+      "sample": [
+        "A: Florence is such a good little girl! What's she up to today?",
+        "B: She's helping me make a presentation for the office. It's a bit silly, but she's been really excited about it."
+      ]
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": null,
+      "usedFact": false,
+      "valid": false,
+      "reason": "fact dropped or invented person",
+      "ms": 1946,
+      "sample": "{\n  \"topic\": \"kids-0\",\n  \"tone\": \"warm\",\n  \"lines\": [\n    {\"speaker\": \"A\", \"text\": \"Hey Darren, how's the garden coming along? I've been thinking about maybe adding some more flowers in the backyard. Have you ever considered planting some for the kids? It would be lovely. What do you think?\"},\n    {"
+    },
+    {
+      "facts": 0,
+      "bond": "acquaintances",
+      "topic": null,
+      "usedFact": false,
+      "valid": false,
+      "reason": "unknown topic id",
+      "ms": 1003,
+      "sample": "{\n  \"topic\": \"weather\",\n  \"tone\": \"warm\",\n  \"lines\": [\n    {\"speaker\": \"A\", \"text\": \"Hey Sim, how's the weather today?\"},\n    {\"speaker\": \"B\", \"text\": \"Ah, nice and sunny, not too hot but not too cold. You?\"}\n  ]\n}"
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": "closure-0",
+      "usedFact": true,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1424,
+      "sample": [
+        "A: Hey Zara, have you been to Lagoon Espresso lately? They're shutting it down, right?",
+        "B: Yes, I've been there a couple of times. They have a good selection of pastries and coffee. I'll definitely miss it."
+      ]
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1167,
+      "sample": [
+        "A: Hi, Niamh. What's the weather like today?",
+        "B: Oh, I'm not really into that stuff. How about you?"
+      ]
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 2347,
+      "sample": [
+        "A: The weather has been nice lately, hasn't it?",
+        "B: Yes, it's been quite pleasant. How about you?",
+        "A: Oh, I've been working on a new project at the office.",
+        "B: That sounds interesting. What's it about?",
+        "A: It's all about improving the efficiency of our systems.",
+        "B: Interesting. I've been keeping up with the latest developments in the industry. What do you think is the next big thing?"
+      ]
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1230,
+      "sample": [
+        "A: Good morning, Nigel. How's your garden coming along?",
+        "B: It's going well, Trevor. Thanks for asking. I've been planting some flowers this week."
+      ]
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1089,
+      "sample": [
+        "A: Did you hear about the new restaurant opening next door? They're serving the best pizza I've ever tasted.",
+        "B: Sounds exciting! I've been wanting to try it. Have you been there yet?"
+      ]
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": "kids-0",
+      "usedFact": true,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1399,
+      "sample": [
+        "A: Florence's been asking about this new shop down the street. Thought I'd ask if you've heard anything about it.",
+        "B: Oh, yes! That's where the new restaurant opened. Sounds great. Florence always talks about it."
+      ]
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": null,
+      "usedFact": false,
+      "valid": false,
+      "reason": "bad line count",
+      "ms": 994,
+      "sample": "{\"topic\": \"small talk\", \"tone\": \"warm\", \"lines\": [{\"speaker\": \"A\", \"text\": \"It's nice to see you today. How's the weather?\", \"speaker\": \"B\", \"text\": \"Oh, it's a bit chilly. How about you? Did you do any errands today?\"}]}"
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": null,
+      "usedFact": false,
+      "valid": false,
+      "reason": "unknown topic id",
+      "ms": 1544,
+      "sample": "{\n  \"topic\": \"something nice\",\n  \"tone\": \"warm\",\n  \"lines\": [\n    {\"speaker\": \"A\", \"text\": \"Jack, do you know that the park behind my house is starting to bloom now? It's so pretty.\"},\n    {\"speaker\": \"B\", \"text\": \"Yes, I do. I've been trying to get Jack to plant something. He's been so reluctant, t"
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": null,
+      "usedFact": false,
+      "valid": false,
+      "reason": "unknown topic id",
+      "ms": 1367,
+      "sample": "{\n  \"topic\": \"Closure\",\n  \"tone\": \"warm\",\n  \"lines\": [\n    {\n      \"speaker\": \"A\",\n      \"text\": \"Do you know that Mama Rosa's Trattoria is shutting down? They say it's moving to a new location next month.\"\n    },\n    {\n      \"speaker\": \"B\",\n      \"text\": \"I heard that. The food there was amazing. I"
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": "kids-0",
+      "usedFact": true,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1274,
+      "sample": [
+        "A: Rosie's been showing me her art class, how she's painting the trees in the park. What do you think?",
+        "B: That's great! She's so talented. She'll definitely be an artist when she grows up."
+      ]
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1340,
+      "sample": [
+        "A: Have you seen the new coffee shop downtown? I heard it's amazing.",
+        "B: Yeah, I've heard that. It's got some really good coffees. Mind if I join you next time?"
+      ]
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1493,
+      "sample": [
+        "A: Rachel, have you seen the new book I was telling you about? I'm dying to get my hands on it.",
+        "B: Nigel, I've been meaning to ask you about the community garden. It's been a lot of work getting it back in order."
+      ]
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": null,
+      "usedFact": false,
+      "valid": false,
+      "reason": "bad line count",
+      "ms": 2893,
+      "sample": "{\n  \"topic\": \"nothing in particular\",\n  \"tone\": \"warm\",\n  \"lines\": [\n    {\"speaker\": \"A\", \"text\": \"Hi Pauline! Nice day, isn't it?\"},\n    {\"speaker\": \"B\", \"text\": \"Yes, quite nice. I'm just getting ready for the evening. How about you, Chloe?\"},\n    {\"speaker\": \"A\", \"text\": \"I'm working on some tax "
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": null,
+      "usedFact": false,
+      "valid": false,
+      "reason": "unknown topic id",
+      "ms": 1587,
+      "sample": "{\n  \"topic\": \"Pelican Grill is shut\",\n  \"tone\": \"warm\",\n  \"lines\": [\n    {\n      \"speaker\": \"A\",\n      \"text\": \"Hey Siobhan, I'm just checking in, I haven't seen you at the store lately. \"\n    },\n    {\n      \"speaker\": \"B\",\n      \"text\": \"Oh, hey Priya! Yeah, I haven't been there since the pandemic."
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1091,
+      "sample": [
+        "A: Hi there! It's nice to see you again.",
+        "B: Hi Fraser, nice to see you too."
+      ]
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1139,
+      "sample": [
+        "A: Hey, Jack. Nice day, isn't it?",
+        "B: Yeah, it's pretty nice. How's your project going?"
+      ]
+    },
+    {
+      "facts": 2,
+      "bond": "neighbours who barely know each other",
+      "topic": "closure-1",
+      "usedFact": true,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1281,
+      "sample": [
+        "A: Hey Brenda, have you heard about Lagoon Espresso closing?",
+        "B: Oh, that’s too bad. I heard they were struggling with the pandemic. I hope they find a new lease soon."
+      ]
+    },
+    {
+      "facts": 0,
+      "bond": "neighbours who barely know each other",
+      "topic": "small talk",
+      "usedFact": false,
+      "valid": true,
+      "reason": "ok",
+      "ms": 2497,
+      "sample": [
+        "A: Hello, Siobhan! It's so nice to see you. How's your garden coming along?",
+        "B: Thanks, Niamh! It's been quite a project, but I finally finished the back fence. We're going to put in some flowers next year. How about you?",
+        "A: I'm glad to see it's thriving. I've been thinking about upgrading my desk. Maybe we can help each other out with a few things?",
+        "B: That would be lovely, Niamh! We could share some bookshelves and some tools. It might make our little corner of the town even livelier."
+      ]
+    },
+    {
+      "facts": 1,
+      "bond": "neighbours who barely know each other",
+      "topic": "closure-0",
+      "usedFact": true,
+      "valid": true,
+      "reason": "ok",
+      "ms": 1361,
+      "sample": [
+        "A: Hey Steve, I heard Mama Rosa's Trattoria is closed? Did you ever go there before?",
+        "B: Oh yeah, I went there once. The pasta was amazing. I loved the red sauce though. What do you think, Callum?"
+      ]
+    },
+    {
+      "facts": 1,
+      "bond": "good friends",
+      "topic": null,
+      "usedFact": false,
+      "valid": false,
+      "reason": "unknown topic id",
+      "ms": 1425,
+      "sample": "{\n  \"topic\": \"The Crab Pot is shut\",\n  \"tone\": \"warm\",\n  \"lines\": [\n    {\"speaker\": \"A\", \"text\": \"Yes, I heard it's closed. The crab pot has been a local tradition for years. It's too bad. \"},\n    {\"speaker\": \"B\", \"text\": \"I agree. It's a shame to see it go. But what else do you suggest for a good c"
+    }
+  ]
+}

@@ -22,6 +22,8 @@ No install is needed; the policies are small networks run in plain JavaScript.
 | Generalisation | Curriculum and domain randomisation over random layouts, populations, closures and events | `training/curriculum.py`, `simulation/events.py` |
 | Town events | Community gatherings, illness, shift changes, café closures and rain, acting only through what residents can perceive | `simulation/events.py`, `frontend/src/npc/townEvents.js` |
 | Police dispatch | Coordinated planner: k-medoids patrol zones and exact officer–incident assignment over walking distance | `frontend/src/police/dispatch.js` |
+| Family life | Households, British names, couples, children, crushes, weddings, babies, splits and affairs that witnesses can reveal, as seeded rules acting through plans | `frontend/src/npc/family.js` |
+| Conversations | Residents talk to each other about what they actually know; optional local LLM with a grounding validator; British voices | `frontend/src/npc/conversations.js` |
 | Explainability | Inspector with decision reasons, feature-group ablations, input sweeps, relationship graph and town timeline | `frontend/src/ui/residentInspector.js` |
 
 Cars stop on red and decide on amber by stopping distance. Pedestrians wait for the walk
@@ -44,6 +46,7 @@ Every number below is in `experiments/`. Hypotheses were written in
 | Do domain randomisation and a curriculum help on unseen towns? (round 7) | Randomisation raised plan adherence on unseen layouts by +0.010 (p = 0.0005); the curriculum was slightly *worse* than plain randomisation (−0.004, p = 0.04). Gains are small because the fixed-layout policy already generalised. Helping ill residents did not emerge (rules 27%, learned ≈ 0%) |
 | Does coordinated police dispatch beat nearest-officer? (round 7b) | Yes, under heavy load: responses 76 s faster [55, 99] and 33 points more incidents reached within 4 minutes (20 paired seeds, p = 0.0001) |
 | Is LLM dialogue grounded? | Raw 1.5B replies kept the key fact only 16.7% of the time. With the grounding validator, 95% of what players see is grounded (median latency 766 ms) |
+| Can a 1.5B LLM write grounded resident conversations? | 65% of its conversations pass the grounding validator (40 cases); the rest fall back to templates. Median 1.35 s locally |
 | Browser performance | 120 residents at 45 FPS on an integrated GPU; the policy batch costs 0.81 ms per frame. Rendering, not AI, sets the frame time (101 FPS at low quality) |
 
 Full write-ups, including the failures and their diagnoses, are in [AI_RESEARCH.md](AI_RESEARCH.md).

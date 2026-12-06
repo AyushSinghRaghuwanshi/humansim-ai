@@ -149,7 +149,7 @@ export class CarVisuals {
       // Distant vehicles refresh at the preset's animation rate; parked ones only on change.
       if (distance > NEAR && slot.clock < this.refresh && !slot.hidden) continue;
       const lights = this.lightState(car, lightsOn, blink, flash);
-      const key = car.kerbParked ? `${car.position.x},${car.position.z},${car.heading},${lights.key},${distance > this.wheelsVisible}` : null;
+      const key = car.kerbParked && !car.jolt ? `${car.position.x},${car.position.z},${car.heading},${lights.key},${distance > this.wheelsVisible}` : null;
       if (key !== null && key === slot.key) continue;
       slot.key = key ?? '';
       slot.clock = 0;
@@ -158,7 +158,16 @@ export class CarVisuals {
 
       const matrix = this.matrix;
       this.local.position.set(car.position.x, car.position.y + 0.01, car.position.z);
-      this.local.rotation.set(0, car.heading, 0);
+      // A jolted car rocks on its suspension for a second (driving.js joltCar).
+      let pitch = 0, roll = 0;
+      if (car.jolt) {
+        car.jolt.t += Math.max(dt, slot.clock);
+        const fade = Math.exp(-4.5 * car.jolt.t) * Math.cos(car.jolt.t * 17);
+        pitch = car.jolt.pitch * fade;
+        roll = car.jolt.roll * fade;
+        if (car.jolt.t > 1.4) car.jolt = null;
+      }
+      this.local.rotation.set(pitch, car.heading, roll, 'YXZ');
       this.local.scale.set(1, 1, 1);
       this.local.updateMatrix();
       matrix.copy(this.local.matrix);
