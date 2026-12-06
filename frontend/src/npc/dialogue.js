@@ -1,4 +1,5 @@
 import { backgroundFetch } from './modelGate.js';
+import { naturalVoice } from './naturalVoice.js';
 // What residents say. Every line is built from the speaker's own state: personality shapes how
 // they talk, and their memories, needs, mood and history with the player decide what they talk
 // about. A resident can only mention a closure or a hazard they saw themselves or were told about,
@@ -239,6 +240,8 @@ export function pickVoice(voices, gender, id = 0) {
 // Optional browser speech with a per-resident voice. Off unless the player turns it on (V).
 // queue: wait for the current line instead of cutting it off (conversations between residents).
 export function speak(text, resident, { gender = null, queue = false, localOnly = false } = {}) {
+  // Natural local voice when the voice server is installed (see naturalVoice.js).
+  if (naturalVoice.ready) return naturalVoice.speak(text, resident, { gender, urgent: !queue });
   const synth = globalThis.speechSynthesis;
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return false;
   const utterance = new SpeechSynthesisUtterance(text);

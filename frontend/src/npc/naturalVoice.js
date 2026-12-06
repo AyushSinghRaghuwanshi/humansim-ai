@@ -1,0 +1,110 @@
+// Natural resident voices from the local dev server (frontend/voiceServer.js, Kokoro-82M).
+// Lines are spoken a sentence at a time: the first sentence plays while the next is made.
+// When the voice server isn't there (the public build, or the add-on not installed) `ready`
+// stays false and speak() in dialogue.js uses the browser's own voices.
+
+const FEMALE = ['bf_emma', 'bf_isabella', 'bf_alice', 'bf_lily'];
+const MALE = ['bm_george', 'bm_lewis', 'bm_daniel', 'bm_fable'];
+
+// Very short bits ("Well…") are joined to what follows, so the voice doesn't stop and start.
+export const sentences = (text) => {
+  const parts = (text.match(/[^.!?…]+(?:[.!?…]+["'”’)]*|$)/g) ?? [text]).map((s) => s.trim()).filter(Boolean);
+  const joined = [];
+  for (const part of parts) {
+    if (joined.length && joined.at(-1).length < 16) joined[joined.length - 1] += ` ${part}`;
+    else joined.push(part);
+  }
+  // A long opening sentence is split at its first comma, so the voice starts sooner.
+  const comma = joined[0]?.length > 50 ? joined[0].indexOf(', ', 12) : -1;
+  if (comma > 0) joined.splice(0, 1, joined[0].slice(0, comma + 1), joined[0].slice(comma + 2));
+  return joined;
+};
+
+export const voiceFor = (id, gender) => {
+  const pool = gender === 'f' ? FEMALE : gender === 'm' ? MALE : [...FEMALE, ...MALE];
+  return pool[Math.abs(id) % pool.length];
+};
+
+class NaturalVoice {
+  constructor() {
+    this.ready = false;
+    this.generation = 0;
+    this.playing = Promise.resolve();
+    this.sources = new Set();
+    this.requests = new Set();
+  }
+
+  async check() {
+    try {
+      const response = await fetch(new URL('__voice', document.baseURI), { signal: AbortSignal.timeout(3000) });
+      this.ready = response.ok && (await response.json()).ready === true;
+    } catch {
+      this.ready = false;
+    }
+    return this.ready;
+  }
+
+  context() {
+    this.audio ??= new AudioContext();
+    if (this.audio.state === 'suspended') this.audio.resume().catch(() => {});
+    return this.audio;
+  }
+
+  fetchLine(text, voice, speed, urgent) {
+    const controller = new AbortController();
+    this.requests.add(controller);
+    return fetch(new URL('__voice', document.baseURI), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+      body: JSON.stringify({ text, voice, speed, urgent }),
+    })
+      .then((response) => (response.ok ? response.arrayBuffer() : null))
+      .then((wav) => (wav ? this.context().decodeAudioData(wav) : null))
+      .catch(() => null)
+      .finally(() => this.requests.delete(controller));
+  }
+
+  // urgent: the player's own conversation (it interrupts anything playing); otherwise the line
+  // waits its turn, like overheard chatter.
+  speak(text, resident, { gender = null, urgent = true } = {}) {
+    if (urgent) this.stop();
+    const generation = this.generation;
+    const voice = voiceFor(resident.id, gender);
+    // Calm, easy-going people speak a little slower; lively ones a little faster.
+    const speed = 0.94 + (resident.traits?.[2] ?? 0.5) * 0.1 + (resident.traits?.[4] ?? 0.5) * 0.06;
+    const audio = sentences(text).map((part) => this.fetchLine(part, voice, speed, urgent));
+    this.playing = this.playing.then(async () => {
+      for (const next of audio) {
+        const buffer = await next;
+        if (generation !== this.generation) return;
+        if (buffer) await this.play(buffer);
+      }
+    });
+    return true;
+  }
+
+  play(buffer) {
+    return new Promise((resolve) => {
+      const context = this.context();
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(context.destination);
+      source.onended = () => { this.sources.delete(source); resolve(); };
+      this.sources.add(source);
+      source.start();
+    });
+  }
+
+  stop() {
+    this.generation++;
+    for (const request of this.requests) request.abort();
+    this.requests.clear();
+    for (const source of this.sources) { try { source.stop(); } catch { /* already stopped */ } }
+    this.sources.clear();
+    this.playing = Promise.resolve();
+  }
+
+  get speaking() { return this.sources.size > 0 || this.requests.size > 0; }
+}
+
+export const naturalVoice = new NaturalVoice();
+if (typeof document !== 'undefined') naturalVoice.check();

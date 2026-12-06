@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
+import { voiceServer } from './voiceServer.js';
 
 // Dev-server only: POST /__capture?name=foo.png with an image body saves it to docs/media, so
 // README screenshots can be taken from the running game (window.__capture in src/main.js).
@@ -29,7 +30,7 @@ const capture = {
 
 export default defineConfig({
   base: './',
-  plugins: [capture],
+  plugins: [capture, voiceServer()],
   server: { port: Number(process.env.PORT ?? 5173), strictPort: true },
   build: { chunkSizeWarningLimit: 900 }, // three.js alone is ~600 kB minified
 });

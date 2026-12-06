@@ -18,11 +18,11 @@ import { ThirdPersonCamera } from './camera/thirdPersonCamera.js';
 import { NavGraph } from './nav/navGraph.js';
 import { Wanderers, outfitsFor } from './npc/wanderers.js';
 import { ResidentDirector } from './npc/residentDirector.js';
-import { buildPrompt, groundedFacts, LocalVoice, speak, speechStyle } from './npc/dialogue.js';
+import { speak } from './npc/dialogue.js';
 import { Conversations } from './npc/conversations.js';
-import { answerPlayerQuestion } from './npc/playerQuestions.js';
 import { PushToTalk } from './player/pushToTalk.js';
 import { withPlayerPriority } from './npc/modelGate.js';
+import { PlayerChat } from './npc/playerChat.js';
 import { ResidentInspector } from './ui/residentInspector.js';
 import { Hud } from './ui/hud.js';
 import { Minimap, districtAt } from './ui/minimap.js';
@@ -228,58 +228,46 @@ async function start() {
     postFx.setSize(window.innerWidth, window.innerHeight);
   });
 
-  // Grounded procedural dialogue, optionally rephrased by a local model when one answers in time.
-  // Talking to someone is the player's request, so it goes ahead of the residents' own model work
-  // (see modelGate.js) and is given time to answer.
-  const voice = new LocalVoice({ fetcher: (...args) => globalThis.fetch(...args), timeoutMs: 20_000 });
+  // Face-to-face conversation (E to say hello, hold R to speak): the resident replies as
+  // themself through the local model (see playerChat.js). The player's turn goes ahead of the
+  // residents' own model work (modelGate.js), and the resident stops and faces the player while
+  // listening, thinking and answering.
+  const chat = new PlayerChat({ world: director.world, family: director.family });
+  window.__humansimChat = chat;
+  if (settings.localModel) chat.warmUp();
   const talkFailure = (status, name) => ({
-    busy: `${name} is still thinking…`,
     'timed out': `${name} took too long to answer. Try again.`,
     unreachable: "Can't reach the local model. Is Ollama running?",
     'rejected output': `${name} couldn't find the words. Try again.`,
   }[status] ?? `The local model gave no usable answer (${status}). Try again.`);
-  const talkTo = async (npc) => {
-    const r = npc.resident;
-    const style = speechStyle(r.traits);
-    const facts = groundedFacts(r, director.world, (id) => director.people[id]?.name.split(' ')[0] ?? 'someone');
+  const inEarshot = (npc) => !player.down && !player.arrested && !driving.driving
+    && Math.hypot(npc.position.x - player.position.x, npc.position.z - player.position.z) < 4;
+  const converse = async (npc, said) => {
     if (!settings.localModel) {
       hud.showNotice('Press L to enable local resident dialogue.');
       return;
     }
-    const mood = { happiness: r.happiness, fear: r.fear, stress: r.stress, fatigue: r.fatigue };
-    const key = `${r.id}:${JSON.stringify(facts)}:${Math.round(r.happiness * 4)}`;
-    const prompt = buildPrompt({ name: npc.name, occupation: r.occupation, doing: npc.doing, style, facts, mood });
-    hud.showNotice(`${npc.name} is thinking…`);
-    const reply = await withPlayerPriority(async () => {
-      const first = await voice.rephrase(key, prompt, facts);
-      // A reply that fails the grounding checks gets one more try.
-      return first ?? (voice.status === 'rejected output' ? voice.rephrase(`${key}#retry`, prompt, facts) : null);
-    });
-    if (nearbyTalker() !== npc) return;
+    const r = npc.resident;
+    npc.holdConversation(25);
+    hud.showNotice(said ? `You: “${said}” · ${npc.name} is thinking…` : `${npc.name} is thinking…`);
+    const reply = await withPlayerPriority(() => chat.reply(r, said, { doing: npc.doing, hour: dayNight.hours, raining: director.events.raining }));
+    if (!playing || !inEarshot(npc)) return;
     if (!reply) {
-      hud.showNotice(talkFailure(voice.status, npc.name));
+      npc.holdConversation(4);
+      hud.showNotice(talkFailure(chat.status, npc.name));
       return;
     }
-    hud.showDialogue(npc.name, reply.line, `local LLM · ${reply.intent}`);
+    // Stay for the answer plus a moment to reply to it.
+    npc.holdConversation(6 + reply.line.length * 0.07, true);
+    hud.showDialogue(npc.name, reply.line, `local LLM · feels ${reply.feeling === 'same' ? 'the same' : reply.feeling} about you`);
     if (settings.voice) speak(reply.line, r, { gender: genderOf(r), localOnly: true });
   };
-  window.__humansimVoice = voice;
+  const talkTo = (npc) => converse(npc, null);
   const pushToTalk = new PushToTalk({
     onStatus: (text) => hud.showNotice(text),
     async onQuestion(npc, question) {
-      if (!playing || nearbyTalker() !== npc) return;
-      const r = npc.resident;
-      const context = { resident: r, world: director.world, family: director.family, doing: npc.doing,
-        raining: director.events.raining, hour: dayNight.hours, stars: fights.stars };
-      hud.showNotice(`You: “${question}” · ${npc.name} is thinking…`);
-      const answer = await withPlayerPriority(() => answerPlayerQuestion(question, context, { useModel: settings.localModel }));
-      if (!playing || nearbyTalker() !== npc) return;
-      if (!answer.line) {
-        hud.showNotice(answer.source);
-        return;
-      }
-      hud.showDialogue(npc.name, answer.line, answer.source);
-      speak(answer.line, r, { gender: genderOf(r), localOnly: true });
+      if (!playing || !inEarshot(npc)) return;
+      await converse(npc, question);
     },
   });
   window.addEventListener('keyup', (event) => { if (event.code === 'KeyR') pushToTalk.stop(); });
@@ -344,7 +332,10 @@ async function start() {
           break;
         }
         const npc = nearbyTalker();
-        if (npc?.residentEnabled) pushToTalk.start(npc);
+        if (npc?.residentEnabled) {
+          npc.holdConversation(15);
+          pushToTalk.start(npc);
+        }
         else hud.showNotice('Move closer to a resident to ask a question.');
         break;
       }

@@ -40,6 +40,7 @@ logo, font, layout artwork or text from Rockstar's games.
 | Asset | Source | Licence | Checked |
 |---|---|---|---|
 | Whisper Tiny English, quantised ONNX conversion | [Xenova model card](https://huggingface.co/Xenova/whisper-tiny.en/tree/79fb389fc764e7c395bd330e9531d9d32ada7049), pinned in `scripts/setup-whisper.ps1` | The conversion's model card declares Apache-2.0. [OpenAI's original Whisper](https://github.com/openai/whisper/blob/main/LICENSE) uses MIT. The model files are kept in a local ignored directory. | 2026-12-06 |
+| Kokoro-82M voices, quantised ONNX conversion | [onnx-community model card](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/tree/1939ad2a8e416c0acfeecc08a694d14ef25f2231), pinned with a checksum in `scripts/setup-voice.ps1`; the eight British voice styles come with the `kokoro-js` package | Apache-2.0 (model and `kokoro-js`). Kokoro's `phonemizer` dependency bundles eSpeak NG, which is **GPL-3.0**, so the voice runs only in the local dev server (`frontend/voiceServer.js`) from `node_modules` and the ignored model folder. It is not in the repository or the public build, where residents use the browser's voices. | 2026-12-06 |
 | Transformers.js browser inference | [Hugging Face Transformers.js](https://github.com/huggingface/transformers.js/blob/main/LICENSE) via the pinned npm dependency | Apache-2.0 | 2026-12-06 |
 
 The visible school-age children use Microsoft's `Female_Child_01` and `Male_Child_01` Rocketbox

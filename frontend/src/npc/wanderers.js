@@ -328,6 +328,7 @@ export class Wanderer {
           if (this.chatTime > 0) {
             this.chatTime -= dt;
             facePlayer();
+            if (this.chatTime <= 0) this.body.setTalking(false);
           } else if (this.route.length) {
             wantedSpeed = this.followRoute(this.walkSpeed);
           }
@@ -464,6 +465,16 @@ export class Wanderer {
   chat() {
     this.chatTime = 5;
     this.body.setTalking(true);
+  }
+
+  // Stop and face the player for a while: listening to them, thinking, or answering.
+  // Talking is true only while their own line is being said.
+  holdConversation(seconds, talking = false) {
+    if (this.state !== 'wander') return;
+    this.endChat();
+    this.chatTime = Math.max(this.chatTime, seconds);
+    this.speed = 0;
+    this.body.setTalking(talking);
   }
 
   // What they say when you press E. Scripted lines that depend on what's happened.
