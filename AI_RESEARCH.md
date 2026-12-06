@@ -89,6 +89,16 @@ The initial seed-7 checkpoint recorded 295,200 training decisions and is availab
 gameplay testing. The held-out comparison is specified as H31–H32.
 [Hypotheses and evaluation protocol](docs/HYPOTHESES_V2.md)
 
+On the two held-out British layouts, the three seeds collected 295,200, 292,320
+and 295,200 training decisions. **H31 was unsupported**. Both conditions averaged
+0.033 pickups per episode, with a paired difference of 0 (95% CI [0, 0], p = 1).
+**H32 reversed**. With target context, average child wellbeing was 0.9663 versus
+0.9703 with distance and context masked. The paired difference was −0.003998
+(95% CI [−0.006371, −0.001728], p = 0.0162, nine pairs). Both actors reached
+about 0.913 episode-average hunger. These results establish a working choice
+interface and give no evidence that this training budget teaches childcare.
+[Recorded evaluation](experiments/resident_choice_evaluation.json)
+
 ### Schema 6 nutrition diagnostic
 
 The original pilot recorded 3,006,720 decisions from training seed 7. Its evaluation
