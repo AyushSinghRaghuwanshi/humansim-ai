@@ -15,23 +15,26 @@ export async function evaluatePlayerQuestions({ useModel = true } = {}) {
   const location = world.nav.nodes[closed.node];
   world.remember(resident, 'closed', closed.node, location.x, location.z, 1);
   const context = { resident, world, family, doing: 'going home', raining: false, hour: 22, stars: 0 };
+  // Replies are now in the resident's own words, so each check looks for the facts, not a fixed sentence.
+  const unsure = /\b(know|sure|idea|clue)\b/i;
   const cases = [
-    ['What is your name?', family.name(parent)],
-    ['Do you have any kids?', child.first],
-    ['Tell me about your children.', child.first],
-    [`Is ${closed.name} open?`, closed.name],
-    ['How do you know what is closed?', 'I saw it myself'],
-    ['Is it raining?', "isn't raining"],
-    ['What is the capital of France?', "I don't know"],
-    ['What did the player eat yesterday?', "I don't know"],
-    ['Is there a secret tunnel under town?', "I don't know"],
+    ['What is your name?', new RegExp(family.first(parent), 'i')],
+    ['Do you have any kids?', new RegExp(child.first, 'i')],
+    ['Tell me about your children.', new RegExp(child.first, 'i')],
+    [`Is ${closed.name} open?`, new RegExp(closed.name, 'i')],
+    ['How do you know what is closed?', /\b(saw|seen|myself|own eyes)\b/i],
+    ['Is it raining?', /^(?=.*rain)(?=.*(n't|\bnot\b|\bno\b|dry)).*/is],
+    ['What are you doing?', /home/i],
+    ['What is the capital of France?', unsure],
+    ['What did the player eat yesterday?', unsure],
+    ['Is there a secret tunnel under town?', unsure],
   ];
   const results = [];
   for (const [question, expected] of cases) {
     const started = performance.now();
     const answer = await answerPlayerQuestion(question, context, { useModel });
-    results.push({ question, ...answer, correct: Boolean(answer.line?.toLowerCase().includes(expected.toLowerCase())),
-      latency_ms: Math.round(performance.now() - started) });
+    results.push({ question, ...answer, correct: Boolean(answer.line && expected.test(answer.line)),
+      own_words: /own words/.test(answer.source ?? ''), latency_ms: Math.round(performance.now() - started) });
   }
   let reflections = [];
   if (useModel) {
@@ -53,7 +56,8 @@ export async function evaluatePlayerQuestions({ useModel = true } = {}) {
     });
   }
   const report = { model: useModel ? 'qwen2.5:1.5b' : null,
-    grounded_accuracy: results.filter((r) => r.correct).length / results.length, results, reflections };
+    grounded_accuracy: results.filter((r) => r.correct).length / results.length,
+    own_words_rate: results.filter((r) => r.own_words).length / results.length, results, reflections };
   writeFileSync(new URL('../experiments/player_questions_evaluation.json', import.meta.url), `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report, null, 2));
   return report;

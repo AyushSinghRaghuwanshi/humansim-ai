@@ -1,20 +1,39 @@
 const SAMPLE_RATE = 16_000;
 const MAX_RECORDING_MS = 12_000;
 const TRANSCRIPT_TIMEOUT_MS = 45_000;
+const MIN_SECONDS = 0.4;
+const SILENCE_RMS = 0.003;
 
-async function samplesForWhisper(blob) {
-  const decoder = new AudioContext();
-  try {
-    const audio = await decoder.decodeAudioData(await blob.arrayBuffer());
-    const resampler = new OfflineAudioContext(1, Math.ceil(audio.duration * SAMPLE_RATE), SAMPLE_RATE);
-    const source = resampler.createBufferSource();
-    source.buffer = audio;
-    source.connect(resampler.destination);
-    source.start();
-    return (await resampler.startRendering()).getChannelData(0);
-  } finally {
-    await decoder.close();
+// Raw microphone samples straight from the audio graph. Recording compressed audio and decoding it
+// again failed in some browsers ("Unable to decode audio data"); raw samples need no codec.
+const TAP = `class Tap extends AudioWorkletProcessor {
+  process(inputs) { const channel = inputs[0] && inputs[0][0]; if (channel) this.port.postMessage(channel.slice(0)); return true; }
+}
+registerProcessor('pcm-tap', Tap);`;
+let tapUrl;
+
+export async function resampleForWhisper(chunks, rate) {
+  const length = chunks.reduce((n, c) => n + c.length, 0);
+  if (!length) return new Float32Array(0);
+  const resampler = new OfflineAudioContext(1, Math.ceil(length * SAMPLE_RATE / rate), SAMPLE_RATE);
+  const buffer = resampler.createBuffer(1, length, rate);
+  const data = buffer.getChannelData(0);
+  let offset = 0;
+  for (const chunk of chunks) {
+    data.set(chunk, offset);
+    offset += chunk.length;
   }
+  const source = resampler.createBufferSource();
+  source.buffer = buffer;
+  source.connect(resampler.destination);
+  source.start();
+  return (await resampler.startRendering()).getChannelData(0);
+}
+
+export function loudness(samples) {
+  let sum = 0;
+  for (const x of samples) sum += x * x;
+  return samples.length ? Math.sqrt(sum / samples.length) : 0;
 }
 
 export class PushToTalk {
@@ -27,28 +46,36 @@ export class PushToTalk {
 
   async start(resident) {
     if (this.session) return;
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    if (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === 'undefined') {
       this.onStatus('Microphone recording needs a secure browser tab.');
       return;
     }
 
-    const session = { resident, recorder: null, chunks: [], cancelled: false };
+    const session = { resident, chunks: [], cancelled: false, recording: false };
     this.session = session;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (session.cancelled || this.session !== session) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
-      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
       session.stream = stream;
-      session.recorder = new MediaRecorder(stream);
-      session.recorder.ondataavailable = (event) => {
-        if (event.data.size) session.chunks.push(event.data);
-      };
-      session.recorder.onstop = () => this.finish(session);
-      session.recorder.start();
+      if (session.cancelled || this.session !== session) return this.release(session);
+      const context = new AudioContext();
+      session.context = context;
+      tapUrl ??= URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }));
+      await context.audioWorklet.addModule(tapUrl);
+      if (session.cancelled || this.session !== session) return this.release(session);
+      const source = context.createMediaStreamSource(stream);
+      const tap = new AudioWorkletNode(context, 'pcm-tap');
+      const mute = context.createGain();
+      mute.gain.value = 0;
+      tap.port.onmessage = ({ data }) => { if (session.recording) session.chunks.push(data); };
+      source.connect(tap).connect(mute).connect(context.destination);
+      await context.resume();
+      session.recording = true;
       session.timer = setTimeout(() => this.stop(), MAX_RECORDING_MS);
-      this.onStatus('Listening… Release R to send.');
+      // The key may already be up if the permission prompt took a while.
+      if (session.stopRequested) this.stop();
+      else this.onStatus('Listening… Release R to send.');
     } catch {
       if (this.session === session) {
         this.cancel();
@@ -60,35 +87,47 @@ export class PushToTalk {
   stop() {
     const session = this.session;
     if (!session) return;
-    clearTimeout(session.timer);
-    if (session.recorder?.state === 'recording') session.recorder.stop();
-    else if (!session.recorder) this.cancel();
-    session.stream?.getTracks().forEach((track) => track.stop());
+    if (!session.recording) {
+      // Still waiting for the microphone: finish as soon as it is ready.
+      session.stopRequested = true;
+      return;
+    }
+    session.recording = false;
+    const rate = session.context.sampleRate;
+    this.release(session);
+    this.finish(session, rate);
   }
 
   cancel() {
     const session = this.session;
     if (!session) return;
     session.cancelled = true;
-    this.stopTracks(session);
+    session.recording = false;
+    this.release(session);
     this.session = null;
     this.cancelInference?.();
   }
 
-  stopTracks(session) {
+  release(session) {
     clearTimeout(session.timer);
-    if (session.recorder?.state === 'recording') session.recorder.stop();
     session.stream?.getTracks().forEach((track) => track.stop());
+    if (session.context && session.context.state !== 'closed') session.context.close().catch(() => {});
   }
 
-  async finish(session) {
+  async finish(session, rate) {
     if (session.cancelled || this.session !== session) return;
-    this.onStatus('Transcribing on this device…');
     try {
-      if (!session.chunks.length) return;
-      const blob = new Blob(session.chunks, { type: session.recorder.mimeType });
-      const audio = await samplesForWhisper(blob);
-      if (session.cancelled) return;
+      const seconds = session.chunks.reduce((n, c) => n + c.length, 0) / rate;
+      if (seconds < MIN_SECONDS) {
+        this.onStatus('Hold R while you speak, then let go.');
+        return;
+      }
+      const audio = await resampleForWhisper(session.chunks, rate);
+      if (loudness(audio) < SILENCE_RMS) {
+        this.onStatus('No sound from the microphone. Check which microphone the browser is using.');
+        return;
+      }
+      this.onStatus('Transcribing on this device…');
       const text = await this.transcribe(audio);
       if (session.cancelled) return;
       if (text) await this.onQuestion(session.resident, text);
