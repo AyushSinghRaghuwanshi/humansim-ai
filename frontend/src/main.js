@@ -42,6 +42,7 @@ import { Pickups } from './economy/pickups.js';
 import { Police } from './police/police.js';
 import { Missions } from './missions/missions.js';
 import { BonnetSmoke, Breakables, Shake, Sparks } from './world/impacts.js';
+import { visualPreview } from './world/visualPreview.js';
 
 const PLAYER_OUTFIT = 'Male_Adult_01';
 const TIME_SPEEDS = [1, 10, 60];
@@ -433,6 +434,8 @@ async function start() {
   const benchParams = new URLSearchParams(location.search);
   const bench = benchParams.has('bench') ? new Benchmark({ settings, director, renderer, params: benchParams }) : null;
   const benchFocus = bench ? player.position.clone() : null;
+  const preview = visualPreview({ layout, camera, dayNight, city, player, interiors, streetLights });
+  if (preview) hud.start.classList.add('hidden');
   // ?capture: expose a few objects so scripts/capture.mjs can place the camera for doc screenshots.
   if (benchParams.has('capture')) window.__shots = { view, player, inspector, director, demo, traffic, settings, layout, heightAt: city.heightAt };
   const endDemo = (event) => {
@@ -472,6 +475,10 @@ async function start() {
 
   // Development only: a handle for debugging and screenshots from the console.
   if (import.meta.env.DEV) window.humansim = { traffic, player, view, director, camera, npcs, police, renderer, scene, settings, impacts, driving, city };
+  if (preview) {
+    await preview(renderer, () => postFx.render(dayNight.nightFactor));
+    return;
+  }
   renderer.setAnimationLoop((now) => {
     renderer.info.reset();
     const elapsed = lastFrame == null ? 0 : (now - lastFrame) / 1000;
