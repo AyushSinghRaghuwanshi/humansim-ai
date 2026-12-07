@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as TX from './textures.js';
 import { buildBuildings } from './buildings.js';
 import { buildProps } from './props.js';
+import { addScenery } from './scenery.js';
 
 // Turns city_layout.json (written by scripts/export_city.py) into a scene.
 
@@ -49,7 +50,7 @@ function addGround(layout, root) {
   const sand = new THREE.MeshStandardMaterial({
     map: layout.theme === 'british' ? TX.grassTexture() : TX.sandTexture(), roughness: 1,
   });
-  root.add(flatPlane(half * 2 + 120, half * 2 + 120, sand, 0, -0.02, 0, 6));
+  root.add(flatPlane(half * 2, half * 2, sand, 0, -0.02, 0, 6));
   if (layout.source) {
     root.add(flatPlane(half * 2, half * 2, TX.photoMaterial('concrete_pavement', { tile: 3 }), 0, 0, 0, 1));
     return;
@@ -168,10 +169,15 @@ function addBlocks(layout, root) {
   // A bigger town has dozens of blocks, so all slabs go in one mesh and all lawns in another.
   const slabs = [];
   const lawns = [];
+  const kerbs = [];
   for (const blk of layout.blocks) {
     const w = blk.x1 - blk.x0, d = blk.z1 - blk.z0;
     const cx = (blk.x0 + blk.x1) / 2, cz = (blk.z0 + blk.z1) / 2;
     slabs.push(tiledBox(w, kerbHeight, d, 1).translate(cx, kerbHeight / 2, cz));
+    for (const side of [-1, 1]) {
+      kerbs.push(tiledBox(w, 0.06, 0.17, 0.7).translate(cx, kerbHeight - 0.025, cz + side * (d / 2 - 0.09)));
+      kerbs.push(tiledBox(0.17, 0.06, d - 0.34, 0.7).translate(cx + side * (w / 2 - 0.09), kerbHeight - 0.025, cz));
+    }
     const lawn = new THREE.PlaneGeometry(w - sw * 2, d - sw * 2).rotateX(-Math.PI / 2);
     const uv = lawn.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * (w - sw * 2)) / 5, (uv.getY(i) * (d - sw * 2)) / 5);
@@ -203,6 +209,9 @@ function addBlocks(layout, root) {
   const slabMesh = new THREE.Mesh(mergeGeometries(slabs), paving);
   slabMesh.receiveShadow = true;
   root.add(slabMesh);
+  const kerbMesh = new THREE.Mesh(mergeGeometries(kerbs), TX.photoMaterial('concrete_pavement', { tile: 1, color: '#a8a397' }));
+  kerbMesh.receiveShadow = true;
+  root.add(kerbMesh);
   const lawnMesh = new THREE.Mesh(mergeGeometries(lawns), grass);
   lawnMesh.receiveShadow = true;
   root.add(lawnMesh);
@@ -214,6 +223,7 @@ export function buildCity(layout, scene, quality) {
   scene.add(root);
 
   addGround(layout, root);
+  addScenery(layout, root, quality);
   if (layout.source) addMappedStreets(layout, root);
   else {
     addRoadMarkings(layout, root);
@@ -231,6 +241,7 @@ export function buildCity(layout, scene, quality) {
   return {
     root,
     heightAt,
+    updateVisualDetail: buildings.updateDetail,
     nightMaterials: buildings.nightMaterials,
     cameraBlockers: buildings.blockers.concat(props.circles.map(({ x, z, r, height }) => new THREE.Box3(
       new THREE.Vector3(x - r, 0, z - r),

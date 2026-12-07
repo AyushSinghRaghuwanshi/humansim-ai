@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // A fixed set of cameras for comparing the same view across visual changes.
-export function visualPreview({ layout, camera, dayNight, city, player, interiors, streetLights }) {
+export function visualPreview({ layout, camera, dayNight, city, player, interiors, streetLights, traffic }) {
   if (!import.meta.env.DEV) return null;
   const label = new URLSearchParams(location.search).get('visuals');
   if (!['before', 'after', 'preview'].includes(label)) return null;
@@ -39,6 +39,8 @@ export function visualPreview({ layout, camera, dayNight, city, player, interior
       }
       dayNight.update(0, eye, city);
       streetLights.update(1, eye, dayNight.nightFactor);
+      traffic.visuals?.update(traffic.cars, 1, dayNight.nightFactor, eye);
+      city.updateVisualDetail?.(eye);
       renderer.info.reset();
       if (interiors.mode) renderer.render(interiors.mode.scene, camera);
       else renderExterior();

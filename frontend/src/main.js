@@ -87,6 +87,7 @@ async function start() {
 
   const city = buildCity(layout, scene, quality);
   const collision = new CollisionWorld(city.colliders, layout.half_extent);
+  collision.walkingEdge = true;
   const dayNight = new DayNight(scene, renderer, quality);
   const nav = new NavGraph(layout);
   // Benches people can sit on; the seat is a hand's width in front of the bench's middle.
@@ -492,9 +493,13 @@ async function start() {
   if (new URLSearchParams(location.search).has('demo')) demo.start();
   // ?bench: fixed camera, hands-free performance measurement (ui/benchmark.js).
   const benchParams = new URLSearchParams(location.search);
+  const smoke = import.meta.env.DEV && benchParams.has('smoke');
   const bench = benchParams.has('bench') ? new Benchmark({ settings, director, renderer, params: benchParams }) : null;
   const benchFocus = bench ? player.position.clone() : null;
-  const preview = visualPreview({ layout, camera, dayNight, city, player, interiors, streetLights });
+  const preview = visualPreview({ layout, camera, dayNight, city, player, interiors, streetLights, traffic });
+  if ((smoke || preview) && (await traffic.visuals?.distantReady) === false) {
+    throw new Error('The comparison could not load the distant vehicle models.');
+  }
   if (preview) hud.start.classList.add('hidden');
   // ?capture: expose a few objects so scripts/capture.mjs can place the camera for doc screenshots.
   if (benchParams.has('capture')) window.__shots = { view, player, inspector, director, demo, traffic, settings, layout, heightAt: city.heightAt };
@@ -525,6 +530,7 @@ async function start() {
   });
 
   let lastFrame;
+  let smokeFrames = 0;
   const stats = { fps: 0, frameMs: 0, drawCalls: 0, triangles: 0 };
   hud.setLoading(null);
   // Handy from the dev-tools console, and used for benchmarking.
@@ -610,7 +616,7 @@ async function start() {
         if (car.position.distanceTo(player.position) < 30) sounds.horn();
       }
       fights.update(dt);
-      dayNight.update(dt, player.position, city);
+      dayNight.update(dt, player.position, city, director.events.raining);
       streetLights.update(dt, player.position, dayNight.nightFactor);
       signalHeads.update();
       rain.update(dt, director.events.raining, camera.position);
@@ -634,6 +640,7 @@ async function start() {
       if (playing) hud.showArea(here);
     }
     const renderStart = performance.now();
+    city.updateVisualDetail(camera.position);
     postFx.render(dayNight.nightFactor);
     bench?.frame(elapsed, simMs, performance.now() - renderStart);
     // Dev only: window.__capture = 'name.jpg' saves this frame to docs/media (see vite.config.js).
@@ -650,6 +657,10 @@ async function start() {
       hud.setStats({ quality: quality.name, npcCount: npcs.people.length, carCount: settings.carCount, timeScale: dayNight.timeScale, ...stats });
     }
     hud.setClock(dayNight.clockString, dayNight.nightFactor > 0.5);
+    if (smoke && ++smokeFrames === 4) {
+      renderer.setAnimationLoop(null);
+      console.info('HumanSim gameplay smoke ready');
+    }
   });
 }
 

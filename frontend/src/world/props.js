@@ -66,20 +66,33 @@ export function buildProps(layout, root, { shadows }) {
 
   const trees = ofKind('tree');
   if (trees.length) {
+    const leaf = (x, y, z, radius, stretch) => new THREE.IcosahedronGeometry(radius, 1)
+      .scale(1, stretch, 0.9).rotateY(x * 1.5).translate(x, y, z);
     const crown = mergeGeometries([
-      new THREE.IcosahedronGeometry(1.9, 1).translate(0, 3.6, 0),
-      new THREE.IcosahedronGeometry(1.4, 1).translate(0.9, 3.1, 0.4),
-      new THREE.IcosahedronGeometry(1.3, 1).translate(-0.8, 3.3, -0.5),
+      leaf(0.12, 4.11, -0.12, 1.44, 1.11), leaf(0.97, 3.5, 0.45, 1.01, 1.06),
+      leaf(-1.08, 3.55, -0.44, 1.06, 0.91), leaf(-0.35, 3.79, 0.84, 1.05, 0.94),
+      leaf(0.43, 3.82, -1.02, 1.04, 0.93), leaf(0.44, 2.98, 0.1, 1.07, 0.78),
     ]);
-    scatter(new THREE.CylinderGeometry(0.18, 0.28, 2.6, 7).translate(0, 1.3, 0), bark, trees);
-    scatter(crown, new THREE.MeshStandardMaterial({ color: '#3f8a3a', roughness: 0.95, flatShading: true }), trees);
+    const branches = mergeGeometries([
+      new THREE.CylinderGeometry(0.13, 0.24, 3.45, 8).translate(0, 1.72, 0),
+      new THREE.CylinderGeometry(0.065, 0.11, 1.32, 6).rotateZ(-0.51).translate(0.33, 2.57, 0.21),
+      new THREE.CylinderGeometry(0.058, 0.1, 1.4, 6).rotateZ(0.62).translate(-0.38, 2.76, -0.21),
+    ]);
+    scatter(branches, bark, trees);
+    const leaves = scatter(crown, new THREE.MeshStandardMaterial({ roughness: 0.96 }), trees);
+    const palette = ['#43603c', '#536a3b', '#526f45', '#3f593d'].map((hex) => new THREE.Color(hex));
+    trees.forEach((_, i) => leaves.setColorAt(i, palette[i % palette.length]));
     trees.forEach((p) => circles.push({ x: p.x, z: p.z, r: 0.45 * (p.scale ?? 1), height: 2.6 * (p.scale ?? 1) }));
   }
 
   const bushes = ofKind('bush');
   if (bushes.length) {
-    scatter(new THREE.IcosahedronGeometry(0.9, 1).scale(1.3, 0.8, 1.1).translate(0, 0.5, 0),
-      new THREE.MeshStandardMaterial({ color: '#4f9a45', roughness: 1, flatShading: true }), bushes);
+    const hedge = mergeGeometries([
+      new THREE.IcosahedronGeometry(0.75, 1).scale(1, 0.83, 0.9).translate(0, 0.61, 0),
+      new THREE.IcosahedronGeometry(0.58, 1).translate(0.55, 0.5, 0.02),
+      new THREE.IcosahedronGeometry(0.55, 1).translate(-0.57, 0.46, -0.05),
+    ]);
+    scatter(hedge, new THREE.MeshStandardMaterial({ color: '#49643c', roughness: 1 }), bushes);
     bushes.forEach((p) => circles.push({ x: p.x, z: p.z, r: 1.0, height: 1.2 * (p.scale ?? 1) }));
   }
 

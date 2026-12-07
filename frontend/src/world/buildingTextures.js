@@ -46,20 +46,58 @@ const WINDOWS = {
 // One facade: a 4 x 4 grid of bay x storey cells in the colour map (128 px each) and an
 // 8 x 8 grid in the emissive map, which repeats half as often so the lit windows only repeat
 // every 8 bays and 8 floors. Returns { map, emissiveMap }.
-export function facadeAtlas(group, variant, seed) {
+export function facadeAtlas(group, variant, seed, relief = false) {
   const rand = seededRandom(seed);
   const windows = WINDOWS[group][variant % WINDOWS[group].length];
   const [c, ctx] = canvas(512, 512);
   const [m, mask] = canvas(512, 512);
   const [e, glow] = canvas(512, 512);
+  const [h, height] = relief ? canvas(512, 512) : [];
   const C = 128;
   ctx.fillStyle = '#f4f1ea';
   ctx.fillRect(0, 0, 512, 512);
+  const stone = group === 'civic';
+  const brick = ['home', 'apartment', 'shop', 'shopPlain'].includes(group) && !(group === 'home' && variant === 1);
+  if (height) {
+    height.fillStyle = '#696969';
+    height.fillRect(0, 0, 512, 512);
+  }
+  if (stone || brick) {
+    const course = stone ? 8 : 4;
+    const width = stone ? 32 : 8;
+    const masonry = seededRandom(seed + 247);
+    for (let y = 0; y < 512; y += course) {
+      const offset = (y / course) % 2 ? width / 2 : 0;
+      ctx.fillStyle = 'rgba(106,98,83,0.22)';
+      ctx.fillRect(0, y, 512, 1);
+      for (let x = offset - width; x < 512; x += width) {
+        const shade = Math.round(185 + masonry() * 70);
+        ctx.fillStyle = `rgba(${shade},${shade},${shade},0.33)`;
+        ctx.fillRect(x + 1, y + 1, width - 1, course - 1);
+        ctx.fillStyle = 'rgba(106,98,83,0.19)';
+        ctx.fillRect(x, y + 1, 1, course - 1);
+        if (height) {
+          height.fillStyle = `rgb(${shade},${shade},${shade})`;
+          height.fillRect(x + 1, y + 1, width - 1, course - 1);
+        }
+      }
+    }
+  } else if (height) {
+    height.fillStyle = '#a0a0a0';
+    height.fillRect(0, 0, 512, 512);
+    if (group !== 'office') speckle(height, 512, 512, seededRandom(seed + 23), 45, 6000);
+  }
   speckle(ctx, 512, 512, rand, 16, 9000);
   mask.fillStyle = '#000';
   mask.fillRect(0, 0, 512, 512);
   mask.fillStyle = '#fff';
-  const keep = (x, y, w, h) => mask.fillRect(x, y, w, h);
+  const keep = (x, y, w, h, tone = '#e0e0e0') => {
+    mask.fillRect(x, y, w, h);
+    if (height) {
+      height.fillStyle = tone;
+      height.fillRect(x, y, w, h);
+    }
+  };
 
   for (let row = 0; row < 4; row++) {
     const y = row * C;
@@ -106,7 +144,7 @@ export function facadeAtlas(group, variant, seed) {
         }
         ctx.fillStyle = glass;
         ctx.fillRect(wx, wy, ww, wh);
-        keep(wx, wy, ww, wh);
+        keep(wx, wy, ww, wh, '#242424');
         // Mullions and glazing bars.
         ctx.fillStyle = group === 'office' ? '#c9d3da' : '#fbfaf6';
         if (group === 'office') {
@@ -167,7 +205,7 @@ export function facadeAtlas(group, variant, seed) {
   map.premultiplyAlpha = false;
   const emissiveMap = texture(e);
   emissiveMap.repeat.set(0.5, 0.5);
-  return { map, emissiveMap };
+  return { map, emissiveMap, reliefMap: h ? texture(h, { srgb: false }) : null };
 }
 
 // Ground-floor shop windows: one 4 m bay per 256 px, one row per kind (cafe, restaurant,

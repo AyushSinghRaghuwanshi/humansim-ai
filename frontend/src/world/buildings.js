@@ -33,6 +33,7 @@ const KEEP = new Set(['position', 'normal', 'uv', 'color']);
 const WARM_LAMP = '#ffe0a8';
 const BLUE_LAMP = '#3d6bff';
 const WALL_BASE = new THREE.Color('#f4f1ea'); // the facade textures' unpainted wall
+const HIGH_STREET = ['#294b41', '#713e36', '#4b5231', '#364958', '#746048', '#49464e', '#2e575c', '#3e5246'];
 
 function painted(geometry, colour) {
   const c = colour instanceof THREE.Color ? colour : new THREE.Color(colour);
@@ -146,10 +147,11 @@ function pitchedRoof(w, d, rise, type, overhang) {
   return { slopes, under, gables };
 }
 
-function facadeMaterialFor(map, emissiveMap, office) {
+function facadeMaterialFor({ map, emissiveMap, reliefMap }, office) {
   const material = new THREE.MeshStandardMaterial({
     map, emissiveMap, emissive: '#ffffff', emissiveIntensity: 0, vertexColors: true,
-    roughness: office ? 0.4 : 0.85, metalness: office ? 0.2 : 0,
+    roughness: office ? 0.58 : 0.94, metalness: office ? 0.15 : 0,
+    bumpMap: reliefMap, bumpScale: 0.075,
   });
   // Tint only the wall: the texture's alpha marks glass and frames (alpha < 1) to keep as painted.
   material.onBeforeCompile = (shader) => {
@@ -172,9 +174,11 @@ export function buildBuildings(layout, root, quality = {}) {
   const buckets = new Buckets();
   const nightMaterials = [];
   const blockers = [];
+  const detailCells = [];
   const signs = []; // { entry, geometry, u0, u1 }, mapped onto the atlas once it is painted
 
-  const accents = TX.FACADE_STYLES.map((s) => s.accent);
+  const british = layout.theme === 'british';
+  const accents = british ? HIGH_STREET : TX.FACADE_STYLES.map((s) => s.accent);
   const awnings = BT.awningAtlas(accents);
 
   // Identical signs (every "Café" blade, say) share one atlas cell.
@@ -188,19 +192,22 @@ export function buildBuildings(layout, root, quality = {}) {
 
   layout.buildings.forEach((b, idx) => {
     const plan = buildingPlan(b, idx, layout.theme);
-    const style = TX.FACADE_STYLES[b.style % TX.FACADE_STYLES.length];
+    const styleIndex = b.style % TX.FACADE_STYLES.length;
+    const style = TX.FACADE_STYLES[styleIndex];
     const group = FACADE_GROUPS[plan.group];
     const shop = SHOP_KINDS.has(b.kind);
     const office = b.kind === 'office';
     const wallH = plan.wallHeight;
     const rand = plan.rand;
     const wall = new THREE.Color(style.wall).offsetHSL(0, 0, plan.wallJitter);
-    if (layout.theme === 'british' && ['home', 'shop', 'pub', 'apartment'].includes(b.kind)) {
+    if (british && (shop || b.kind === 'home' || b.kind === 'apartment')) {
       wall.set(['#9a5541', '#ad7158', '#8a5245', '#a05d45'][b.style % 4]).offsetHSL(0, 0, plan.wallJitter);
+    } else if (british && !office) {
+      wall.set(['#ae9e81', '#aaa194', '#b4a488', '#a79682'][b.style % 4]).offsetHSL(0, 0, plan.wallJitter);
     }
     if (office) wall.lerp(new THREE.Color('#ffffff'), 0.35);
-    const trim = new THREE.Color(style.trim);
-    const accent = new THREE.Color(style.accent);
+    const trim = new THREE.Color(british ? '#cfc4b3' : style.trim);
+    const accent = new THREE.Color(accents[styleIndex]);
     const at = (angle) => new THREE.Matrix4().makeRotationY(angle).setPosition(b.x, base, b.z);
     const facadeKey = `walls|${plan.group}|${plan.variant}`;
 
@@ -282,13 +289,32 @@ export function buildBuildings(layout, root, quality = {}) {
       if (colour) painted(geometry, colour);
       buckets.add(key, place(geometry, blocksCamera));
     };
+    const nearDetail = (geometry, colour) => {
+      const cell = `${Math.floor(b.x / 72)}|${Math.floor(b.z / 72)}`;
+      buckets.add(`near|${cell}`, place(painted(geometry, colour)));
+    };
     const lamp = (x, y, z, colour = WARM_LAMP, size = [0.16, 0.26, 0.14]) => add('lamp', box(...size, x, y, z), colour);
     const sign = (geometry, entry, u0, u1) => requestSign(place(geometry), entry, u0, u1);
 
     if (shop) {
-      addShopfront({ b, idx, wide, out, door, trim, style, add, lamp, sign, awnings, detail, rand });
+      addShopfront({ b, idx, wide, out, door, trim, styleIndex, accent: accents[styleIndex], add, lamp, sign, awnings, detail, rand });
     } else {
       addEntrance({ b, idx, plan, wide, out, door, wall, trim, accent, add, lamp, sign, detail, rand, wallH });
+    }
+
+    if (detail >= 1 && !office) {
+      const downpipe = wide / 2 - 0.23;
+      nearDetail(box(wide + 0.14, 0.12, 0.20, 0, wallH - 0.08, out + 0.12), '#454246');
+      nearDetail(new THREE.CylinderGeometry(0.043, 0.043, wallH - 0.2, 6).translate(downpipe, wallH / 2, out + 0.18), '#4f4c4d');
+      if (b.kind === 'home' || plan.group === 'shop') {
+        const bays = frontBays(wide, group.bay);
+        const sill = plan.group === 'shop' ? UPPER_FLOOR_FROM + 0.15 * group.floor : 0.29 * plan.floorHeight;
+        for (let k = 0; k < bays.count; k++) {
+          const x = -wide / 2 + (k + 0.5) * bays.width;
+          if (b.kind === 'home' && Math.abs(x - door) < 0.9) continue;
+          nearDetail(box(bays.width * 0.52, 0.083, 0.21, x, sill, out + 0.08), '#bdb2a0');
+        }
+      }
     }
 
     if (b.kind === 'apartment' && detail >= 1) addBalconies({ plan, wide, out, add, rand, detail, wallH, blockers, front });
@@ -313,8 +339,8 @@ export function buildBuildings(layout, root, quality = {}) {
     const key = `${groupName}|${variant}`;
     if (!facades.has(key)) {
       const seed = 101 + Object.keys(FACADE_GROUPS).indexOf(groupName) * 17 + variant * 5;
-      const tex = BT.facadeAtlas(groupName, variant, seed);
-      const material = facadeMaterialFor(tex.map, tex.emissiveMap, groupName === 'office');
+      const tex = BT.facadeAtlas(groupName, variant, seed, detail >= 1);
+      const material = facadeMaterialFor(tex, groupName === 'office');
       nightMaterials.push({ material, max: 0.6 });
       facades.set(key, material);
     }
@@ -340,10 +366,12 @@ export function buildBuildings(layout, root, quality = {}) {
     color: '#8fc1d9', roughness: 0.08, metalness: 0.6, emissive: '#ffd59a', emissiveIntensity: 0,
   });
   nightMaterials.push({ material: glassMaterial, max: 0.35 });
+  const detailMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.76 });
+  const roofTiles = BT.roofTileTexture();
   const materials = {
     roof: new THREE.MeshStandardMaterial({ map: TX.roofTexture(), roughness: 1 }),
-    tiles: new THREE.MeshStandardMaterial({ map: BT.roofTileTexture(), vertexColors: true, roughness: 0.8 }),
-    detail: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
+    tiles: new THREE.MeshStandardMaterial({ map: roofTiles, bumpMap: detail ? roofTiles : null, bumpScale: 0.05, vertexColors: true, roughness: 0.82 }),
+    detail: detailMaterial, near: detailMaterial,
     awning: new THREE.MeshStandardMaterial({ map: awnings.texture, roughness: 0.9, side: THREE.DoubleSide }),
     shopfront: shopfrontMaterial, sign: signMaterial, lamp: lampMaterial, glass: glassMaterial,
   };
@@ -353,8 +381,12 @@ export function buildBuildings(layout, root, quality = {}) {
     const material = kind === 'walls' ? facadeMaterial(groupName, Number(variant)) : materials[kind];
     const mesh = new THREE.Mesh(buckets.merged(key), material);
     mesh.name = `buildings-${kind}`;
-    mesh.castShadow = shadows && !['sign', 'shopfront', 'lamp', 'glass'].includes(kind);
+    mesh.castShadow = shadows && !['sign', 'shopfront', 'lamp', 'glass', 'near'].includes(kind);
     mesh.receiveShadow = shadows;
+    if (kind === 'near') {
+      mesh.geometry.computeBoundingSphere();
+      detailCells.push(mesh);
+    }
     root.add(mesh);
   }
 
@@ -367,12 +399,19 @@ export function buildBuildings(layout, root, quality = {}) {
       new THREE.Vector3(x1 + 0.25, base + layout.buildings[i].height + 0.5, z1 + 0.25),
     ));
   });
-  return { nightMaterials, blockers, boxes };
+  const updateDetail = (eye) => {
+    const distance = detail >= 2 ? 108 : 72;
+    for (const mesh of detailCells) {
+      const { center, radius } = mesh.geometry.boundingSphere;
+      mesh.visible = center.distanceToSquared(eye) < (distance + radius) ** 2;
+    }
+  };
+  return { nightMaterials, blockers, boxes, updateDetail };
 }
 
 // Ground-floor shop: glazed front, pilasters, a fascia with the shop's name, a striped awning
 // above 2.4 m, a door frame at the entrance and a projecting blade sign with a generic word.
-function addShopfront({ b, idx, wide, out, door, trim, style, add, lamp, sign, awnings, detail, rand }) {
+function addShopfront({ b, idx, wide, out, door, trim, styleIndex, accent, add, lamp, sign, awnings, detail, rand }) {
   const glassW = wide - 0.6;
   const bays = baysFor(glassW, 4);
   const row = SHOPFRONT_ROWS[b.kind] ?? 3;
@@ -381,11 +420,11 @@ function addShopfront({ b, idx, wide, out, door, trim, style, add, lamp, sign, a
   add('shopfront', glass);
   // Pilasters and the fascia board.
   for (const sx of [-1, 1]) add('detail', box(0.32, SHOPFRONT_HEIGHT + 1.1, 0.22, sx * (wide / 2 - 0.16), (SHOPFRONT_HEIGHT + 1.1) / 2, out + 0.1), trim);
-  const fasciaColour = new THREE.Color(style.accent).lerp(new THREE.Color('#1d2128'), 0.55);
+  const fasciaColour = new THREE.Color(accent).lerp(new THREE.Color('#1d2128'), 0.55);
   add('detail', box(wide - 0.3, 1.05, 0.14, 0, SHOPFRONT_HEIGHT + 0.55, out + 0.07), fasciaColour);
   const signW = Math.min(wide - 1.4, 7.2);
   sign(new THREE.PlaneGeometry(signW, signW / 8).translate(0, SHOPFRONT_HEIGHT + 0.55, out + 0.15),
-    { text: b.name, accent: style.accent, kind: 'fascia', alt: idx });
+    { text: b.name, accent, kind: 'fascia', alt: idx });
 
   // Door frame at the entrance (the glass itself is part of the shopfront texture).
   const doorColour = '#2a2f35';
@@ -397,7 +436,7 @@ function addShopfront({ b, idx, wide, out, door, trim, style, add, lamp, sign, a
   // Awning: one long one, or one per bay on some shops, from 3.55 m at the wall to 2.95 m at
   // 1.4 m out, with a valance down to 2.65 m.
   const perBay = detail >= 1 && b.kind === 'shop' && bays.count > 1 && rand() < 0.5;
-  const accentRow = Math.max(0, TX.FACADE_STYLES.findIndex((s) => s.accent === style.accent));
+  const accentRow = styleIndex;
   const spans = perBay
     ? Array.from({ length: bays.count }, (_, k) => [-glassW / 2 + (k + 0.08) * bays.width, -glassW / 2 + (k + 0.92) * bays.width])
     : [[-(wide / 2 - 0.75), wide / 2 - 0.75]];
@@ -423,7 +462,7 @@ function addShopfront({ b, idx, wide, out, door, trim, style, add, lamp, sign, a
   add('detail', box(0.05, 0.05, 1.55, bx, 3.35, out + 0.85), '#2f3439');
   for (const dir of [1, -1]) {
     const plate = new THREE.PlaneGeometry(1.4, 0.35).rotateY((dir * Math.PI) / 2).translate(bx + dir * 0.02, 3.05, out + 0.85);
-    sign(plate, { text: word, accent: style.accent, kind: 'blade' }, 0.25, 0.75);
+    sign(plate, { text: word, accent, kind: 'blade' }, 0.25, 0.75);
   }
   // Lamps over the shop window and the door.
   lamp(door, 2.75, out + 0.16, WARM_LAMP, [0.4, 0.1, 0.18]);

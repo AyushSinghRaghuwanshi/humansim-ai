@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const [label, town = 'british'] = process.argv.slice(2);
-if (!['before', 'after'].includes(label) || !['british', 'coventry', 'coastal'].includes(town)) {
-  throw new Error('Usage: node frontend/scripts/visual-comparison.mjs before|after [british|coventry|coastal]');
+if (!['before', 'after', 'smoke'].includes(label) || !['british', 'coventry', 'coastal'].includes(town)) {
+  throw new Error('Usage: node frontend/scripts/visual-comparison.mjs before|after|smoke [british|coventry|coastal]');
 }
 const browser = process.env.CHROME ?? [
   'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium',
@@ -16,8 +16,8 @@ const browser = process.env.CHROME ?? [
 if (!browser) throw new Error('Set CHROME to the Chromium executable.');
 const profile = await mkdtemp(join(tmpdir(), 'humansim-visuals-'));
 const url = new URL(process.env.HUMANSIM_URL ?? 'http://127.0.0.1:5173/');
-url.search = new URLSearchParams({ visuals: label, quality: 'medium', npcs: 8, town: town === 'british' ? '' : town });
-if (town === 'british') url.searchParams.delete('town');
+url.search = new URLSearchParams(label === 'smoke' ? { smoke: '1' } : { visuals: label, quality: 'medium', npcs: 8 });
+if (town !== 'british') url.searchParams.set('town', town);
 const files = ['street', 'aerial', 'edge', 'night', 'cafe'].map((name) =>
   new URL(`../../docs/visuals/${town}-${label}-${name}.jpg`, import.meta.url));
 const started = Date.now();
@@ -28,23 +28,27 @@ const chrome = spawn(browser, [
 ], { stdio: ['ignore', 'ignore', 'pipe'] });
 const errors = [];
 let openingError;
+let smokeReady = false;
 chrome.on('error', (error) => { openingError = error; });
 chrome.stderr.on('data', (data) => {
-  for (const line of data.toString().split('\n')) if (/CONSOLE.*(Error|failed)/i.test(line)) errors.push(line.trim());
+  for (const line of data.toString().split('\n')) {
+    if (/CONSOLE.*(Error|Uncaught|failed)/i.test(line)) errors.push(line.trim());
+    if (line.includes('HumanSim gameplay smoke ready')) smokeReady = true;
+  }
 });
 try {
   const deadline = started + 55_000;
   while (Date.now() < deadline) {
     if (openingError) throw openingError;
     if (chrome.exitCode !== null) throw new Error(`Chromium exited with ${chrome.exitCode}`);
-    const sizes = await Promise.all(files.map((file) => stat(file).catch(() => null)));
-    if (sizes.every((file) => file?.size > 0 && file.mtimeMs >= started)) {
-      console.log(`${town} ${label}: saved five frames`);
-      break;
-    }
+    if (errors.length) throw new Error(`${town} ${label}: browser console reported errors`);
+    const ready = label === 'smoke' ? smokeReady : (await Promise.all(files.map((file) => stat(file).catch(() => null))))
+      .every((file) => file?.size > 0 && file.mtimeMs >= started);
+    if (ready) break;
     await delay(500);
   }
   if (Date.now() >= deadline) throw new Error(`${town} ${label}: timed out waiting for frames`);
+  console.log(`${town} ${label}: ${label === 'smoke' ? 'four gameplay frames, no console errors' : 'saved five frames'}`);
 } finally {
   chrome.kill();
   if (errors.length) console.error(errors.join('\n'));

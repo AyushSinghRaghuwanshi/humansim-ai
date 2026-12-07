@@ -17,16 +17,22 @@ export class DayNight {
     this.minutesPerDay = minutesPerDay;
     this.timeScale = 1;
     this.nightFactor = 0;
+    this.cloudTime = 0;
+    this.overcast = 0;
+    this.clouds = quality.name !== 'low';
 
     this.sky = new Sky();
     this.sky.scale.setScalar(4500);
     scene.add(this.sky);
     const u = this.sky.material.uniforms;
     // A little haze softens the midday glare.
-    u.turbidity.value = 8;
+    u.turbidity.value = 5.4;
     u.rayleigh.value = 1.3;
     u.mieCoefficient.value = 0.005;
     u.mieDirectionalG.value = 0.8;
+    u.cloudCoverage.value = this.clouds ? 0.42 : 0;
+    u.cloudDensity.value = 0.33;
+    u.cloudElevation.value = 0.43;
 
     // The Sky shader turns pitch black once the sun sets, so at night we swap in a flat
     // navy background and some stars.
@@ -64,9 +70,10 @@ export class DayNight {
     scene.add(this.moon);
     scene.add(this.moon.target);
 
-    scene.fog = new THREE.Fog('#cfe3f0', 60, quality.fogFar);
+    scene.fog = new THREE.Fog('#cbd8e0', quality.fogFar * 0.31, quality.fogFar);
     this.sunDir = new THREE.Vector3();
-    this.fogDay = new THREE.Color('#cfe3f0');
+    this.fogDay = new THREE.Color('#cbd8e0').multiplyScalar(1.6);
+    this.fogRain = new THREE.Color('#a8b2b7');
     this.fogDusk = new THREE.Color('#f0b58a');
     this.fogNight = new THREE.Color('#0b1430');
     this.moonOffset = new THREE.Vector3(-60, 90, 40);
@@ -102,9 +109,11 @@ export class DayNight {
     return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
 
-  update(dt, focus, city) {
+  update(dt, focus, city, raining = false) {
     this.hours = (this.hours + (dt * this.timeScale * 24) / (this.minutesPerDay * 60)) % 24;
-    // Sunrise at 6, sunset at 8 in the evening. Long Florida evenings.
+    this.overcast = THREE.MathUtils.lerp(this.overcast, Number(raining), 1 - Math.exp(-0.5 * dt));
+    this.cloudTime += dt;
+    // Keep one daylight cycle for all maps and trained resident schedules.
     const dayT = (this.hours - 6) / 14; // 0 at sunrise, 1 at sunset
     const elevation = Math.sin(THREE.MathUtils.clamp(dayT, -0.25, 1.25) * Math.PI) * THREE.MathUtils.degToRad(68);
     const azimuth = THREE.MathUtils.degToRad(100 + dayT * 160);
@@ -115,6 +124,9 @@ export class DayNight {
     const golden = smoothstep(0.35, 0.05, Math.sin(elevation)) * daylight;
 
     this.sky.material.uniforms.sunPosition.value.copy(this.sunDir);
+    this.sky.material.uniforms.time.value = this.cloudTime;
+    this.sky.material.uniforms.cloudCoverage.value = this.clouds ? 0.42 + this.overcast * 0.42 : 0;
+    this.sky.material.uniforms.turbidity.value = 5.4 + this.overcast * 4;
     this.sky.visible = this.nightFactor < 0.97;
     this.scene.background = this.sky.visible ? null : this.nightSky;
     this.stars.material.opacity = smoothstep(0.6, 1, this.nightFactor);
@@ -125,7 +137,7 @@ export class DayNight {
     this.sun.position.copy(focus).addScaledVector(this.sunDir, 120);
     this.sun.target.position.copy(focus);
     // Kept well short of full strength so midday is warm rather than glaring.
-    this.sun.intensity = 2.1 * daylight;
+    this.sun.intensity = 2.05 * daylight * (1 - this.overcast * 0.62);
     this.sun.color.setHSL(0.1 - golden * 0.05, 0.6 + golden * 0.3, 0.9 - golden * 0.25);
 
     this.moon.position.copy(focus).add(this.moonOffset);
@@ -140,9 +152,9 @@ export class DayNight {
     this.hemi.color.setHSL(0.6, 0.45, 0.42 + 0.38 * daylight);
     this.hemi.groundColor.setHSL(0.09, 0.3, 0.12 + 0.3 * daylight);
 
-    this.scene.fog.color.copy(this.fogDay).lerp(this.fogDusk, golden).lerp(this.fogNight, this.nightFactor);
+    this.scene.fog.color.copy(this.fogDay).lerp(this.fogRain, this.overcast).lerp(this.fogDusk, golden).lerp(this.fogNight, this.nightFactor);
     // Darker by day to take the edge off, brighter by night so you can still see the street.
-    this.renderer.toneMappingExposure = 0.62 + 0.08 * daylight + 0.5 * this.nightFactor;
+    this.renderer.toneMappingExposure = 0.58 + 0.47 * this.nightFactor;
 
     for (const { material, max, min = 0 } of city.nightMaterials) {
       material.emissiveIntensity = min + (max - min) * this.nightFactor;

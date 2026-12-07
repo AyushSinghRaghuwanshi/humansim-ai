@@ -288,10 +288,13 @@ export function palmFrondTexture() {
 
 export function barkTexture() {
   const [c, ctx] = canvas(64, 128);
-  ctx.fillStyle = '#8a6b4a';
+  const rand = seededRandom(9683);
+  ctx.fillStyle = '#66594d';
   ctx.fillRect(0, 0, 64, 128);
-  ctx.fillStyle = 'rgba(60,40,25,0.55)';
-  for (let y = 0; y < 128; y += 10) ctx.fillRect(0, y, 64, 3);
+  for (let i = 0; i < 130; i++) {
+    ctx.fillStyle = i % 2 ? '#aca18a55' : '#28262455';
+    ctx.fillRect(rand() * 64, rand() * 128, 0.5 + rand() * 2, 8 + rand() * 26);
+  }
   return texture(c);
 }
 
