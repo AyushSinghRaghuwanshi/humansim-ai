@@ -19,6 +19,7 @@ import { NavGraph } from './nav/navGraph.js';
 import { Wanderers, outfitsFor } from './npc/wanderers.js';
 import { ResidentDirector } from './npc/residentDirector.js';
 import { speak } from './npc/dialogue.js';
+import { naturalVoice } from './npc/naturalVoice.js';
 import { Conversations } from './npc/conversations.js';
 import { PushToTalk } from './player/pushToTalk.js';
 import { withPlayerPriority } from './npc/modelGate.js';
@@ -271,6 +272,7 @@ async function start() {
   };
   const beginTalk = (npc) => {
     cancelTalk();
+    if (settings.speakAloud && naturalVoice.ready) naturalVoice.context();
     const turn = turns.begin(npc);
     npc.playerConversation = true;
     turn.signal.addEventListener('abort', () => npc.releasePlayerConversation(), { once: true });
@@ -473,6 +475,7 @@ async function start() {
         break;
       case 'KeyL':
         settings.localModel = !settings.localModel;
+        if (settings.localModel) chat.warmUp();
         saveSettings(settings);
         hud.showNotice(settings.localModel ? 'Local model on (needs Ollama at localhost:11434)' : 'Local model off');
         break;

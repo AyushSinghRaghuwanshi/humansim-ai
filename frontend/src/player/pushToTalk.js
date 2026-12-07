@@ -41,7 +41,7 @@ export function prepareSpeech(audio) {
   for (let i = 0; i < audio.length; i += FRAME) levels.push(loudness(audio.subarray(i, i + FRAME)));
   const sorted = [...levels].sort((a, b) => a - b);
   const floor = sorted[Math.floor(sorted.length * 0.2)] ?? 0;
-  const voice = sorted[Math.floor(sorted.length * 0.9)] ?? 0;
+  const voice = sorted[Math.floor(sorted.length * 0.98)] ?? 0;
   if (voice < 0.0012 || voice < 0.025 && voice < floor * 1.6) return null;
   const threshold = Math.max(0.0012, Math.min(voice * 0.6, floor * 2.5));
   const start = levels.findIndex((level) => level >= threshold);

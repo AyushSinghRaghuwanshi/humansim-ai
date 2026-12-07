@@ -65,6 +65,7 @@ export class Wanderer {
     this.route = [];
     this.pause = rand() * 3;
     this.chatTime = 0;
+    this.playerConversation = false;
     this.doing = 'standing around';
 
     this.health = NPC_MAX_HEALTH;

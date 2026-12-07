@@ -170,6 +170,7 @@ export class PlayerChat {
   warmUp() {
     return this.fetcher('http://localhost:11434/api/generate', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(15_000),
       body: JSON.stringify({ model: this.model, prompt: '', keep_alive: '30m' }),
     }).catch(() => {});
   }
