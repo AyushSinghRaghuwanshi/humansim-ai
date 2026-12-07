@@ -6,7 +6,7 @@ import { ResidentPolicy, sampleAction } from '../src/npc/residentPolicy.js';
 import { ResidentDirector } from '../src/npc/residentDirector.js';
 import { ACTIONS7, OBSERVATIONS7, POLICY_SCHEMA7, REWARD_REVISION7 } from '../src/npc/decisionCatalogue.js';
 import { ACT } from '../src/npc/society.js';
-import { centralPlace, chooseOpeningSpot } from '../src/player/openingSpot.js';
+import { chooseOpeningSpot } from '../src/player/openingSpot.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
 const layout = read('../public/city/city_layout.json');
@@ -106,10 +106,10 @@ test('the opening faces outdoor residents with the default population and shippe
   const director = new ResidentDirector(town, residents, { residentController: 'compare' }, { hours: 17.5 });
   await director.loadPolicy('model');
   director.update(0, 17.5);
-  const cafe = centralPlace(layout);
+  const cafe = layout.destinations.find((place) => place.name.includes('Café'));
   const outdoors = residents.filter((person) => !person.resident.indoors).map((person) => person.position);
   const opening = chooseOpeningSpot(layout, cafe, outdoors, director.world.map);
-  assert.ok(Math.hypot(opening.node.x, opening.node.z) <= 120, 'the player starts in the town centre');
+  assert.notEqual(opening.node.id, cafe.node);
   const ahead = outdoors.filter((position) => {
     const dx = position.x - opening.node.x, dz = position.z - opening.node.z;
     const distance = Math.hypot(dx, dz);
@@ -119,12 +119,4 @@ test('the opening faces outdoor residents with the default population and shippe
   assert.ok(ahead.length >= 2);
   const empty = chooseOpeningSpot(layout, cafe, [], director.world.map);
   assert.equal(empty.node.id, cafe.node);
-});
-
-test('in Coventry the player starts near Broadgate, the centre of the map', async () => {
-  const { readFileSync } = await import('node:fs');
-  const coventry = JSON.parse(readFileSync(new URL('../public/city/city_layout_coventry.json', import.meta.url)));
-  const centre = centralPlace(coventry);
-  const node = coventry.nav_nodes[centre.node];
-  assert.ok(Math.hypot(node.x, node.z) < 120, `${centre.name} is ${Math.round(Math.hypot(node.x, node.z))} m from the centre`);
 });

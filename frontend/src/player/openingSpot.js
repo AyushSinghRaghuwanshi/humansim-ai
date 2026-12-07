@@ -1,21 +1,9 @@
 const PUBLIC_DESTINATIONS = new Set(['food', 'shop', 'park', 'community']);
 const VIEW_DISTANCE = 45;
 
-// The player starts in the town centre (the layout's origin; Broadgate in Coventry), at the
-// public place nearby with the most residents in view.
-const CENTRE_RADIUS = 120;
-const fromCentre = (layout, place) => Math.hypot(layout.nav_nodes[place.node].x, layout.nav_nodes[place.node].z);
-
-export function centralPlace(layout) {
-  const places = layout.destinations.filter((place) => PUBLIC_DESTINATIONS.has(place.kind));
-  return (places.length ? places : layout.destinations).reduce((best, place) =>
-    fromCentre(layout, place) < fromCentre(layout, best) ? place : best);
-}
-
 export function chooseOpeningSpot(layout, fallback, pedestrians, neighbourhood) {
   let best;
-  const spots = [fallback, ...layout.destinations.filter((place) => place !== fallback && PUBLIC_DESTINATIONS.has(place.kind)
-    && fromCentre(layout, place) <= CENTRE_RADIUS)];
+  const spots = [fallback, ...layout.destinations.filter((place) => place !== fallback && PUBLIC_DESTINATIONS.has(place.kind))];
   for (const place of spots) {
     const node = layout.nav_nodes[place.node];
     const building = layout.buildings.find((item) => item.id === place.building);
