@@ -11,22 +11,33 @@ export const LOCAL_MODEL = 'qwen2.5:3b';
 const inFlight = new Set();
 let playerWaiting = 0;
 
+// The model shares the graphics card with the game. Run back to back, background requests kept
+// the card busy nearly all the time and the game stuttered, so after each one the model rests
+// for twice as long as it ran (it works at most a third of the time for the background), and
+// only one background request runs at once. A refused request is "no reply yet", as before.
+export const REST_RATIO = 2;
+let restUntil = 0;
+export const restBackground = (until = 0) => { restUntil = until; };
+
 export class ModelBusy extends Error {
   constructor() {
-    super('local model is answering the player');
+    super('local model is busy with the player or resting');
     this.name = 'ModelBusy';
   }
 }
 
 export async function backgroundFetch(url, init = {}) {
-  if (playerWaiting) throw new ModelBusy();
+  if (playerWaiting || inFlight.size || performance.now() < restUntil) throw new ModelBusy();
   const controller = new AbortController();
   const signal = init.signal ? AbortSignal.any([init.signal, controller.signal]) : controller.signal;
   inFlight.add(controller);
+  const started = performance.now();
   try {
     return await globalThis.fetch(url, { ...init, signal });
   } finally {
     inFlight.delete(controller);
+    const now = performance.now();
+    restUntil = now + (now - started) * REST_RATIO;
   }
 }
 
