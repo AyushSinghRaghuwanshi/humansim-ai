@@ -249,6 +249,10 @@ export class Wanderer {
     this.advancePunch(dt, player, events);
     const toPlayer = Math.hypot(player.position.x - pos.x, player.position.z - pos.z);
     const facePlayer = () => { this.targetHeading = Math.atan2(player.position.x - pos.x, player.position.z - pos.z); };
+    if (this.playerConversation && toPlayer < 4 && (this.state === 'wander' || this.state === 'companion')) {
+      facePlayer();
+      return 0;
+    }
 
     switch (this.state) {
       case 'down':
@@ -509,6 +513,11 @@ export class Wanderer {
     this.chatTime = Math.max(this.chatTime, seconds);
     this.speed = 0;
     this.body.setTalking(talking);
+  }
+
+  releasePlayerConversation() {
+    this.playerConversation = false;
+    this.body.setTalking(false);
   }
 
   // Agreed to walk along with the player (see playerChat.js actions).

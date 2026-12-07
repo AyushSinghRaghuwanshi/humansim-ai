@@ -5,6 +5,8 @@ import { FamilyLife } from '../src/npc/family.js';
 import { applyFeeling, buildActionPrompt, checkChatLine, PlayerChat } from '../src/npc/playerChat.js';
 import { sentences } from '../src/npc/naturalVoice.js';
 import { SocialSociety } from '../src/npc/social.js';
+import { PlayerTurn } from '../src/npc/playerTurn.js';
+import { loudness, prepareSpeech, recognisedSpeech } from '../src/player/pushToTalk.js';
 
 const layout = JSON.parse(readFileSync(new URL('../public/city/city_layout_uk.json', import.meta.url)));
 const replies = (...bodies) => {
@@ -80,11 +82,11 @@ test('the line is handed over while the rest of the reply is still coming, with 
   assert.equal(reply.feeling, 'warmer');
 });
 
-test('a resident who says no can choose not to come, and an unknown action means they stay', async () => {
+test('a resident who says no can choose to leave, and an unknown action is discarded', async () => {
   const no = setup(replies({ fact: null, line: "Nah, you're alright. I'm off home.", feeling: 'cooler' }, { action: 'leave' }));
   assert.equal((await no.chat.reply(no.resident, 'Will you come with me?', where)).action, 'leave');
   const odd = setup(replies({ fact: null, line: 'Maybe another time, eh.', feeling: 'same' }, { action: 'dance' }));
-  assert.equal((await odd.chat.reply(odd.resident, 'Come with me?', where)).action, 'stay');
+  assert.equal((await odd.chat.reply(odd.resident, 'Come with me?', where)).action, null);
 });
 
 test('a line that fails the checks is not handed over early, and the retry is', async () => {
@@ -124,5 +126,41 @@ test('if the second step fails, the resident just carries on as they were', asyn
   const { resident, chat } = setup(fetcher);
   const reply = await chat.reply(resident, 'Hello', where);
   assert.equal(reply.line, 'Alright?');
-  assert.equal(reply.action, 'stay');
+  assert.equal(reply.action, null);
+});
+
+test('a newer turn invalidates a slow reply even if the transport returns it', async () => {
+  let resolveOld;
+  const { resident, chat } = setup(() => new Promise((resolve) => { resolveOld = resolve; }));
+  const turns = new PlayerTurn();
+  const first = turns.begin(resident);
+  const spoken = [];
+  const pending = chat.reply(resident, 'Hiya', { ...where, signal: first.signal, onLine: (line) => spoken.push(line) });
+  const second = turns.begin(resident);
+  resolveOld(await replies({ fact: null, line: 'Morning.', feeling: 'warmer' })());
+  assert.equal(await pending, null);
+  assert.deepEqual(spoken, []);
+  assert.deepEqual(chat.history(resident.id), []);
+  turns.end(first);
+  assert.equal(turns.current, second);
+});
+
+test('a clipped first answer is retried and only the complete answer is spoken', async () => {
+  const fetcher = replies({ fact: null, line: 'Oh, I meant to' }, { fact: null, line: 'I was on my way home.' }, { action: 'stay' });
+  const { resident, chat } = setup(fetcher);
+  const spoken = [];
+  await chat.reply(resident, 'Where are you off to?', { ...where, onLine: (line) => spoken.push(line) });
+  assert.deepEqual(spoken, ['I was on my way home.']);
+  assert.equal(fetcher.calls(), 3);
+});
+
+test('speech preparation crops quiet margins and rejects steady room noise and non-speech captions', () => {
+  const samples = new Float32Array(16000).fill(0.0004);
+  for (let i = 4000; i < 10200; i++) samples[i] = 0.012 * Math.sin(i / 8);
+  const speech = prepareSpeech(samples);
+  assert.ok(speech.length < samples.length);
+  assert.ok(loudness(speech) > loudness(samples));
+  assert.equal(prepareSpeech(new Float32Array(16000).fill(0.004)), null);
+  assert.equal(recognisedSpeech('[MUSIC]'), '');
+  assert.equal(recognisedSpeech('  Good   morning! '), 'Good morning!');
 });

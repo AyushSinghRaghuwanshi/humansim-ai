@@ -240,9 +240,19 @@ export function pickVoice(voices, gender, id = 0) {
 // Residents speaking aloud (O turns it off). With the natural voice installed this returns a
 // promise that resolves when the first words are heard.
 // queue: wait for the current line instead of cutting it off (conversations between residents).
-export function speak(text, resident, { gender = null, queue = false, localOnly = false, onStart, onEnd } = {}) {
+export function speak(text, resident, { gender = null, queue = false, localOnly = false, onStart, onEnd, signal } = {}) {
+  if (signal?.aborted) return false;
+  let stop;
+  const finish = (error) => {
+    if (stop) signal?.removeEventListener('abort', stop);
+    onEnd?.(error);
+  };
   // Natural local voice when the voice server is installed (see naturalVoice.js).
-  if (naturalVoice.ready) return naturalVoice.speak(text, resident, { gender, urgent: !queue, onStart, onEnd });
+  if (naturalVoice.ready) {
+    stop = () => naturalVoice.stop();
+    signal?.addEventListener('abort', stop, { once: true });
+    return naturalVoice.speak(text, resident, { gender, urgent: !queue, onStart, onEnd: finish });
+  }
   const synth = globalThis.speechSynthesis;
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return false;
   const utterance = new SpeechSynthesisUtterance(text);
@@ -253,8 +263,10 @@ export function speak(text, resident, { gender = null, queue = false, localOnly 
   utterance.pitch = 0.85 + resident.traits[2] * 0.3;
   utterance.rate = 0.9 + resident.traits[2] * 0.2 + resident.traits[4] * 0.08;
   utterance.onstart = () => onStart?.('Browser speech');
-  utterance.onend = () => onEnd?.();
-  utterance.onerror = (event) => onEnd?.(event.error);
+  utterance.onend = () => finish();
+  utterance.onerror = (event) => finish(event.error);
+  stop = () => synth.cancel();
+  signal?.addEventListener('abort', stop, { once: true });
   if (!queue) synth.cancel();
   synth.speak(utterance);
   return true;

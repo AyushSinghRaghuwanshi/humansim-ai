@@ -1,8 +1,8 @@
 const SAMPLE_RATE = 16_000;
 const MAX_RECORDING_MS = 12_000;
 const TRANSCRIPT_TIMEOUT_MS = 45_000;
-const MIN_SECONDS = 0.4;
-const SILENCE_RMS = 0.003;
+const MIN_SECONDS = 0.25;
+const FRAME = 320; // 20 ms at Whisper's input rate.
 
 // Raw microphone samples straight from the audio graph. Recording compressed audio and decoding it
 // again failed in some browsers ("Unable to decode audio data"); raw samples need no codec.
@@ -36,23 +36,48 @@ export function loudness(samples) {
   return samples.length ? Math.sqrt(sum / samples.length) : 0;
 }
 
+export function prepareSpeech(audio) {
+  const levels = [];
+  for (let i = 0; i < audio.length; i += FRAME) levels.push(loudness(audio.subarray(i, i + FRAME)));
+  const sorted = [...levels].sort((a, b) => a - b);
+  const floor = sorted[Math.floor(sorted.length * 0.2)] ?? 0;
+  const voice = sorted[Math.floor(sorted.length * 0.9)] ?? 0;
+  if (voice < 0.0012 || voice < 0.025 && voice < floor * 1.6) return null;
+  const threshold = Math.max(0.0012, Math.min(voice * 0.6, floor * 2.5));
+  const start = levels.findIndex((level) => level >= threshold);
+  const end = levels.findLastIndex((level) => level >= threshold);
+  if (start < 0 || end - start < 5) return null;
+  const trimmed = audio.slice(Math.max(0, start - 6) * FRAME, (end + 11) * FRAME);
+  const gain = Math.max(1, Math.min(12, 0.055 / voice));
+  for (let i = 0; i < trimmed.length; i++) trimmed[i] = Math.max(-1, Math.min(1, trimmed[i] * gain));
+  return trimmed;
+}
+
+export function recognisedSpeech(value) {
+  const line = value?.trim().replace(/\s+/g, ' ') ?? '';
+  if (!/[a-z0-9]/i.test(line) || /^[[(].*[\])]$/.test(line)) return '';
+  if (/^(?:thank(?:s| you) for watching|subtitles by .*|music|silence)[.! ]*$/i.test(line)) return '';
+  return line;
+}
+
 export class PushToTalk {
-  constructor({ onStatus, onQuestion, trace }) {
+  constructor({ onStatus, onQuestion, onFailure = onStatus, trace }) {
     this.onStatus = onStatus;
+    this.onFailure = onFailure;
     this.onQuestion = onQuestion;
     this.trace = trace;
     this.modelRoot = new URL('models/speech/', document.baseURI).href;
     this.session = null;
   }
 
-  async start(resident) {
+  async start(resident, turn) {
     if (this.session) return;
     if (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === 'undefined') {
-      this.onStatus('Microphone recording needs a secure browser tab.');
+      this.onFailure('Microphone recording needs a secure browser tab.', turn);
       return;
     }
 
-    const session = { resident, chunks: [], cancelled: false, recording: false, mark: this.trace?.(resident.name) };
+    const session = { resident, turn, chunks: [], cancelled: false, recording: false, mark: this.trace?.(resident.name) };
     this.session = session;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -72,16 +97,18 @@ export class PushToTalk {
       tap.port.onmessage = ({ data }) => { if (session.recording) session.chunks.push(data); };
       source.connect(tap).connect(mute).connect(context.destination);
       await context.resume();
+      if (session.cancelled || this.session !== session) return this.release(session);
       session.recording = true;
+      this.whisper();
       session.timer = setTimeout(() => this.stop('recording_limit'), MAX_RECORDING_MS);
       // The key may already be up if the permission prompt took a while.
       if (session.stopRequested) this.stop(null);
-      else this.onStatus('Listening… Release R to send.');
+      else this.onStatus('Listening… Release R to send.', turn);
     } catch (error) {
       if (this.session === session) {
         session.mark?.('microphone_error', error.message);
         this.cancel();
-        this.onStatus('Microphone access is unavailable.');
+        this.onFailure('Microphone access is unavailable.', turn);
       }
     }
   }
@@ -125,33 +152,48 @@ export class PushToTalk {
       const seconds = session.chunks.reduce((n, c) => n + c.length, 0) / rate;
       if (seconds < MIN_SECONDS) {
         session.mark?.('recording_too_short', seconds);
-        this.onStatus('Hold R while you speak, then let go.');
+        this.onFailure('Hold R while you speak, then let go.', session.turn);
         return;
       }
       const audio = await resampleForWhisper(session.chunks, rate);
+      if (session.cancelled) return;
       const rms = loudness(audio);
       session.mark?.('microphone_level', { seconds, rate, rms });
-      if (rms < SILENCE_RMS) {
-        this.onStatus('No sound from the microphone. Check which microphone the browser is using.');
+      const speech = prepareSpeech(audio);
+      if (!speech) {
+        this.onFailure('No clear speech heard. Hold R and try again.', session.turn);
         return;
       }
-      this.onStatus('Transcribing on this device…');
-      const text = await this.transcribe(audio);
+      this.onStatus('Transcribing…', session.turn);
+      const raw = await this.transcribe(speech);
       if (session.cancelled) return;
-      session.mark?.('transcript', text);
-      if (text) await this.onQuestion(session.resident, text, session.mark);
-      else this.onStatus('No speech recognised. Hold R while speaking.');
+      session.mark?.('transcript', raw);
+      const text = recognisedSpeech(raw);
+      if (text) {
+        this.session = null;
+        await this.onQuestion(session.resident, text, session.mark, session.turn);
+      } else {
+        const heard = raw ? `Heard “${raw}”. ` : 'No speech recognised. ';
+        this.onFailure(`${heard}Hold R to retry.`, session.turn);
+      }
     } catch (error) {
       session.mark?.('transcription_error', error.message);
-      if (!session.cancelled) this.onStatus(error.message);
+      if (!session.cancelled) this.onFailure(error.message, session.turn);
     } finally {
       if (this.session === session) this.session = null;
     }
   }
 
+  whisper() {
+    if (!this.worker) {
+      this.worker = new Worker(new URL('../npc/whisperWorker.js', import.meta.url), { type: 'module' });
+      this.worker.postMessage({ modelRoot: this.modelRoot });
+    }
+    return this.worker;
+  }
+
   transcribe(audio) {
-    this.worker ??= new Worker(new URL('../npc/whisperWorker.js', import.meta.url), { type: 'module' });
-    const worker = this.worker;
+    const worker = this.whisper();
     return new Promise((resolve, reject) => {
       const done = (error, text) => {
         clearTimeout(timer);

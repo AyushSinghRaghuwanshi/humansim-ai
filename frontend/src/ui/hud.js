@@ -13,6 +13,7 @@ export class Hud {
     this.stats = $('hud-stats');
     this.prompt = $('hud-prompt');
     this.dialogue = $('dialogue');
+    this.playerDialogue = $('player-dialogue');
     this.help = $('help');
     this.start = $('start');
     this.loading = $('loading');
@@ -194,7 +195,20 @@ export class Hud {
     this.dialogueLeft = 5;
   }
 
+  showPlayerDialogue(status, { heard = '', reply = '', seconds = Infinity } = {}) {
+    this.playerDialogue.hidden = !status && !heard && !reply;
+    const [label, player, resident] = this.playerDialogue.children;
+    label.textContent = status;
+    player.textContent = heard ? `You: ${heard}` : '';
+    resident.textContent = reply;
+    this.playerDialogueLeft = seconds;
+  }
+
   update(dt) {
+    if (this.playerDialogueLeft > 0) {
+      this.playerDialogueLeft -= dt;
+      if (this.playerDialogueLeft <= 0) this.playerDialogue.hidden = true;
+    }
     if (this.dialogueLeft > 0) {
       this.dialogueLeft -= dt;
       if (this.dialogueLeft <= 0) this.dialogue.classList.remove('visible');

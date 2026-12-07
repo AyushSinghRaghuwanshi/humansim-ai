@@ -89,12 +89,12 @@ export function buildChatPrompt({ resident, family, facts, history, said, doing,
   lines.push(said ? `They just said: ${JSON.stringify(said)}` : 'They have just walked up to you and said hello.');
   lines.push(
     'Answer as yourself, the way a real person in an English town talks in the street: casual spoken British English,',
-    'one or two short sentences (people chatting in the street keep it brief), contractions, your own opinions and feelings.',
+    'Use one complete sentence in spoken English, around 8–20 words. Answer the current message first.',
     'Your first sentence answers exactly what they just said (a question gets an answer, a suggestion gets a yes or a no); anything else comes after.',
     'You may ask something back, joke, disagree, be wary of a stranger, or say you are busy, whatever fits your personality and mood.',
     'Do not greet them again if you already have, and do not repeat what you said before.',
     'Never talk like an assistant or customer service, no emojis, no actions in asterisks.',
-    'If they ask about something that is not in your life, say you do not know, in your own way.',
+    'If they ask a factual question, use the matching fact, including its negation and source. If you have no matching fact, say you are unsure.',
     'Think before you speak, in this order:',
     `1. "heard": what they mean by what they just said: ${HEARD.map((h) => `"${h}"`).join(', ')}.`,
     '2. "fact": the id of the fact your answer uses (keep its names exactly), or null.',
@@ -132,10 +132,12 @@ export function checkChatLine(line, { names, allowed, fact = null, said = null, 
     if (missing) return `it changed the fact: say "${missing}" as it is`;
     if (fact.negative && !/\b(no|not|none|never|haven't|hasn't|don't|doesn't|isn't|single)\b|n't\b/i.test(text)) return 'it turned a "no" fact into a yes';
   }
-  if (text.length > 320) return 'it was too long';
+  if (text.length > 200) return 'it was too long';
+  if (/[\n{}<>]/.test(text) || /^(?:assistant|resident|user)\s*:/i.test(text)) return 'it was formatted as a script instead of speech';
   if (EMOJI.test(text)) return 'it had emojis';
   if (/\*[^*]+\*/.test(text)) return 'it had actions in asterisks';
   if (ASSISTANT.test(text)) return 'it sounded like an assistant, not a person';
+  if (!/[.!?]["'”’)]*$/.test(text)) return 'the sentence stopped before it was complete';
   for (const word of text.match(/\b[A-Z][a-z]+\b/g) ?? []) {
     if (names.has(word) && !allowed.has(word.toLowerCase())) return `${word} is not someone in your life`;
   }
@@ -225,7 +227,7 @@ export class PlayerChat {
 
   // Resolves to { line, feeling, action } or null with this.status saying why. onLine(line) is
   // called early, as soon as the line itself is written and has passed the checks.
-  async reply(resident, said, { doing, hour, raining, walking = false, onLine = null, trace }) {
+  async reply(resident, said, { doing, hour, raining, walking = false, onLine = null, trace, signal }) {
     const { world, family } = this;
     const facts = questionFacts(resident, world, family, { doing, raining });
     const history = this.history(resident.id);
@@ -237,26 +239,31 @@ export class PlayerChat {
     const last = [...history].reverse().find((turn) => turn.from === 'resident')?.text ?? null;
     const clean = (line) => line.trim().replace(/^"|"$/g, '');
     let rejected = null;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 2 && !signal?.aborted; attempt++) {
       trace?.('model_attempt', attempt + 1);
       let reply;
       let spoken = null;
       try {
         const response = await this.fetcher('http://localhost:11434/api/generate', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20_000),
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.any([AbortSignal.timeout(attempt ? 9000 : 20_000), ...(signal ? [signal] : [])]),
           body: JSON.stringify({
             model: this.model, stream: true, think: false, keep_alive: '30m',
             prompt: buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking, rejected }),
             format: { type: 'object', properties: { heard: { enum: HEARD }, fact: { enum: [null, ...facts.map((f) => f.id)] },
               line: { type: 'string' }, feeling: { enum: ['warmer', 'same', 'cooler'] } },
             required: ['heard', 'fact', 'line', 'feeling'] },
-            options: { temperature: 0.85, num_predict: 160 },
+            options: { temperature: attempt ? 0.4 : 0.75, num_predict: 112 },
           }),
         });
         if (!response.ok) throw new Error(`model replied ${response.status}`);
         const text = await this.read(response, (line, sofar) => {
-          const factId = sofar.match(/"fact"\s*:\s*"([^"]*)"/)?.[1] ?? null;
+          if (signal?.aborted) return;
+          const field = sofar.slice(0, sofar.search(/"line"\s*:/)).match(/"fact"\s*:\s*(?:"([^"]*)"|(null)(?=\s*[,}]))/);
+          if (!field) return; // The fact must precede the line for early validation.
+          const factId = field[1] ?? null;
           const fact = facts.find((f) => f.id === factId) ?? null;
+          if (factId !== null && !fact) return;
           if (checkChatLine(line, { names, allowed, fact, said, last })) return;
           spoken = clean(line);
           onLine?.(spoken);
@@ -266,6 +273,7 @@ export class PlayerChat {
           reply = null;
         }
       } catch (error) {
+        if (signal?.aborted) return null;
         trace?.('model_error', error.message);
         reply = null;
         if (!spoken) {
@@ -273,11 +281,13 @@ export class PlayerChat {
           return null;
         }
       }
+      if (signal?.aborted) return null;
       // Once a line has been said aloud it stands, even if the rest of the reply is cut short.
       if (!spoken) {
         if (!reply) { rejected = 'it was not valid JSON'; continue; }
         const fact = facts.find((f) => f.id === reply.fact) ?? null;
-        rejected = checkChatLine(reply.line, { names, allowed, fact, said, last });
+        rejected = reply.fact != null && !fact ? 'it chose a fact outside the supplied list'
+          : checkChatLine(reply.line, { names, allowed, fact, said, last });
         if (rejected) {
           trace?.('rejected_line', rejected);
           continue;
@@ -285,15 +295,17 @@ export class PlayerChat {
         spoken = clean(reply.line);
         onLine?.(spoken);
       }
+      const feeling = ['warmer', 'same', 'cooler'].includes(reply?.feeling) ? reply.feeling : 'same';
+      const heard = HEARD.includes(reply?.heard) ? reply.heard : null;
+      const action = await this.decide({ name: family.name(resident.id), said, line: spoken, heard, walking, signal });
+      if (signal?.aborted) return null;
       if (said) this.remember(resident.id, 'player', said);
       this.remember(resident.id, 'resident', spoken);
-      const feeling = ['warmer', 'same', 'cooler'].includes(reply?.feeling) ? reply.feeling : 'same';
       applyFeeling(resident, feeling);
       this.status = 'ready';
-      const heard = HEARD.includes(reply?.heard) ? reply.heard : null;
-      const action = await this.decide({ name: family.name(resident.id), said, line: spoken, heard, walking });
       return { line: spoken, feeling, action, heard };
     }
+    if (signal?.aborted) return null;
     this.status = 'rejected output';
     this.rejection = rejected;
     return null;
@@ -301,11 +313,12 @@ export class PlayerChat {
 
   // Having said their line, the resident decides what to do (asked while the line is spoken, so
   // it adds no wait before the voice). If that can't be asked, they simply carry on as they were.
-  async decide({ name, said, line, heard, walking }) {
+  async decide({ name, said, line, heard, walking, signal }) {
     const actions = actionsFor(walking);
     try {
       const response = await this.fetcher('http://localhost:11434/api/generate', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8_000),
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.any([AbortSignal.timeout(8_000), ...(signal ? [signal] : [])]),
         body: JSON.stringify({
           model: this.model, stream: false, think: false, keep_alive: '30m',
           prompt: buildActionPrompt({ name, said, line, heard, walking }),
@@ -313,12 +326,12 @@ export class PlayerChat {
           options: { temperature: 0.2, num_predict: 20 },
         }),
       });
-      if (!response.ok) return 'stay';
+      if (!response.ok) return null;
       const text = response.body?.getReader ? await this.read(response, () => {}) : (await response.json()).response;
       const { action } = JSON.parse(text);
-      return actions[action] ? action : 'stay';
+      return Object.hasOwn(actions, action) ? action : null;
     } catch {
-      return 'stay';
+      return null;
     }
   }
 

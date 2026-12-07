@@ -24,6 +24,7 @@ import { PushToTalk } from './player/pushToTalk.js';
 import { withPlayerPriority } from './npc/modelGate.js';
 import { PlayerChat } from './npc/playerChat.js';
 import { createChatTrace } from './npc/chatTrace.js';
+import { PlayerTurn } from './npc/playerTurn.js';
 import { ResidentInspector } from './ui/residentInspector.js';
 import { Hud } from './ui/hud.js';
 import { Minimap, districtAt } from './ui/minimap.js';
@@ -251,6 +252,7 @@ async function start() {
   // listening, thinking and answering.
   const chat = new PlayerChat({ world: director.world, family: director.family });
   const chatTrace = createChatTrace();
+  const turns = new PlayerTurn();
   window.__humansimChat = chat;
   if (settings.localModel) chat.warmUp();
   const talkFailure = (status, name) => ({
@@ -259,64 +261,118 @@ async function start() {
     'rejected output': `${name} couldn't find the words. Try again.`,
   }[status] ?? `The local model gave no usable answer (${status}). Try again.`);
   const inEarshot = (npc) => !player.down && !player.arrested && !driving.driving
+    && npc.visible && ['wander', 'companion'].includes(npc.state)
     && Math.hypot(npc.position.x - player.position.x, npc.position.z - player.position.z) < 4;
-  const converse = async (npc, said, trace = chatTrace?.(npc.name, 'greeting')) => {
+  const cancelTalk = () => {
+    pushToTalk.cancel();
+    if (!turns.current) return;
+    turns.cancel();
+    hud.showPlayerDialogue('');
+  };
+  const beginTalk = (npc) => {
+    cancelTalk();
+    const turn = turns.begin(npc);
+    npc.playerConversation = true;
+    turn.signal.addEventListener('abort', () => npc.releasePlayerConversation(), { once: true });
+    return turn;
+  };
+  const active = (turn) => turns.current === turn && playing && inEarshot(turn.resident);
+  const finishTalk = (turn) => {
+    if (turns.current !== turn) return;
+    turn.resident.releasePlayerConversation();
+    turns.end(turn);
+  };
+  const converse = async (npc, said, trace, turn) => {
+    if (!active(turn)) return;
     if (!settings.localModel) {
       hud.showNotice('Press L to enable local resident dialogue.');
+      finishTalk(turn);
       return;
     }
     const r = npc.resident;
-    npc.holdConversation(25);
-    hud.showNotice(said ? `You: “${said}” · ${npc.name} is thinking…` : `${npc.name} is thinking…`);
-    // The voice starts as soon as the line itself is written; the model is still choosing what
-    // to do and how it feels while the first words are being voiced.
-    let shown = Promise.resolve();
+    hud.showPlayerDialogue(`${npc.name} is thinking…`, { heard: said });
+    let speechDone = Promise.resolve();
     const onLine = (line) => {
       trace?.('line_ready', line);
-      if (!playing || !inEarshot(npc)) return;
-      npc.holdConversation(8 + line.length * 0.07, true);
-      const show = () => hud.showDialogue(npc.name, line, 'local LLM');
-      if (!settings.speakAloud) return show();
-      // Show the words as the voice starts, so they arrive together (at most 4 s later).
-      const voiced = speak(line, r, {
-        gender: genderOf(r), localOnly: true,
-        onStart: (engine) => trace?.('audio_start', engine),
-        onEnd: (error) => trace?.(error ? 'audio_error' : 'audio_end', error),
+      if (!active(turn)) return;
+      const reply = `${npc.name}: ${line}`;
+      hud.showPlayerDialogue(settings.speakAloud ? 'Preparing voice…' : '', { heard: said, reply });
+      if (!settings.speakAloud) return;
+      speechDone = new Promise((resolve) => {
+        const voice = new AbortController();
+        const signal = AbortSignal.any([voice.signal, turn.signal]);
+        const finish = () => {
+          clearTimeout(timer);
+          signal.removeEventListener('abort', finish);
+          if (active(turn)) {
+            npc.body.setTalking(false);
+            hud.showPlayerDialogue('', { heard: said, reply });
+          }
+          resolve();
+        };
+        const timer = setTimeout(() => {
+          trace?.('audio_error', 'Playback timed out');
+          voice.abort();
+        }, 16_000);
+        signal.addEventListener('abort', finish, { once: true });
+        const voiced = speak(line, r, {
+          gender: genderOf(r), localOnly: true, signal,
+          onStart(engine) {
+            if (!active(turn)) return;
+            trace?.('audio_start', engine);
+            npc.body.setTalking(true);
+            hud.showPlayerDialogue(`${npc.name} is speaking…`, { heard: said, reply });
+          },
+          onEnd(error) {
+            if (signal.aborted) return;
+            trace?.(error ? 'audio_error' : 'audio_end', error);
+            finish();
+          },
+        });
+        if (voiced === false) {
+          trace?.('audio_error', 'No local voice');
+          finish();
+        }
       });
-      if (voiced === false) trace?.('audio_error', 'No local voice');
-      shown = (voiced instanceof Promise ? Promise.race([voiced, new Promise((resolve) => setTimeout(resolve, 4000))]) : Promise.resolve()).then(show);
     };
     const walking = npc.state === 'companion';
-    const reply = await withPlayerPriority(() => chat.reply(r, said, { doing: npc.doing, hour: dayNight.hours, raining: director.events.raining, walking, onLine, trace }));
-    if (!playing || !inEarshot(npc)) return;
+    const reply = await withPlayerPriority(() => chat.reply(r, said, {
+      doing: npc.doing, hour: dayNight.hours, raining: director.events.raining, walking, onLine, trace, signal: turn.signal,
+    }));
+    if (!active(turn)) return;
     if (!reply) {
-      npc.holdConversation(4);
-      hud.showNotice(talkFailure(chat.status, npc.name));
+      finishTalk(turn);
+      hud.showPlayerDialogue(talkFailure(chat.status, npc.name), { heard: said, seconds: 5 });
       return;
     }
-    // What they chose to do, carried out once they've started saying it.
-    await shown;
-    const feels = `feels ${reply.feeling === 'same' ? 'the same' : reply.feeling} about you`;
-    const did = {
+    await speechDone;
+    if (!active(turn)) return;
+    finishTalk(turn);
+    const actions = {
       walk_with_them: () => npc.walkWith() && 'walking with you',
       stop_walking_with_them: () => (npc.stopWalkingWith('said goodbye'), 'going their own way'),
       wait_here: () => (npc.stopWalkingWith('waiting for you'), npc.holdConversation(60), 'waiting here'),
       leave: () => (npc.walkAway(), 'walking off'),
-    }[reply.action]?.();
-    hud.showDialogue(npc.name, reply.line, ['local LLM', feels, did].filter(Boolean).join(' · '));
+    };
+    if (reply.action) actions[reply.action]?.();
+    hud.showPlayerDialogue('', { heard: said, reply: `${npc.name}: ${reply.line}`, seconds: 5 });
   };
-  const talkTo = (npc) => converse(npc, null);
+  const talkTo = (npc) => converse(npc, null, chatTrace?.(npc.name, 'greeting'), beginTalk(npc));
   const pushToTalk = new PushToTalk({
     trace: chatTrace,
-    onStatus: (text) => hud.showNotice(text),
-    async onQuestion(npc, question, trace) {
-      if (!playing || !inEarshot(npc)) return;
-      await converse(npc, question, trace);
+    onStatus(text, turn) {
+      if (active(turn)) hud.showPlayerDialogue(text);
     },
+    onFailure(text, turn) {
+      if (!active(turn)) return;
+      hud.showPlayerDialogue(text, { seconds: 5 });
+      finishTalk(turn);
+    },
+    onQuestion: converse,
   });
   window.addEventListener('keyup', (event) => { if (event.code === 'KeyR') pushToTalk.stop(); });
-  window.addEventListener('blur', () => pushToTalk.cancel());
-  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) pushToTalk.cancel(); });
+  window.addEventListener('blur', cancelTalk);
+  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) cancelTalk(); });
 
   window.addEventListener('keydown', (e) => {
     if (!playing || e.repeat) return;
@@ -376,9 +432,10 @@ async function start() {
           break;
         }
         const npc = nearbyTalker();
-        if (npc?.residentEnabled) {
-          npc.holdConversation(15);
-          pushToTalk.start(npc);
+        if (npc?.residentEnabled && inEarshot(npc)) {
+          const turn = beginTalk(npc);
+          hud.showPlayerDialogue('Opening microphone…');
+          pushToTalk.start(npc, turn);
         }
         else hud.showNotice('Move closer to a resident to ask a question.');
         break;
@@ -392,7 +449,7 @@ async function start() {
         }
         if (missions.interact()) break;
         if (!driving.driving && interiors.interact()) {
-          pushToTalk.cancel();
+          cancelTalk();
           break;
         }
         const npc = nearbyTalker();
@@ -401,8 +458,8 @@ async function start() {
           break;
         }
         director.greet(npc);
-        if (npc.state === 'wander') npc.chat();
         if (!npc.residentEnabled) {
+          if (npc.state === 'wander') npc.chat();
           hud.showDialogue(npc.name, npc.greeting(fights.stars), 'scripted');
           break;
         }
@@ -484,6 +541,7 @@ async function start() {
     const elapsed = lastFrame == null ? 0 : (now - lastFrame) / 1000;
     lastFrame = now;
     const dt = Math.min(elapsed, 0.05);
+    if (turns.current && (!active(turns.current) || !settings.localModel || interiors.mode)) cancelTalk();
     if (playing) interiors.updateFade(dt);
     if (interiors.mode) {
       view.follow(null);
@@ -535,7 +593,7 @@ async function start() {
           if (!line) return;
           const tag = `overheard · ${convo.by}${convo.topic !== 'small talk' ? '' : ' · small talk'}`;
           hud.showDialogue(director.family.name(speaker.id), line.text, tag);
-          if (settings.speakAloud) speak(line.text, speaker, { gender: genderOf(speaker), queue: true, localOnly: true });
+          if (settings.speakAloud && !turns.current) speak(line.text, speaker, { gender: genderOf(speaker), queue: true, localOnly: true });
         },
       });
       npcs.update(dt, player, camera, quality.fogFar, focus);
