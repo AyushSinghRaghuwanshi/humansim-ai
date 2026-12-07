@@ -389,9 +389,46 @@ export class Wanderer {
     return wantedSpeed;
   }
 
+  // Struck by a car: carried along the car's path and up off the ground, then down, sliding to a
+  // stop. velocity is in m/s {x, z}; up is the upward speed. The fall itself plays as usual.
+  throwBy(velocity, up = 0) {
+    this.flight = { vx: velocity.x, vz: velocity.z, vy: up, y: 0 };
+    this.speed = 0;
+  }
+
+  // Integrates a throw: gravity while airborne, then the body slides and scrapes to a halt.
+  fly(dt) {
+    const f = this.flight;
+    const pos = this.position;
+    if (f.y > 0 || f.vy > 0) {
+      f.vy -= 9.8 * dt;
+      f.y = Math.max(0, f.y + f.vy * dt);
+      if (f.y === 0) {
+        f.vy = 0;
+        f.vx *= 0.65; // the landing takes a good part of the speed
+        f.vz *= 0.65;
+      }
+    } else {
+      const slow = Math.exp(-5 * dt);
+      f.vx *= slow;
+      f.vz *= slow;
+    }
+    pos.x += f.vx * dt;
+    pos.z += f.vz * dt;
+    this.town.collision.resolve(pos, RADIUS);
+    pos.y = this.town.heightAt(pos.x, pos.z) + f.y;
+    if (f.y === 0 && Math.hypot(f.vx, f.vz) < 0.15) this.flight = null;
+  }
+
   // Turn, step and animate.
   move(dt, player, wantedSpeed) {
     const pos = this.position;
+    if (this.flight) {
+      this.fly(dt);
+      this.object3d.rotation.y = this.heading;
+      this.body.update(dt, 0, 1);
+      return;
+    }
     // Step aside if the player walks into us (unless we're lying down or after them).
     if (!player.absent && this.standing && this.state !== 'fight' && this.state !== 'chase' && this.state !== 'cuffing') {
       const ax = pos.x - player.position.x, az = pos.z - player.position.z;
