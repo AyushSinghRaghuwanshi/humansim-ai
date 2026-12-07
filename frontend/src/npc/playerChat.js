@@ -13,7 +13,7 @@ const TRAITS = ['openness', 'conscientiousness', 'extraversion', 'agreeableness'
 const HISTORY = 10;
 // What a resident can do after speaking. The resident chooses; the game carries it out.
 // What the resident takes the player to mean, before deciding what to do about it.
-export const HEARD = ['greeting', 'question', 'invitation to walk together', 'goodbye', 'asking you to wait', 'friendly chat', 'rude or unkind'];
+export const HEARD = ['greeting', 'question', 'asking for something or saying what they want', 'invitation to walk together', 'goodbye', 'asking you to wait', 'friendly chat', 'rude or unkind'];
 export const ACTIONS = {
   stay: 'keep talking here',
   walk_with_them: 'go along with them (only if you are willing)',
@@ -258,6 +258,9 @@ export class PlayerChat {
     const last = [...history].reverse().find((turn) => turn.from === 'resident')?.text ?? null;
     const clean = (line) => line.trim().replace(/^"|"$/g, '');
     let rejected = null;
+    // A line that failed only a small check (cut off mid-sentence, a fact's wording changed) is
+    // kept as a last resort, so a resident who had an answer is never left saying nothing.
+    let nearMiss = null;
     for (let attempt = 0; attempt < 2 && !signal?.aborted; attempt++) {
       trace?.('model_attempt', attempt + 1);
       let reply;
@@ -309,7 +312,14 @@ export class PlayerChat {
           : checkChatLine(reply.line, { names, allowed, fact, said, last });
         if (rejected) {
           trace?.('rejected_line', rejected);
-          continue;
+          const usable = typeof reply.line === 'string' ? clean(reply.line) : '';
+          if (/^(it changed the fact|it turned a|the sentence stopped)/.test(rejected) && usable.split(/\s+/).length >= 3) {
+            nearMiss = { ...reply, line: /[.!?]["'”’)]*$/.test(usable) ? usable : `${usable.replace(/[,;:\s]+$/, '')}.` };
+          }
+          if (attempt === 1 && nearMiss) {
+            trace?.('near_miss_used', nearMiss.line);
+            reply = nearMiss;
+          } else continue;
         }
         spoken = clean(reply.line);
         onLine?.(spoken);
