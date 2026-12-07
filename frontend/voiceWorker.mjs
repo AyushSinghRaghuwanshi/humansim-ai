@@ -14,7 +14,9 @@ const ready = KokoroTTS.from_pretrained('model', {
   dtype: 'q8', device: 'cpu', session_options: { intraOpNumThreads: threads, interOpNumThreads: 1 },
 });
 
-parentPort.on('message', async ({ id, text, voice, speed }) => {
+parentPort.on('message', async ({ id, text, voice, speed, quit }) => {
+  // Asked to leave: stop listening, and the thread ends once the current line is done.
+  if (quit) { parentPort.close(); return; }
   try {
     const tts = await ready;
     const started = performance.now();

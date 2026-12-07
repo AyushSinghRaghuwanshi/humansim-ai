@@ -20,40 +20,51 @@ const readJson = (req) => new Promise((resolve, reject) => {
   req.on('end', () => { try { resolve(JSON.parse(body)); } catch (error) { reject(error); } });
 });
 
-// One Kokoro worker thread: runs one line at a time, and can be stopped mid-line.
+// One Kokoro worker thread, making one line at a time. A worker running Kokoro's native code
+// must never be terminated mid-line: that crashes the whole dev server (0xC0000409). So a line
+// nobody wants any more is abandoned, finishes quietly and is thrown away, and a worker that
+// is no longer needed is asked to exit once it is idle.
 function voiceLane(name, threads) {
   let worker = null;
   let nextId = 0;
   const waiting = new Map();
-  const failAll = (error) => {
-    for (const pending of waiting.values()) pending.reject(error);
-    waiting.clear();
-  };
   const lane = {
     name,
-    busy: false,
+    working: 0, // lines the worker is making, including abandoned ones
+    get busy() { return this.working > 0; },
     run(job) {
       if (!worker) {
         worker = new Worker(new URL('./voiceWorker.mjs', import.meta.url), { workerData: { root: ROOT, threads } });
         worker.on('message', ({ id, wav, error }) => {
+          lane.working = Math.max(0, lane.working - 1);
           const pending = waiting.get(id);
           waiting.delete(id);
           if (error) pending?.reject(new Error(error));
           else pending?.resolve(Buffer.from(wav));
         });
-        worker.on('error', (error) => { failAll(error); worker = null; });
+        worker.on('error', (error) => {
+          for (const pending of waiting.values()) pending.reject(error);
+          waiting.clear();
+          lane.working = 0;
+          worker = null;
+        });
       }
       const id = nextId++;
+      lane.working++;
       return new Promise((resolve, reject) => {
         waiting.set(id, { resolve, reject });
         worker.postMessage({ id, text: job.text, voice: job.voice, speed: job.speed });
       });
     },
-    // Kokoro can't be interrupted, so the thread is ended; the next line starts a fresh one.
-    stop() {
-      worker?.terminate();
+    // The lines being made are no longer wanted: their callers hear "interrupted" now.
+    abandon() {
+      for (const pending of waiting.values()) pending.reject(Object.assign(new Error('interrupted'), { status: 409 }));
+      waiting.clear();
+    },
+    close() {
+      lane.abandon();
+      worker?.postMessage({ quit: true });
       worker = null;
-      failAll(Object.assign(new Error('interrupted'), { status: 409 }));
     },
   };
   return lane;
@@ -63,19 +74,16 @@ export function voiceServer() {
   const installed = () => existsSync(`${ROOT}model/onnx/model_quantized.onnx`);
   // Two lanes, so overheard chatter never holds up the player's own conversation: the player's
   // lines have their own warm worker, and chatter that is being made when the player speaks is
-  // dropped (it stays as subtitles).
+  // abandoned (it stays as subtitles).
   const player = voiceLane('player', Math.max(2, Math.min(8, availableParallelism() - 2)));
   const chatter = voiceLane('chatter', 2);
 
   const queue = [];
   const work = async (lane, job) => {
-    lane.busy = true;
     try {
       if (!job.gone()) job.done(await lane.run(job));
     } catch (error) {
       job.fail(error);
-    } finally {
-      lane.busy = false;
     }
   };
   let pumping = false;
@@ -88,7 +96,7 @@ export function voiceServer() {
   const synthesise = (job) => new Promise((done, fail) => {
     const entry = { ...job, done, fail };
     if (job.urgent) {
-      if (chatter.busy) chatter.stop();
+      if (chatter.busy) chatter.abandon();
       queue.push(entry);
       pump();
     } else work(chatter, entry);
@@ -101,7 +109,7 @@ export function voiceServer() {
       // Warm the player's lane, so the first reply doesn't wait for the model to load.
       if (installed()) player.run({ text: 'Hello.', voice: 'bf_emma', speed: 1 }).catch(() => {});
       // A config reload starts a new server: stop this one's voice workers with it.
-      server.httpServer?.on('close', () => { player.stop(); chatter.stop(); });
+      server.httpServer?.on('close', () => { player.close(); chatter.close(); });
       server.middlewares.use('/__voice', async (req, res) => {
         if (req.method === 'GET') {
           res.setHeader('Content-Type', 'application/json');
