@@ -72,8 +72,8 @@ export function buildProps(layout, root, { shadows }) {
     const cards = [];
     const lobes = [[0.1, 4.2, -0.1, 1.5], [0.95, 3.55, 0.45, 1.1], [-1.05, 3.6, -0.4, 1.1], [-0.3, 3.85, 0.9, 1.1], [0.45, 3.85, -1.0, 1.05], [0.4, 3.0, 0.1, 1.1]];
     for (const [x, y, z, r] of lobes) {
-      for (let k = 0; k < 4; k++) {
-        const card = new THREE.PlaneGeometry(r * 1.9, r * 1.7);
+      for (let k = 0; k < 7; k++) {
+        const card = new THREE.PlaneGeometry(r * 1.55, r * 1.4);
         card.rotateY(rand() * Math.PI).rotateX((rand() - 0.5) * 0.9);
         card.translate(x + (rand() - 0.5) * r * 0.5, y + (rand() - 0.5) * r * 0.4, z + (rand() - 0.5) * r * 0.5);
         // Normals point out from the crown centre so the canopy shades like a round mass.
@@ -92,8 +92,11 @@ export function buildProps(layout, root, { shadows }) {
       new THREE.CylinderGeometry(0.058, 0.1, 1.4, 6).rotateZ(0.62).translate(-0.38, 2.76, -0.21),
     ]);
     scatter(branches, bark, trees);
+    // A dark inner mass behind the leaf cards, so the crown reads as dense from a distance.
+    const inner = mergeGeometries(lobes.map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r * 0.42, 1).translate(x, y, z)));
+    scatter(inner, new THREE.MeshStandardMaterial({ color: '#2e4a24', roughness: 1 }), trees);
     const leaves = scatter(crown, new THREE.MeshStandardMaterial({ map: TX.foliageTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9 }), trees);
-    const palette = ['#c9dcb0', '#e2e6b4', '#bfd8b8', '#d6e3a8', '#b8cfa2', '#e8dca6'].map((hex) => new THREE.Color(hex));
+    const palette = ['#e6efd6', '#f2f0cf', '#dfeedd', '#eef2c9', '#d9e6cc', '#f4ead0'].map((hex) => new THREE.Color(hex));
     trees.forEach((_, i) => leaves.setColorAt(i, palette[i % palette.length]));
     trees.forEach((p) => circles.push({ x: p.x, z: p.z, r: 0.45 * (p.scale ?? 1), height: 2.6 * (p.scale ?? 1) }));
   }

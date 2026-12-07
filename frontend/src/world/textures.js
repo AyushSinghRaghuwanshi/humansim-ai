@@ -121,17 +121,70 @@ export function pavingTexture() {
   return texture(c);
 }
 
+// Lawn: mottled ground tones (drawn wrapped so the tile is seamless) under thousands of short
+// blades in mixed greens, with a few dry ones, so it reads as grass rather than green paint.
 export function grassTexture() {
-  const [c, ctx] = canvas(256, 256);
+  const size = 512;
+  const [c, ctx] = canvas(size, size);
   const rand = seededRandom(9);
-  ctx.fillStyle = '#5f9a3c';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 9000; i++) {
-    const g = 110 + Math.floor(rand() * 80);
-    ctx.fillStyle = `rgba(${50 + Math.floor(rand() * 40)},${g},${30 + Math.floor(rand() * 30)},0.6)`;
-    ctx.fillRect(rand() * 256, rand() * 256, 1, 2 + rand() * 3);
+  ctx.fillStyle = '#4c6b30';
+  ctx.fillRect(0, 0, size, size);
+  const wrapped = (draw) => {
+    for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) draw(ox, oy);
+  };
+  for (let i = 0; i < 70; i++) {
+    const x = rand() * size, y = rand() * size, r = 20 + rand() * 70;
+    const tone = rand();
+    const colour = tone < 0.4 ? '38,58,24' : tone < 0.75 ? '96,124,58' : '128,128,70';
+    wrapped((ox, oy) => {
+      const g = ctx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+      g.addColorStop(0, `rgba(${colour},0.35)`);
+      g.addColorStop(1, `rgba(${colour},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
+    });
   }
-  return texture(c);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 26000; i++) {
+    const x = rand() * size, y = rand() * size;
+    const len = 3 + rand() * 6, lean = (rand() - 0.5) * 3;
+    const dry = rand() < 0.05;
+    const light = 0.6 + rand() * 0.6;
+    ctx.strokeStyle = dry
+      ? `rgba(${Math.round(150 * light)},${Math.round(140 * light)},${Math.round(80 * light)},0.8)`
+      : `rgba(${Math.round(62 * light)},${Math.round(104 * light)},${Math.round(36 * light)},0.75)`;
+    ctx.lineWidth = 0.8 + rand() * 0.8;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + lean, y - len);
+    ctx.stroke();
+  }
+  const t = texture(c);
+  t.generateMipmaps = true;
+  return t;
+}
+
+// A tuft of grass blades on a transparent background, for crossed cards on lawns.
+export function grassTuftTexture() {
+  const [c, ctx] = canvas(128, 128);
+  const rand = seededRandom(7717);
+  ctx.clearRect(0, 0, 128, 128);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 70; i++) {
+    const x = 20 + rand() * 88, h = 40 + rand() * 80, bend = (rand() - 0.5) * 40;
+    const light = 0.65 + rand() * 0.55;
+    ctx.strokeStyle = rand() < 0.08
+      ? `rgb(${Math.round(150 * light)},${Math.round(140 * light)},${Math.round(84 * light)})`
+      : `rgb(${Math.round(66 * light)},${Math.round(110 * light)},${Math.round(38 * light)})`;
+    ctx.lineWidth = 1.5 + rand() * 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, 128);
+    ctx.quadraticCurveTo(x + bend * 0.3, 128 - h * 0.6, x + bend, 128 - h);
+    ctx.stroke();
+  }
+  const t = texture(c, { repeat: false });
+  t.generateMipmaps = true;
+  return t;
 }
 
 export function sandTexture() {
@@ -299,31 +352,51 @@ export function palmFrondTexture() {
   return texture(c, { repeat: false });
 }
 
-// A clump of small leaves on a transparent background, for tree crowns.
+// A clump of small leaves on a transparent background, for tree crowns and bushes. Leaves
+// gather in several sub-clusters so the outline is ragged, darker underneath and inside,
+// lighter on the sunlit top, with gaps where light shows through.
 export function foliageTexture() {
-  const [c, ctx] = canvas(256, 256);
+  const size = 512;
+  const [c, ctx] = canvas(size, size);
   const rand = seededRandom(4127);
-  ctx.clearRect(0, 0, 256, 256);
-  for (let i = 0; i < 900; i++) {
-    const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 118;
-    const x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r * 0.92;
-    const light = 0.55 + 0.45 * (1 - (y / 256)) * rand();
-    ctx.fillStyle = `rgb(${Math.round(70 * light + 20)},${Math.round(130 * light + 25)},${Math.round(45 * light + 15)})`;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rand() * Math.PI);
+  ctx.clearRect(0, 0, size, size);
+  const clusters = Array.from({ length: 18 }, () => {
+    const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 150;
+    return { x: 256 + Math.cos(a) * r, y: 256 + Math.sin(a) * r * 0.9, r: 55 + rand() * 50 };
+  });
+  // A few thin twigs under the leaves, showing through the gaps.
+  ctx.strokeStyle = 'rgba(64,50,38,0.9)';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 10; i++) {
+    const cl = clusters[i];
+    ctx.lineWidth = 1 + rand() * 1.5;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 3 + rand() * 4, 1.6 + rand() * 2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-  ctx.strokeStyle = 'rgba(70,55,40,0.8)';
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 6; i++) {
-    ctx.beginPath();
-    ctx.moveTo(128, 250);
-    ctx.lineTo(128 + (rand() - 0.5) * 180, 60 + rand() * 120);
+    ctx.moveTo(256 + (rand() - 0.5) * 60, 470);
+    ctx.quadraticCurveTo(256 + (cl.x - 256) * 0.4, 380, cl.x, cl.y + cl.r * 0.4);
     ctx.stroke();
+  }
+  for (const cl of clusters) {
+    for (let i = 0; i < 400; i++) {
+      const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * cl.r;
+      const x = cl.x + Math.cos(a) * d, y = cl.y + Math.sin(a) * d;
+      if (Math.hypot(x - 256, y - 256) > 245) continue;
+      const top = 1 - y / size;
+      const edge = d / cl.r;
+      const light = Math.min(1.25, 0.45 + 0.5 * top + 0.3 * edge * rand() + 0.15 * rand());
+      const hue = rand();
+      const [r, g, b] = hue < 0.15 ? [96, 128, 44] : hue < 0.3 ? [52, 96, 48] : [66, 112, 40];
+      ctx.fillStyle = `rgb(${Math.round(r * light)},${Math.round(g * light)},${Math.round(b * light)})`;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rand() * Math.PI);
+      ctx.beginPath();
+      const len = 6 + rand() * 6, wid = 3 + rand() * 2.5;
+      ctx.moveTo(-len, 0);
+      ctx.quadraticCurveTo(0, -wid, len, 0);
+      ctx.quadraticCurveTo(0, wid, -len, 0);
+      ctx.fill();
+      ctx.restore();
+    }
   }
   const t = texture(c, { repeat: false });
   t.generateMipmaps = true;
