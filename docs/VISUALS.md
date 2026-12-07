@@ -55,6 +55,7 @@ Aimed at a sunny, urban, colourful downtown. The layout files are unchanged: eve
 - **Hospital.** Town General Hospital stands outside the north-east bend of the ring road, with an A&E entrance, ambulance bays, two parked ambulances with chequered livery, a car park and a rooftop helipad.
 - **People.** Some adult residents walk a dog on a lead, and some women are visibly pregnant. These are looks only, chosen by resident id. Where residents go still comes from the trained policy.
 - **Cars.** Traffic cars have a smooth curved side profile over the nose, bonnet and boot, rounder edges and smooth shading across their panels. The paint is solid colour under a glossy clear coat, and the glass is dark and tinted, as on real cars. The parked low-poly cars get the same smooth shading. The frame rate is unchanged (42.0 fps on the same benchmark).
+- **Realistic parked cars.** A car standing at the kerb near the camera with nobody in it is drawn with a realistic textured model: sedans, a hatchback, two SUVs, a sports car, a black cab and a white taxi, a step van and a minivan (free CC0 models from mint.gg, credited in ASSET_LICENSES.md). Their wheels are part of the model, so once a car pulls out it switches to the procedural body with turning wheels. A car that can show one of these models wears its colour all the time, so nothing changes colour at the swap. The low preset skips them. 41.4 fps on the same benchmark.
 - **Rooms.** Rooms gain framed pictures, windows onto the street, potted plants and, in cafés, restaurants and pubs, a chalk menu board. All of it is decoration, so routes and seats are unchanged.
 
 | View | British | Coventry | Coastal |
@@ -65,6 +66,7 @@ Aimed at a sunny, urban, colourful downtown. The layout files are unchanged: eve
 | Dog walker | [British](visuals/british-after-dog.jpg) | [Coventry](visuals/coventry-after-dog.jpg) | [Coastal](visuals/coastal-after-dog.jpg) |
 | Pregnant resident | [British](visuals/british-after-pregnant.jpg) | [Coventry](visuals/coventry-after-pregnant.jpg) | [Coastal](visuals/coastal-after-pregnant.jpg) |
 | Car close-up | [British](visuals/british-after-car.jpg) | [Coventry](visuals/coventry-after-car.jpg) | [Coastal](visuals/coastal-after-car.jpg) |
+| Parked car (realistic model) | [British](visuals/british-after-parked.jpg) | [Coventry](visuals/coventry-after-parked.jpg) (no kerb-parked match near the centre, falls back to a procedural car) | [Coastal](visuals/coastal-after-parked.jpg) |
 
 The fixed street, aerial, edge, night and café cameras above also show the overhaul. `frontend/tests/loopTunnels.test.js` checks every tunnel hand-over in the three layouts.
 
@@ -85,7 +87,7 @@ The leaf-card crowns use fewer triangles than the old solid crowns. Runs vary by
 Commercial games of this kind get their look from artist-made, photo-textured buildings and vehicles, baked lighting and console-class GPUs. This town is generated in code from the layout and runs in a browser on integrated graphics. Gaps that remain:
 
 - Building facades are painted canvas textures with some photo weathering, not photographed materials. Walls are flat planes with painted depth rather than modelled recesses.
-- Cars are smoother and glossier, but they are still built in code (and from the CC0 Quaternius set). They are not artist-modelled cars with sculpted panels, detailed light clusters and interiors. Bumpers still read as separate blocks.
+- Parked cars near the camera are realistic models, but moving traffic is still built in code (and from the CC0 Quaternius set), because the realistic models' wheels cannot turn. Bumpers on moving cars still read as separate blocks. Pickups, luxury saloons, police cars and ambulances have no realistic model yet.
 - Shadows reach about 45 m from the player, and there are no real-time reflections in glass, only a blurred sky.
 - Off-road, the hills still end about 340 m past the town; the loop works along the roads.
 - The night street view still has an over-strong lamp glow.
