@@ -312,3 +312,24 @@ hallucinates can at worst produce a rejected reply, never a change to the world.
 - The reward revision is checkpoint metadata. Existing observation and action schemas
   can still load their archived actors. The pilot uses the same British town rules and
   curriculum as the original schema 6 experiment.
+
+## Physical scale and the school wait, 7 December 2026
+
+- Needs revision 3 multiplies the physical term by one scale. At scale 1 the pilot ate
+  17 meals a day and neglected the children. A child left at school after pickup time
+  loses wellbeing at 0.004 a minute. This is a world rule; deciding to collect is learned.
+- Three 3M-step pilots on seed 7 compared scales 0.1, 0.25 and 0.5 with the registered
+  evaluation. Selection criteria, fixed beforehand: 3-6 meals per resident day, children
+  clearly better off than the archived rules, and school pickups above zero.
+
+  | scale | meals/day | hunger > 0.9 | child wellbeing | child alone h | pickups |
+  |---|---|---|---|---|---|
+  | 0.1  | 3.2  | 49% | 0.88 | 14.7 | 0.35 |
+  | 0.25 | 5.5  | 34% | 0.83 | 17.1 | 0.35 |
+  | 0.5  | 11.9 | -   | 0.24 | 46.7 | 0    |
+  | archived rules | 4.5 | 19% | 0.42 | 37.4 | 2.15 |
+
+- Scale 0.25 is chosen. Both 0.1 and 0.25 meet the criteria; 0.25 keeps residents
+  less hungry at little cost to the children. Residents remain hungry more often than
+  under the archived rules, and pickups stay rare. In the pilots the learned policy and
+  its family-masked ablation were close; the overnight run tests whether that gap opens.

@@ -7,7 +7,7 @@ from environments.social_town import ChoiceTown, FamilyTown, HoursTown
 from evaluation.evaluate_family import NutritionMetrics
 from scripts.make_family_fixture import OUT, replay
 from simulation.decision_catalogue import ACTIONS7
-from simulation.family_decisions import FamilyAction
+from simulation.family_decisions import PHYSICAL_SCALE, FamilyAction
 from simulation.residents import Action
 
 
@@ -41,8 +41,9 @@ def test_family_fixture_matches_the_python_simulator():
     assert fixture["policy"]["picked_up"]
     assert fixture["birth"]["first_vote"] is None
     assert fixture["birth"]["both_vote"] > 0
+    unscaled = [[0.4, 0], [0.1, 0], [0.1, 0], [0.2, 0], [-0.8, 0]]
     assert [case["reward"] for case in fixture["needs_reward"]] == [
-        [0.4, 0], [0.1, 0], [0.1, 0], [0.2, 0], [-0.8, 0],
+        [round(PHYSICAL_SCALE * a, 8), b] for a, b in unscaled
     ]
 
 
