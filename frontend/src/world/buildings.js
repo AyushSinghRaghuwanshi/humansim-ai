@@ -154,11 +154,20 @@ function facadeMaterialFor({ map, emissiveMap, reliefMap }, office) {
     bumpMap: reliefMap, bumpScale: 0.075,
   });
   // Tint only the wall: the texture's alpha marks glass and frames (alpha < 1) to keep as painted.
+  const weathering = TX.weatheringTexture();
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+    shader.uniforms.weathering = { value: weathering };
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D weathering;')
+      .replace('#include <color_fragment>', `
       #if defined( USE_MAP ) && defined( USE_COLOR )
         float wallMask = smoothstep( 0.72, 0.95, sampledDiffuseColor.a );
         diffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, wallMask );
+        // Photographic stains and grain on the wall (not the glass), strongest low down.
+        vec3 grime = texture2D( weathering, vMapUv * vec2( 3.0, 2.2 ) ).rgb;
+        float shade = dot( grime, vec3( 0.333 ) ) / 0.55;
+        float low = 1.0 - smoothstep( 0.0, 0.5, fract( vMapUv.y ) ) * 0.4;
+        diffuseColor.rgb *= mix( vec3( 1.0 ), clamp( vec3( shade ), 0.45, 1.3 ), wallMask * 0.9 * low );
         diffuseColor.a = opacity;
       #endif
     `);

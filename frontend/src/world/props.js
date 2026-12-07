@@ -66,21 +66,34 @@ export function buildProps(layout, root, { shadows }) {
 
   const trees = ofKind('tree');
   if (trees.length) {
-    const leaf = (x, y, z, radius, stretch) => new THREE.IcosahedronGeometry(radius, 1)
-      .scale(1, stretch, 0.9).rotateY(x * 1.5).translate(x, y, z);
-    const crown = mergeGeometries([
-      leaf(0.12, 4.11, -0.12, 1.44, 1.11), leaf(0.97, 3.5, 0.45, 1.01, 1.06),
-      leaf(-1.08, 3.55, -0.44, 1.06, 0.91), leaf(-0.35, 3.79, 0.84, 1.05, 0.94),
-      leaf(0.43, 3.82, -1.02, 1.04, 0.93), leaf(0.44, 2.98, 0.1, 1.07, 0.78),
-    ]);
+    // Leafy crowns: clusters of crossed leaf cards round a few lobes, cut out with alpha so
+    // light shows through gaps, rather than solid balls.
+    const rand = TX.seededRandom(5521);
+    const cards = [];
+    const lobes = [[0.1, 4.2, -0.1, 1.5], [0.95, 3.55, 0.45, 1.1], [-1.05, 3.6, -0.4, 1.1], [-0.3, 3.85, 0.9, 1.1], [0.45, 3.85, -1.0, 1.05], [0.4, 3.0, 0.1, 1.1]];
+    for (const [x, y, z, r] of lobes) {
+      for (let k = 0; k < 4; k++) {
+        const card = new THREE.PlaneGeometry(r * 1.9, r * 1.7);
+        card.rotateY(rand() * Math.PI).rotateX((rand() - 0.5) * 0.9);
+        card.translate(x + (rand() - 0.5) * r * 0.5, y + (rand() - 0.5) * r * 0.4, z + (rand() - 0.5) * r * 0.5);
+        // Normals point out from the crown centre so the canopy shades like a round mass.
+        const pos = card.attributes.position, nor = card.attributes.normal;
+        for (let i = 0; i < pos.count; i++) {
+          const n = new THREE.Vector3(pos.getX(i) - 0.1, (pos.getY(i) - 3.7) * 0.8, pos.getZ(i)).normalize();
+          nor.setXYZ(i, n.x, n.y, n.z);
+        }
+        cards.push(card);
+      }
+    }
+    const crown = mergeGeometries(cards);
     const branches = mergeGeometries([
       new THREE.CylinderGeometry(0.13, 0.24, 3.45, 8).translate(0, 1.72, 0),
       new THREE.CylinderGeometry(0.065, 0.11, 1.32, 6).rotateZ(-0.51).translate(0.33, 2.57, 0.21),
       new THREE.CylinderGeometry(0.058, 0.1, 1.4, 6).rotateZ(0.62).translate(-0.38, 2.76, -0.21),
     ]);
     scatter(branches, bark, trees);
-    const leaves = scatter(crown, new THREE.MeshStandardMaterial({ roughness: 0.96 }), trees);
-    const palette = ['#3b6531', '#4f7432', '#466b3f', '#355c37', '#5f7a33', '#2e5a3e'].map((hex) => new THREE.Color(hex));
+    const leaves = scatter(crown, new THREE.MeshStandardMaterial({ map: TX.foliageTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9 }), trees);
+    const palette = ['#c9dcb0', '#e2e6b4', '#bfd8b8', '#d6e3a8', '#b8cfa2', '#e8dca6'].map((hex) => new THREE.Color(hex));
     trees.forEach((_, i) => leaves.setColorAt(i, palette[i % palette.length]));
     trees.forEach((p) => circles.push({ x: p.x, z: p.z, r: 0.45 * (p.scale ?? 1), height: 2.6 * (p.scale ?? 1) }));
   }

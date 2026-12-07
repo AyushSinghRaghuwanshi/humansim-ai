@@ -144,7 +144,7 @@ function plainBox(w, h, d, x, y, z, colour) {
   return g;
 }
 
-const GLASS_TINTS = ['#9ec8ff', '#a6e3d4', '#e6c9a0', '#d7dde6', '#b5d0f2', '#8fd0e8', '#c7b8e8'];
+const GLASS_TINTS = ['#b9cfe6', '#b4d6cc', '#e2cfb2', '#d7dde6', '#c2d0e0', '#a9c9d4', '#cfc6dc'];
 const STONE_TINTS = ['#f1ece2', '#e9d7bf', '#d9dde2', '#f0d9c8', '#cfd9cf'];
 
 // Towers on the office blocks: taller nearer the middle of town, set back in tiers, with a

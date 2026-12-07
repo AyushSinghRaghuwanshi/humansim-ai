@@ -54,6 +54,19 @@ export function photoMaterial(name, { tile = 4, roughness = 1, normalScale = 1, 
   });
 }
 
+// One photographed concrete wall (Poly Haven, CC0) shared as a weathering layer: stains,
+// streaks and texture that a painted canvas wall lacks.
+let weathering = null;
+export function weatheringTexture() {
+  if (!weathering) {
+    weathering = photos.load(`${import.meta.env.BASE_URL}assets/textures/concrete_wall_001_diff_1k.jpg`);
+    weathering.wrapS = weathering.wrapT = THREE.RepeatWrapping;
+    weathering.anisotropy = anisotropy;
+    weathering.colorSpace = THREE.SRGBColorSpace;
+  }
+  return weathering;
+}
+
 function texture(c, { repeat = true } = {}) {
   const t = new THREE.CanvasTexture(c);
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -284,6 +297,37 @@ export function palmFrondTexture() {
     ctx.stroke();
   }
   return texture(c, { repeat: false });
+}
+
+// A clump of small leaves on a transparent background, for tree crowns.
+export function foliageTexture() {
+  const [c, ctx] = canvas(256, 256);
+  const rand = seededRandom(4127);
+  ctx.clearRect(0, 0, 256, 256);
+  for (let i = 0; i < 900; i++) {
+    const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 118;
+    const x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r * 0.92;
+    const light = 0.55 + 0.45 * (1 - (y / 256)) * rand();
+    ctx.fillStyle = `rgb(${Math.round(70 * light + 20)},${Math.round(130 * light + 25)},${Math.round(45 * light + 15)})`;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rand() * Math.PI);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 3 + rand() * 4, 1.6 + rand() * 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.strokeStyle = 'rgba(70,55,40,0.8)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(128, 250);
+    ctx.lineTo(128 + (rand() - 0.5) * 180, 60 + rand() * 120);
+    ctx.stroke();
+  }
+  const t = texture(c, { repeat: false });
+  t.generateMipmaps = true;
+  return t;
 }
 
 export function barkTexture() {
