@@ -18,6 +18,7 @@ import numpy as np
 from gymnasium import spaces
 
 from environments.resident_town import DEFAULT_LAYOUT, ResidentTown
+from simulation.trips import Trips
 from simulation.city.navgraph import NavGraph
 from simulation.city.schema import CityLayout
 from simulation.community_policy import COMMUNITY_SCHEMA, CommunitySimulation
@@ -136,9 +137,38 @@ class HoursTown(FamilyTown):
     simulation_class = HoursSimulation
     observation_schema = HOURS_SCHEMA
 
-    def __init__(self, *args, layout=None, **kwargs):
+    def __init__(self, *args, layout=None, commit_trips=False, **kwargs):
         super().__init__(*args, layout=layout or DEFAULT_LAYOUT.with_name("city_layout_uk.json"),
                          publish_baselines=False, **kwargs)
+        self.commit_trips = commit_trips
+        self.trips = None
+        if commit_trips:
+            if hasattr(type(self), "action_masks"):
+                raise ValueError("Trip commitment is defined only for the opening-hours town")
+            # An instance attribute, so towns without trip commitment keep their original sampling.
+            self.action_masks = self.trip_masks
+
+    def reset(self, seed=None, options=None):
+        result = super().reset(seed, options)
+        self.trips = Trips(self.world) if self.commit_trips else None
+        return result
+
+    def step(self, actions):
+        if self.trips is None or not self.agents:
+            return super().step(actions)
+        minute = self.world.minute
+        chosen = [(resident, int(actions[a])) for a, resident in zip(self.agents, self.world.residents, strict=True)]
+        result = super().step(actions)
+        for resident, action in chosen:
+            self.trips.chose(resident, action, minute)
+        return result
+
+    def trip_masks(self):
+        masks = np.ones((len(self.world.residents), len(self.schema["actions"])), dtype=bool)
+        for row, resident in zip(masks, self.world.residents, strict=True):
+            if self.trips.committed(resident):
+                row[1:] = False
+        return masks
 
 
 class ChoiceTown(HoursTown):

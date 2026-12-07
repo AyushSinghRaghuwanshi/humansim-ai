@@ -409,3 +409,16 @@ Report 95% paired bootstrap intervals and sign-flip p-values for the matched
 comparisons. Report school pickups separately to show any childcare trade-off.
 This is a single-training-seed pilot. Normal eating and the childcare gains are
 the gate for considering a longer run.
+
+## Trips that carry on (registered before the pilot and the three-seed run)
+
+Commit after a805838 adds `--commit-trips`. Same reward (needs revision 3, scale 0.25),
+layouts, world seeds and tests as the three-seed extension. A 3M-step seed 7 pilot is a
+go/no-go check only: proceed to seeds 7, 11 and 13 at 18M decisions if the learned actor
+makes at least one school pickup on the held-out episodes.
+
+- **H31.** Learned residents complete more school pickups than the same actor masked.
+- **H32.** Learned residents complete more school pickups than the scale 0.25 actors
+  without trip commitment (zero in every seed), reported descriptively.
+- H27, H29 and H30 are re-tested unchanged. Meals per resident day and time very hungry
+  are reported. Pooled tests use the world seed as the unit, as above.

@@ -128,10 +128,12 @@ def expanded(args):
     from training.curriculum import layout_path
 
     actor = ResidentActor(args.expanded / "actor.json")
+    # An actor trained with trips that carry on until arrival is evaluated the same way.
+    commit_trips = bool(json.loads((args.expanded / "actor.json").read_text(encoding="utf-8")).get("commit_trips"))
     controllers = {"learned": (actor, False), "masked": (actor, True), "archived rules": (None, False)}
     rows = []
     for layout in LAYOUTS:
-        town = HoursTown(count=20, horizon=3 * 360, layout=layout_path(layout, theme="british"))
+        town = HoursTown(count=20, horizon=3 * 360, layout=layout_path(layout, theme="british"), commit_trips=commit_trips)
         for seed in SEEDS:
             for label, (controller, masked) in controllers.items():
                 town.publish_baselines = controller is None
@@ -160,7 +162,8 @@ def expanded(args):
             tests[f"learned vs {other}: {metric}"] = summary
     output = args.output if args.output != Path("experiments/family_policy_evaluation.json") else Path("experiments/family_expanded_evaluation.json")
     output.write_text(json.dumps({"layouts": LAYOUTS, "seeds": list(SEEDS), "training_decisions": actor.steps,
-                                  "family_needs_revision": actor.family_needs_revision, "tests": tests, "rows": rows},
+                                  "family_needs_revision": actor.family_needs_revision, "commit_trips": commit_trips,
+                                  "tests": tests, "rows": rows},
                                  indent=2) + "\n",
                       encoding="utf-8")
     print(json.dumps(tests, indent=2))

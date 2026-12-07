@@ -333,3 +333,18 @@ hallucinates can at worst produce a rejected reply, never a change to the world.
   less hungry at little cost to the children. Residents remain hungry more often than
   under the archived rules, and pickups stay rare. In the pilots the learned policy and
   its family-masked ablation were close; the overnight run tests whether that gap opens.
+
+## Trips carry on until arrival, 7 December 2026
+
+- A probe of the scale 0.25 seed 7 actor on layout 42 found why no school run was
+  learned. At 15:15 parents were a median 150 m from the school, about 26 decisions on
+  foot. Each care choice was replaced at the next decision, so no parent arrived and
+  the pickup reward was never observed. The archived rules commit to trips and made 5
+  pickups in the same episode.
+- With `--commit-trips`, a resident who chooses somewhere keeps going until arrival.
+  They decide again sooner after two hours, when unavailable, or when asked out. Those
+  steps mask every action except carry on, so they contribute no policy gradient. The
+  choice of where and when stays learned. Only the duration of a choice changes.
+- The flag is stored on the actor and evaluation uses the same rule. Towns without it
+  keep their original sampling, so earlier results still reproduce. The browser follows
+  an actor's flag in `trips.js`.

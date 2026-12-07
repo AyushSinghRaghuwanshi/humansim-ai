@@ -15,6 +15,7 @@ import { CommunityCatalogue, Meetups, POLICY_SCHEMA8 } from './community.js';
 import { formatHours } from '../world/openingHours.js';
 import { NightlyReflection, knownOpinions, opinionText } from './reflection.js';
 import { SocialEvents } from './socialEvents.js';
+import { Trips } from './trips.js';
 
 function browserStorage() {
   try {
@@ -69,6 +70,7 @@ export class ResidentDirector {
     }
     setNameSource((id) => this.family.name(id));
     this.familyDecisions = new FamilyDecisions(this.world, this.family);
+    this.trips = new Trips(this.world, this.familyDecisions);
     this.relationshipChoices = new RelationshipChoices(this.world, this.family);
     this.people.forEach((person, i) => {
       const r = this.world.residents[i];
@@ -283,7 +285,9 @@ export class ResidentDirector {
         r.decision = null;
         return;
       }
-      const action = sampleAction(probs, this.random);
+      // An actor trained with trips that carry on keeps going until it arrives, as in training.
+      const action = this.policy.commitTrips && this.trips.committed(r) ? ACT.CONTINUE : sampleAction(probs, this.random);
+      if (this.policy.commitTrips) this.trips.chose(r, action);
       const controller = this.usesFamilyPolicy ? 'Family MAPPO' : 'Shared PPO';
       const previous = r.goal;
       const previousAction = r.action;
