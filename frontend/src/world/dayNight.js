@@ -141,8 +141,8 @@ export class DayNight {
 
     this.sun.position.copy(focus).addScaledVector(this.sunDir, 120);
     this.sun.target.position.copy(focus);
-    // Kept well short of full strength so midday is warm rather than glaring.
-    this.sun.intensity = 3.1 * daylight * (1 - this.overcast * 0.68);
+    // The sun is the main light: shade should read clearly darker than sunlight, as outdoors.
+    this.sun.intensity = 4.2 * daylight * (1 - this.overcast * 0.68);
     this.sun.color.setHSL(0.09 - golden * 0.04, 0.75 + golden * 0.2, 0.86 - golden * 0.22);
 
     this.moon.position.copy(focus).add(this.moonOffset);
@@ -151,15 +151,16 @@ export class DayNight {
 
     this.envAge += dt * this.timeScale;
     if (this.envAge > this.envRefresh) this.refreshEnvironment();
-    this.scene.environmentIntensity = 0.13 + 0.27 * daylight;
+    // Sky fill kept low, so it lifts the shade without washing it out.
+    this.scene.environmentIntensity = 0.06 + 0.06 * daylight + 0.15 * this.overcast;
 
-    this.hemi.intensity = 0.24 + 0.18 * daylight + 0.3 * this.overcast;
+    this.hemi.intensity = 0.24 + 0.3 * this.overcast;
     this.hemi.color.setHSL(0.6, 0.45, 0.42 + 0.38 * daylight);
     this.hemi.groundColor.setHSL(0.09, 0.3, 0.12 + 0.3 * daylight);
 
     this.scene.fog.color.copy(this.fogDay).lerp(this.fogRain, this.overcast).lerp(this.fogDusk, golden).lerp(this.fogNight, this.nightFactor);
     // Darker by day to take the edge off, brighter by night so you can still see the street.
-    this.renderer.toneMappingExposure = 0.6 + 0.36 * this.nightFactor;
+    this.renderer.toneMappingExposure = 0.78 + 0.3 * this.nightFactor;
 
     for (const { material, max, min = 0 } of city.nightMaterials) {
       material.emissiveIntensity = min + (max - min) * this.nightFactor;

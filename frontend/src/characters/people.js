@@ -110,6 +110,12 @@ async function loadOutfit(outfit) {
     loader.loadAsync(`${BASE}${outfit}/${outfit}.fbx`),
     ...Object.values(CLIPS[gender]).map(loadClip),
   ]);
+  // Each avatar file brings its own full-strength ambient light. With every person in town
+  // adding one, the street was flooded with flat light that washed out colour and hid every
+  // shadow, so they are removed: the town's own sun and sky light everyone.
+  const lights = [];
+  fbx.traverse((o) => { if (o.isLight) lights.push(o); });
+  for (const light of lights) light.removeFromParent();
   fbx.traverse((o) => {
     if (!o.isMesh) return;
     if (o.geometry.groups.length > 1) oneGroupPerMaterial(o.geometry);
