@@ -163,25 +163,38 @@ export class Wanderer {
     this.body.setTalking(false);
   }
 
-  // The player punched us. Returns 'hit' or 'knockout'.
-  takeHit(damage, attacker, stars) {
+  // The player punched us, or hit us with a car (`vehicle` is its speed in m/s). Returns 'hit',
+  // 'knockout', or 'floored' (a car knocked them over but they are still conscious).
+  takeHit(damage, attacker, stars, { vehicle = 0 } = {}) {
     if (this.state === 'sit') this.setState('wander');
     if (!this.standing) return null;
     this.health = Math.max(0, this.health - damage);
     this.timesHitByPlayer++;
-    // A shove away from the punch.
+    // A shove away from the punch, and they turn to face whoever hit them. A car throws them
+    // instead (driving.js), and they go down facing whichever way they were.
     const dx = this.position.x - attacker.x, dz = this.position.z - attacker.z;
     const d = Math.hypot(dx, dz) || 1;
-    this.position.x += (dx / d) * 0.35;
-    this.position.z += (dz / d) * 0.35;
-    this.heading = this.targetHeading = Math.atan2(-dx, -dz);
+    if (!vehicle) {
+      this.position.x += (dx / d) * 0.35;
+      this.position.z += (dz / d) * 0.35;
+      this.heading = this.targetHeading = Math.atan2(-dx, -dz);
+    }
     this.pendingHit = -1;
     this.town.residentDirector?.harm(this, attacker);
 
+    // A car at more than a fast walk takes anyone off their feet, conscious or not.
+    if (this.health > 0 && vehicle >= 4) {
+      this.setState('down', 2.5 + this.rand() * 2);
+      this.route = [];
+      this.body.knockDown({ x: dx / d, z: dz / d }, this.speed, { vehicle });
+      this.speed = 0;
+      this.doing = 'knocked down by a car';
+      return 'floored';
+    }
     if (this.health === 0) {
       this.setState('down', KO_SECONDS);
       this.route = [];
-      this.body.knockDown({ x: dx / d, z: dz / d }, this.speed);
+      this.body.knockDown({ x: dx / d, z: dz / d }, this.speed, { vehicle });
       this.speed = 0;
       this.doing = 'out cold on the pavement';
       if (this.cash > 0) {
@@ -259,7 +272,7 @@ export class Wanderer {
       case 'down':
         if (this.stateTime <= 0) {
           this.body.getUp();
-          this.health = 40;
+          this.health = Math.max(this.health, 40);
           this.setState('rising', 1.0);
         }
         break;
@@ -404,8 +417,9 @@ export class Wanderer {
       f.vy -= 9.8 * dt;
       f.y = Math.max(0, f.y + f.vy * dt);
       if (f.y === 0) {
-        f.vy = 0;
-        f.vx *= 0.65; // the landing takes a good part of the speed
+        // A hard landing bounces a little; the landing takes a good part of the speed.
+        f.vy = f.vy < -3 ? -f.vy * 0.25 : 0;
+        f.vx *= 0.65;
         f.vz *= 0.65;
       }
     } else {

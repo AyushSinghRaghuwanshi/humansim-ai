@@ -66,8 +66,8 @@ class Officer extends Wanderer {
     }
   }
 
-  takeHit(damage, attacker, stars) {
-    const result = super.takeHit(damage, attacker, stars);
+  takeHit(damage, attacker, stars, options) {
+    const result = super.takeHit(damage, attacker, stars, options);
     if (result === 'hit') {
       this.shout = this.pick(["Assaulting an officer? You're done!", "That's it, you're under arrest!", 'Hands where I can see them!']);
       this.setState('chase');

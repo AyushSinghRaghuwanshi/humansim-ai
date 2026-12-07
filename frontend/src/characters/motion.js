@@ -47,8 +47,10 @@ export function bodyLanguage(profile, { fatigue = 0, sadness = 0, fear = 0, conf
 }
 
 // Pick how a hit person goes down. `impulse` is the push direction in world space, `facing` the
-// character's heading (radians, 0 = +z) and `speed` how fast they were moving.
-export function chooseFall(impulse, facing, speed, profile, rand) {
+// character's heading (radians, 0 = +z) and `speed` how fast they were moving. `vehicle` is the
+// speed of a car that hit them (m/s), or 0.
+export function chooseFall(impulse, facing, speed, profile, rand, { vehicle = 0 } = {}) {
+  if (vehicle) return vehicleFall(impulse, facing, vehicle, rand);
   // Impulse in the character's frame: +z forward, +x to their left.
   const sin = Math.sin(-facing), cos = Math.cos(-facing);
   const localX = impulse.x * cos + impulse.z * sin;
@@ -68,9 +70,35 @@ export function chooseFall(impulse, facing, speed, profile, rand) {
     twist: (rand() - 0.5) * 0.7 + profile.side * 0.15, // no two bodies land square
     armVariant: Math.floor(rand() * 3), // brace, flail or protect
     armAsymmetry: lerp(0.3, 1, rand()),
-    restLean: lerp(0.85, 1, rand()), // how flat they end up
+    restLean: lerp(0.96, 1, rand()), // how flat they end up (less, and the head hovers)
     headTurn: (rand() - 0.5) * 0.9,
     kneeBend: rand() * 0.5,
+  };
+}
+
+// Hit by a car: the bumper takes the legs, so the feet go with the car and the upper body falls
+// back towards it, fast, turning as it goes. There is no stumbling, and the body pivots about the
+// hips (not the feet like a toppled plank), so the feet sweep forwards as the head goes back.
+function vehicleFall(impulse, facing, vehicle, rand) {
+  const sin = Math.sin(-facing), cos = Math.cos(-facing);
+  const localX = -(impulse.x * cos + impulse.z * sin);
+  const localZ = -(-impulse.x * sin + impulse.z * cos);
+  const angle = Math.atan2(localX, localZ);
+  const abs = Math.abs(angle);
+  const direction = abs < Math.PI / 4 ? 'forward' : abs > (3 * Math.PI) / 4 ? 'backward' : angle > 0 ? 'left' : 'right';
+  const hard = clamp((vehicle - 4) / 10, 0, 1);
+  return {
+    direction,
+    stumble: { x: 0, z: 0 },
+    stumbleTime: 0.02,
+    dropTime: lerp(0.34, 0.2, hard),
+    twist: (rand() < 0.5 ? -1 : 1) * lerp(0.4, 1.5, rand() * 0.5 + hard * 0.5),
+    armVariant: rand() < 0.7 ? 1 : 0, // mostly flailing, sometimes bracing
+    armAsymmetry: lerp(0.4, 1, rand()),
+    restLean: 1, // flat on the ground
+    headTurn: (rand() - 0.5) * 1.2,
+    kneeBend: lerp(0.2, 0.7, rand()),
+    pivot: 0.9, // hip height: the point the body turns about
   };
 }
 

@@ -378,7 +378,7 @@ export class Driving {
   strike(car, person, v, along, side, { fx, fz, rx, rz, halfLength }) {
     const speed = Math.abs(v);
     const s = Math.sign(v);
-    const result = person.takeHit(speed > 9 ? 999 : 40 + speed * 6, { x: car.position.x, z: car.position.z }, this.fights.stars);
+    const result = person.takeHit(speed > 9 ? 999 : 40 + speed * 6, { x: car.position.x, z: car.position.z }, this.fights.stars, { vehicle: speed });
     if (!result) return;
     // Put them at the bumper, in front of the car, never inside it.
     const to = s * halfLength;
@@ -387,18 +387,19 @@ export class Driving {
     // Thrown ahead of the car at a little under its speed, and off to the side they were hit on;
     // the faster the car, the higher they go.
     const offCentre = side / ((car.width ?? 1.8) / 2);
-    const forward = speed * (result === 'knockout' ? 1.05 : 0.5);
+    const down = result === 'knockout' || result === 'floored';
+    const forward = speed * (result === 'knockout' ? 1.05 : down ? 0.8 : 0.5);
     const sideways = speed * 0.25 * offCentre + (Math.random() - 0.5) * 0.6;
     person.throwBy({ x: fx * s * forward + rx * sideways, z: fz * s * forward + rz * sideways },
-      result === 'knockout' ? Math.min(4.5, 0.8 + speed * 0.28) : 0);
+      down ? Math.min(4.5, 0.6 + speed * 0.28) : 0);
     // The car feels it: a jolt, a lurch, a shake and a loud thud.
     const strength = Math.min(1.4, speed / 12);
-    car.speed *= result === 'knockout' ? 0.62 : 0.85;
+    car.speed *= down ? 0.62 : 0.85;
     car.damage = Math.min(1, (car.damage ?? 0) + strength * 0.04);
     joltCar(car, -0.06 * strength * s, (Math.random() - 0.5) * 0.06 * strength);
     this.impacts?.shake.add(0.1 + strength * 0.25);
     this.sounds.thump(1.2 + strength * 0.4);
-    this.fights.heat += result === 'knockout' ? 1 : HEAT_PER_HIT;
+    this.fights.heat += down ? 1 : HEAT_PER_HIT;
     this.fights.quietFor = 0;
     this.npcs.witness(person.position.clone(), this.fights.stars, person);
   }
