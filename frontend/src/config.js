@@ -39,6 +39,7 @@ export const RESIDENT_MODELS = {
   familyOvernight: { file: 'residents-ppo-family-overnight.json', label: 'Family MAPPO: overnight run, before trips (overeats)', family: true, minimumSchema: 6 },
 };
 const DISPATCH = ['coordinated', 'nearest', 'broadcast'];
+const TALK_DEFAULTS = 2;
 
 function settingNumber(value, min, max, fallback) {
   return typeof value === 'number' && Number.isFinite(value)
@@ -76,8 +77,11 @@ export function loadSettings() {
     dispatchStrategy: DISPATCH.includes(dispatchStrategy) ? dispatchStrategy : 'coordinated',
     townEvents: stored.townEvents !== false,
     decisionSeconds: settingNumber(stored.decisionSeconds, 1, 12, 4),
-    speakAloud: stored.speakAloud !== false, // residents speak aloud (O toggles); replaces the old 'voice' setting, which was off by default
-    localModel: params.has('llm') || stored.localModel === true, // optional Ollama, off by default
+    // Residents talk and speak aloud by default. Saves from before talkDefaults 2 had both off
+    // (talking was off by default and voices were easily left off), so those start on again once.
+    speakAloud: stored.talkDefaults !== TALK_DEFAULTS || stored.speakAloud !== false, // O toggles
+    localModel: params.has('llm') || stored.talkDefaults !== TALK_DEFAULTS || stored.localModel !== false, // L toggles; needs Ollama
+    talkDefaults: TALK_DEFAULTS,
     npcCount: Math.round(settingNumber(npcCount, 0, 120, DEFAULT_PEOPLE)),
   };
 }

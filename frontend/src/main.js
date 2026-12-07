@@ -21,7 +21,7 @@ import { NavGraph } from './nav/navGraph.js';
 import { Wanderers, outfitsFor } from './npc/wanderers.js';
 import { ResidentDirector } from './npc/residentDirector.js';
 import { speak } from './npc/dialogue.js';
-import { naturalVoice } from './npc/naturalVoice.js';
+import { naturalVoice, sentences } from './npc/naturalVoice.js';
 import { Conversations } from './npc/conversations.js';
 import { PushToTalk } from './player/pushToTalk.js';
 import { withPlayerPriority } from './npc/modelGate.js';
@@ -293,6 +293,14 @@ async function start() {
     turn.resident.releasePlayerConversation();
     turns.end(turn);
   };
+  // Said once a session, so a silent reply is never a mystery.
+  let voiceHintShown = false;
+  let noVoiceShown = false;
+  const noVoice = () => {
+    if (noVoiceShown) return;
+    noVoiceShown = true;
+    hud.showNotice('No resident voice could be played on this computer (see scripts/setup-voice.ps1).');
+  };
   const converse = async (npc, said, trace, turn, order = null) => {
     if (!active(turn)) return;
     if (!settings.localModel) {
@@ -308,7 +316,11 @@ async function start() {
       if (!active(turn)) return;
       const reply = `${npc.name}: ${line}`;
       hud.showPlayerDialogue(settings.speakAloud ? 'Preparing voice…' : '', { heard: said, reply });
-      if (!settings.speakAloud) return;
+      if (!settings.speakAloud) {
+        if (!voiceHintShown) hud.showNotice('Resident voices are off. Press O to hear them.');
+        voiceHintShown = true;
+        return;
+      }
       speechDone = new Promise((resolve) => {
         const voice = new AbortController();
         const signal = AbortSignal.any([voice.signal, turn.signal]);
@@ -321,10 +333,11 @@ async function start() {
           }
           resolve();
         };
+        // Long enough for every sentence to be made and heard, even when the voice is slow.
         const timer = setTimeout(() => {
           trace?.('audio_error', 'Playback timed out');
           voice.abort();
-        }, 16_000);
+        }, 10_000 + sentences(line).length * 9_000);
         signal.addEventListener('abort', finish, { once: true });
         const voiced = speak(line, r, {
           gender: npc.staff ? npc.person.gender : genderOf(r), localOnly: true, signal,
@@ -337,11 +350,13 @@ async function start() {
           onEnd(error) {
             if (signal.aborted) return;
             trace?.(error ? 'audio_error' : 'audio_end', error);
+            if (error) noVoice();
             finish();
           },
         });
         if (voiced === false) {
           trace?.('audio_error', 'No local voice');
+          noVoice();
           finish();
         }
       });

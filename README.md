@@ -90,9 +90,12 @@ planned, and their lines rephrased, by a local model:
 
 ```powershell
 ollama pull qwen2.5:1.5b
+ollama pull qwen2.5:3b
 ```
 
-Then press **L** in the game. Ollama accepts requests from `localhost` pages by default. For
+Residents use it by default (**L** turns it off and on); talking to a resident face to face
+uses `qwen2.5:3b`, everything else `qwen2.5:1.5b`. Residents speak aloud by default too (**O**
+turns voices off and on). Ollama accepts requests from `localhost` pages by default. For
 the GitHub Pages site, start Ollama with
 `$env:OLLAMA_ORIGINS="https://ayushsinghraghuwanshi.github.io"`. The model runs on your own
 machine and no data leaves it. The resident inspector (**I**) shows whose plan came from the
