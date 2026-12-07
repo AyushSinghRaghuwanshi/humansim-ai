@@ -136,7 +136,8 @@ export class FamilyDecisions {
   }
 
   pickupDue(child) {
-    return child.age >= 4 && child.age <= 11 && this.hour >= PICKUP && this.hour < END_OF_SCHOOL
+    // With collectChildren a child waits at school until collected, as collect_children in Python.
+    return child.age >= 4 && child.age <= 11 && this.hour >= PICKUP && (this.collectChildren || this.hour < END_OF_SCHOOL)
       && this.pickups.get(child.id) !== this.day;
   }
 
@@ -177,7 +178,7 @@ export class FamilyDecisions {
     const children = this.family.kidsOf(r.id);
     const pickup = children.some((child) => this.pickupDue(child));
     const alone = children.some((child) => (child.age < 4 || this.hour < 8.25 || this.hour >= END_OF_SCHOOL
-      || this.pickups.get(child.id) === this.day) && this.alone(child));
+      || this.pickups.get(child.id) === this.day) && this.alone(child) && !this.pickupDue(child));
     const { visible, seen } = this.partner(r, nearby);
     const far = seen ? clip(range(r, seen) / 160) : 1;
     const mood = seen ? 0.5 + (seen.mood - 0.5) * Math.exp(-(this.world.minute - seen.at) / 180) : 0.5;

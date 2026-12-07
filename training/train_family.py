@@ -49,9 +49,11 @@ def main():
     parser.set_defaults(needs_reward=True)
     parser.add_argument("--run-dir", type=Path, default=Path("experiments/runs/family"))
     parser.add_argument("--commit-trips", action="store_true", help="With --expanded, a chosen trip carries on until arrival")
+    parser.add_argument("--collect-children", action="store_true",
+                        help="With --expanded, a child waits at school until a parent collects them")
     args = parser.parse_args()
-    if args.commit_trips and not args.expanded:
-        parser.error("trip commitment is defined for the expanded town")
+    if (args.commit_trips or args.collect_children) and not args.expanded:
+        parser.error("trip commitment and collecting children are defined for the expanded town")
     if args.expanded and not args.from_scratch:
         parser.error("the expanded action set trains from scratch")
     explicit_targets = args.choose_targets or args.communities
@@ -81,7 +83,8 @@ def main():
         if actor[0].in_features != input_count or actor[-1].out_features != action_count:
             parser.error("the warm-start actor does not match the training schema")
     run = args.run_dir / f"{prefix}-{args.seed}"
-    common = {"seed": args.seed, "team_weight": 0.25, **({"commit_trips": True} if args.commit_trips else {})}
+    common = {"seed": args.seed, "team_weight": 0.25, **({"commit_trips": True} if args.commit_trips else {}),
+              **({"collect_children": True} if args.collect_children else {})}
     needs_metadata = ({"family_needs_revision": FAMILY_NEEDS_REVISION, "physical_scale": PHYSICAL_SCALE,
                        "child_level": CHILD_LEVEL}
                       if args.needs_reward else {})
@@ -116,6 +119,8 @@ def main():
                 options = {"needs_reward": args.needs_reward, "plans": variation.plans and not args.needs_reward}
                 if args.commit_trips:
                     options["commit_trips"] = True
+                if args.collect_children:
+                    options["collect_children"] = True
                 if not args.expanded:
                     options["publish_baselines"] = not (args.from_scratch or args.warm_start)
                 episode_length = horizon

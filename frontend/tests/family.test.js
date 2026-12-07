@@ -149,6 +149,20 @@ test('a child left waiting at school after pickup time gets upset faster than on
   assert.equal(decisions.careRate(child, false, true), 0);
 });
 
+test('a child waits at school until collected only with the option, as in Python', () => {
+  for (const collect of [false, true]) {
+    const { family, world } = town(2);
+    const decisions = new FamilyDecisions(world, family);
+    decisions.collectChildren = collect;
+    const child = { id: 999, age: 7 };
+    world.minute = 2 * 1440 + 20 * 60;
+    assert.equal(decisions.pickupDue(child), collect);
+    if (collect) assert.equal(decisions.careRate(child, false, true), -0.004, 'still upset at 20:00');
+    decisions.pickups.set(child.id, decisions.day);
+    assert.equal(decisions.pickupDue(child), false, 'a collected child is home');
+  }
+});
+
 test('households: partners who live together share a home, names follow gender, couples are compatible', () => {
   const { world, family } = town();
   assert.ok(family.couples.size > 0);

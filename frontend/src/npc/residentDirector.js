@@ -103,6 +103,7 @@ export class ResidentDirector {
       this.policy = policy;
       this.world.explicitChoices = policy.version >= POLICY_SCHEMA7;
       this.world.enforceBusinessHours = policy.version >= POLICY_SCHEMA8;
+      this.familyDecisions.collectChildren = policy.collectChildren;
       this.meetups = this.world.enforceBusinessHours ? new Meetups(this.world, this.familyDecisions) : null;
       this.world.selected.clear();
       this.policyLabel = label;

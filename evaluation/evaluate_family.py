@@ -110,6 +110,7 @@ def play(town, seed, actor=None, masked=False, *, mask_target_context=False, mea
         # Over the whole episode, and hours children spent at home with no adult there.
         "child_wellbeing_mean": float(np.mean(means)) if (means := [m for m in (decisions.child_wellbeing_mean(c.id) for c in children) if m is not None]) else None,
         "child_alone_hours": float(sum(decisions.child_alone_minutes.values()) / 60 / len(children)) if children else None,
+        "child_waiting_hours": float(sum(decisions.child_waiting_minutes.values()) / 60 / len(children)) if children else None,
         "hunger": end_hunger if town.schema["version"] == 5 else nutrition_results["hunger_episode_mean"],
         "end_hunger": end_hunger,
         "end_health": float(np.mean([r.health for r in world.residents])),
@@ -129,18 +130,21 @@ def expanded(args):
 
     actor = ResidentActor(args.expanded / "actor.json")
     # An actor trained with trips that carry on until arrival is evaluated the same way.
-    commit_trips = bool(json.loads((args.expanded / "actor.json").read_text(encoding="utf-8")).get("commit_trips"))
+    metadata = json.loads((args.expanded / "actor.json").read_text(encoding="utf-8"))
+    commit_trips = bool(metadata.get("commit_trips"))
+    collect_children = bool(metadata.get("collect_children"))
     controllers = {"learned": (actor, False), "masked": (actor, True), "archived rules": (None, False)}
     rows = []
     for layout in LAYOUTS:
-        town = HoursTown(count=20, horizon=3 * 360, layout=layout_path(layout, theme="british"), commit_trips=commit_trips)
+        town = HoursTown(count=20, horizon=3 * 360, layout=layout_path(layout, theme="british"), commit_trips=commit_trips,
+                         collect_children=collect_children)
         for seed in SEEDS:
             for label, (controller, masked) in controllers.items():
                 town.publish_baselines = controller is None
                 rows.append({"seed": seed, "layout": layout, "controller": label, **play(town, seed, controller, masked)})
             print(f"Layout {layout}, held-out seed {seed} complete", flush=True)
     rng = np.random.default_rng(2026)
-    metrics = ("school_pickups", "partner_minutes", "child_wellbeing_mean", "child_alone_hours",
+    metrics = ("school_pickups", "partner_minutes", "child_wellbeing_mean", "child_alone_hours", "child_waiting_hours",
                "hunger_episode_mean", "time_hunger_above_0_9", "meals_per_resident_day",
                "end_hunger", "end_health", "social_reward")
     indexed = {(r["seed"], r["layout"], r["controller"]): r for r in rows}
@@ -163,6 +167,7 @@ def expanded(args):
     output = args.output if args.output != Path("experiments/family_policy_evaluation.json") else Path("experiments/family_expanded_evaluation.json")
     output.write_text(json.dumps({"layouts": LAYOUTS, "seeds": list(SEEDS), "training_decisions": actor.steps,
                                   "family_needs_revision": actor.family_needs_revision, "commit_trips": commit_trips,
+                                  "collect_children": collect_children,
                                   "tests": tests, "rows": rows},
                                  indent=2) + "\n",
                       encoding="utf-8")

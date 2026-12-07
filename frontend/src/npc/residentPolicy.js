@@ -78,6 +78,7 @@ export class ResidentPolicy {
     this.teamWeight = actor.team_weight ?? 0;
     this.familyNeedsRevision = actor.family_needs_revision ?? null;
     this.commitTrips = actor.commit_trips === true;
+    this.collectChildren = actor.collect_children === true;
   }
 
   batch(observations, available = null) {

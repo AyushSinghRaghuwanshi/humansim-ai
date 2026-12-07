@@ -81,10 +81,14 @@ STAGES = {"dating": ("living together", 2), "living together": ("engaged", 3), "
 
 
 class FamilyDecisions:
-    def __init__(self, world: SocialSimulation, family: FamilyLife, *, school_supervision: bool = False):
+    def __init__(self, world: SocialSimulation, family: FamilyLife, *, school_supervision: bool = False,
+                 collect_children: bool = False):
         self.world = world
         self.family = family
         self.school_supervision = school_supervision
+        # With collect_children a child stays at school, waiting, until a parent comes for them,
+        # instead of counting as home once school supervision ends at 18:00.
+        self.collect_children = collect_children
         self.invites: dict[int, tuple[int, float, float]] = {}
         self.votes: dict[int, tuple[int, str, float]] = {}
         self.last_seen: dict[int, tuple[int, float, float, float, float]] = {}
@@ -97,6 +101,7 @@ class FamilyDecisions:
         self.child_wellbeing_minutes: dict[int, float] = {}
         self.child_minutes: dict[int, float] = {}
         self.child_alone_minutes: dict[int, float] = {}
+        self.child_waiting_minutes: dict[int, float] = {}
         self.child_reward: dict[int, float] = {}
         self.last_minute = world.minute
         self.crush_hour = floor(world.minute / 60)
@@ -145,7 +150,9 @@ class FamilyDecisions:
 
     def pickup_due(self, child):
         day = floor(self.world.minute / DAY)
-        return 4 <= child.age <= 11 and PICKUP <= self.world.hour < END_OF_SCHOOL and self.pickups.get(child.id) != day
+        hour = self.world.hour
+        return (4 <= child.age <= 11 and PICKUP <= hour and (self.collect_children or hour < END_OF_SCHOOL)
+                and self.pickups.get(child.id) != day)
 
     def care_target(self, resident):
         children = self.family.kids_of(resident.id)
@@ -203,7 +210,7 @@ class FamilyDecisions:
         pickup = any(self.pickup_due(child) for child in children)
         home_alone = any((child.age < 4 or world.hour < 8.25 or world.hour >= END_OF_SCHOOL
                           or self.pickups.get(child.id) == floor(world.minute / DAY))
-                         and self.alone(child) for child in children)
+                         and self.alone(child) and not self.pickup_due(child) for child in children)
         slot = world.plan_slot(resident)
         obligation = bool(slot and slot["note"].startswith(("family tea", "date night", "school run", "picking up")))
         return [
@@ -350,7 +357,10 @@ class FamilyDecisions:
             child.wellbeing = clip(before + minutes * rate)
             self.child_wellbeing_minutes[child.id] = self.child_wellbeing_minutes.get(child.id, 0) + child.wellbeing * minutes
             self.child_minutes[child.id] = self.child_minutes.get(child.id, 0) + minutes
-            if not caregivers and not self.at_school(child) and self.alone(child):
+            waiting = self.collect_children and self.pickup_due(child)
+            if waiting and not caregivers:
+                self.child_waiting_minutes[child.id] = self.child_waiting_minutes.get(child.id, 0) + minutes
+            elif not caregivers and not self.at_school(child) and self.alone(child):
                 self.child_alone_minutes[child.id] = self.child_alone_minutes.get(child.id, 0) + minutes
             for ident in child.parents:
                 self.child_reward[ident] = self.child_reward.get(ident, 0) + (child.wellbeing - before) * 2

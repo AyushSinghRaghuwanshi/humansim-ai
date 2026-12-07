@@ -435,3 +435,16 @@ Trial: seed 7, 18M decisions, `--commit-trips`, scale 0.25, level 0.02, same eva
 The comparison is the seed 7 actor without the charge (0.05 pickups; masked 0.10).
 Proceed to three seeds only if learned pickups are at least 1.0 per episode and above
 the masked actor. Report H27, H29, H30, meals and hunger alongside.
+
+## Children wait at school until collected (registered before the trial)
+
+The level-charge trial made 0.05 pickups because an uncollected child stopped counting as
+waiting at 18:00 and recovered at home (docs/RESULTS_TRIPS.md). `--collect-children` makes
+the world keep a 4-11 year old waiting at school, losing wellbeing at the waiting rate,
+until a parent arrives that day. Resident decisions stay learned. Evaluation applies the
+rule to all three controllers and reports hours children spend waiting at school.
+
+Trial: seed 7, 18M decisions, `--commit-trips --collect-children`, scale 0.25,
+`HUMANSIM_CHILD_LEVEL=0.02`, same evaluation. Proceed to seeds 7, 11 and 13 only if
+learned pickups are at least 1.0 per episode and above the masked actor. Report child
+waiting hours, H27, H29, H30, meals and hunger alongside.

@@ -163,3 +163,21 @@ def test_a_child_below_full_wellbeing_costs_each_decision_with_a_level_charge(mo
     monkeypatch.setattr(decisions, "CHILD_LEVEL", 0.02)
     charged = world.family_needs_reward(before)[parent.id]
     assert abs((charged - plain) - 0.02 * (0.5 - 1)) < 1e-12
+
+
+def test_a_child_waits_at_school_until_collected_only_with_the_option():
+    for collect in (False, True):
+        town = HoursTown(count=20, horizon=1, needs_reward=True, plans=False, closures=False, events=(),
+                         collect_children=collect)
+        town.reset(seed=7, options={"hour": 14})
+        decisions = town.world.family_decisions
+        child = next(c for c in decisions.family.children if 4 <= c.age <= 11)
+        day = 2 * 1440
+        town.world.minute = day + 16 * 60
+        assert decisions.pickup_due(child)
+        town.world.minute = day + 20 * 60
+        assert decisions.pickup_due(child) == collect
+        if collect:
+            assert decisions.care_rate(child, ()) == -0.004, "still upset at 20:00"
+        decisions.pickups[child.id] = 2
+        assert not decisions.pickup_due(child), "a collected child is home"

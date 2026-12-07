@@ -348,3 +348,13 @@ hallucinates can at worst produce a rejected reply, never a change to the world.
 - The flag is stored on the actor and evaluation uses the same rule. Towns without it
   keep their original sampling, so earlier results still reproduce. The browser follows
   an actor's flag in `trips.js`.
+
+## Children wait at school until collected, 7 December 2026
+
+- With `--collect-children`, a school-age child is due for pickup from 15:15 until a
+  parent arrives that day, rather than counting as home at 18:00. While waiting, the child
+  loses wellbeing at the waiting rate and is not counted as home alone. Their hours are
+  reported separately as waiting at school. This is a world rule; whether and when a
+  parent goes is learned.
+- The flag is stored on the actor. Evaluation and the browser apply it from there. Towns
+  without it behave as before.

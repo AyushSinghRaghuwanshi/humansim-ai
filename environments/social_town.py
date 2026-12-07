@@ -137,10 +137,11 @@ class HoursTown(FamilyTown):
     simulation_class = HoursSimulation
     observation_schema = HOURS_SCHEMA
 
-    def __init__(self, *args, layout=None, commit_trips=False, **kwargs):
+    def __init__(self, *args, layout=None, commit_trips=False, collect_children=False, **kwargs):
         super().__init__(*args, layout=layout or DEFAULT_LAYOUT.with_name("city_layout_uk.json"),
                          publish_baselines=False, **kwargs)
         self.commit_trips = commit_trips
+        self.collect_children = collect_children
         self.trips = None
         if commit_trips:
             if hasattr(type(self), "action_masks"):
@@ -151,6 +152,8 @@ class HoursTown(FamilyTown):
     def reset(self, seed=None, options=None):
         result = super().reset(seed, options)
         self.trips = Trips(self.world) if self.commit_trips else None
+        # Episodes start before 18:00, so the first observation is the same either way.
+        self.world.family_decisions.collect_children = self.collect_children
         return result
 
     def step(self, actions):
