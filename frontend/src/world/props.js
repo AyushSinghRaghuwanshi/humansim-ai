@@ -72,8 +72,8 @@ export function buildProps(layout, root, { shadows }) {
     const cards = [];
     const lobes = [[0.1, 4.2, -0.1, 1.5], [0.95, 3.55, 0.45, 1.1], [-1.05, 3.6, -0.4, 1.1], [-0.3, 3.85, 0.9, 1.1], [0.45, 3.85, -1.0, 1.05], [0.4, 3.0, 0.1, 1.1]];
     for (const [x, y, z, r] of lobes) {
-      for (let k = 0; k < 7; k++) {
-        const card = new THREE.PlaneGeometry(r * 1.55, r * 1.4);
+      for (let k = 0; k < 5; k++) {
+        const card = new THREE.PlaneGeometry(r * 1.7, r * 1.5);
         card.rotateY(rand() * Math.PI).rotateX((rand() - 0.5) * 0.9);
         card.translate(x + (rand() - 0.5) * r * 0.5, y + (rand() - 0.5) * r * 0.4, z + (rand() - 0.5) * r * 0.5);
         // Normals point out from the crown centre so the canopy shades like a round mass.
@@ -106,14 +106,14 @@ export function buildProps(layout, root, { shadows }) {
   let soft = null;
   const bushes = ofKind('bush');
   if (bushes.length) {
-    // A leafy shrub like the tree crowns: crossed leaf cards round three low lobes, over a dark
-    // core so it reads as dense foliage rather than a hollow shell or a smooth ball.
+    // A leafy shrub like the tree crowns: crossed leaf cards round three low lobes, dense enough
+    // to read as foliage rather than a hollow shell or a smooth ball.
     const rand = TX.seededRandom(8807);
     const cards = [];
     const lobes = [[0, 0.62, 0, 0.72], [0.55, 0.5, 0.05, 0.55], [-0.56, 0.47, -0.05, 0.54]];
     for (const [x, y, z, r] of lobes) {
-      for (let k = 0; k < 5; k++) {
-        const card = new THREE.PlaneGeometry(r * 1.9, r * 1.6);
+      for (let k = 0; k < 8; k++) {
+        const card = new THREE.PlaneGeometry(r * 1.7, r * 1.5);
         card.rotateY(rand() * Math.PI).rotateX((rand() - 0.5) * 1.1);
         card.translate(x + (rand() - 0.5) * r * 0.4, y + (rand() - 0.5) * r * 0.35, z + (rand() - 0.5) * r * 0.4);
         const pos = card.attributes.position, nor = card.attributes.normal;
@@ -124,19 +124,16 @@ export function buildProps(layout, root, { shadows }) {
         cards.push(card);
       }
     }
-    const core = mergeGeometries([
-      new THREE.IcosahedronGeometry(0.6, 1).scale(1, 0.75, 0.85).translate(0, 0.52, 0),
-      new THREE.IcosahedronGeometry(0.44, 1).translate(0.5, 0.42, 0.02),
-      new THREE.IcosahedronGeometry(0.42, 1).translate(-0.5, 0.4, -0.05),
-    ]);
-    const coreMesh = scatter(core, new THREE.MeshStandardMaterial({ color: '#3d5f2c', roughness: 1 }), bushes);
     const mesh = scatter(mergeGeometries(cards), new THREE.MeshStandardMaterial({
       map: TX.foliageTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95,
     }), bushes);
     const greens = ['#b4d494', '#a3c788', '#c4d99c', '#a8c98a'].map((hex) => new THREE.Color(hex));
     bushes.forEach((_, i) => mesh.setColorAt(i, greens[i % greens.length]));
-    // Clumps of small flowers on leafy stalks round some bushes, rather than large beads.
-    const blooms = bushes.filter((_, i) => i % 3 === 0);
+    // Clumps of small flowers on leafy stalks round some park bushes (not the ones on the street).
+    const parks = (layout.blocks ?? []).filter((b) => b.kind === 'park');
+    const sw = (layout.sidewalk_width ?? 0) + 0.5; // the lawn, not the pavement round it
+    const inPark = (p) => parks.some((b) => p.x > b.x0 + sw && p.x < b.x1 - sw && p.z > b.z0 + sw && p.z < b.z1 - sw);
+    const blooms = bushes.filter((p, i) => i % 2 === 0 && inPark(p));
     const heads = [];
     const stalks = [];
     const frand = TX.seededRandom(3301);
@@ -152,11 +149,11 @@ export function buildProps(layout, root, { shadows }) {
       const a = k / 8 * Math.PI * 2 + i;
       return { x: p.x + Math.cos(a) * 1.15, z: p.z + Math.sin(a) * 1.15, rotation: a * 3, scale: 0.85 + ((i + k) % 3) * 0.15 };
     }));
-    const petals = scatter(headGeometry, new THREE.MeshStandardMaterial({ roughness: 0.8 }), clumps, { castShadow: false });
-    scatter(stalkGeometry, new THREE.MeshStandardMaterial({ color: '#4d6b34', roughness: 1 }), clumps, { castShadow: false });
+    const petals = clumps.length && scatter(headGeometry, new THREE.MeshStandardMaterial({ roughness: 0.8 }), clumps, { castShadow: false });
+    if (clumps.length) scatter(stalkGeometry, new THREE.MeshStandardMaterial({ color: '#4d6b34', roughness: 1 }), clumps, { castShadow: false });
     const flowerColours = ['#c8324a', '#e8b93a', '#d977b8', '#f2efe6', '#7d5bc9'].map((hex) => new THREE.Color(hex));
-    clumps.forEach((_, i) => petals.setColorAt(i, flowerColours[i % flowerColours.length]));
-    soft = { meshes: [mesh, coreMesh], items: bushes.map((p) => ({ ...p, squash: 0, lean: 0 })) };
+    if (petals) clumps.forEach((_, i) => petals.setColorAt(i, flowerColours[i % flowerColours.length]));
+    soft = { meshes: [mesh], items: bushes.map((p) => ({ ...p, squash: 0, lean: 0 })) };
   }
 
   const benches = ofKind('bench');
