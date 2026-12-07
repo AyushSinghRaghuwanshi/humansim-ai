@@ -115,7 +115,7 @@ export class CarVisuals {
       entry.glass = add(new THREE.InstancedMesh(model.glass, glass, entry.count), false);
     }
 
-    // Realistic models for parked cars near the camera (see mintCars.js). A car that can show
+    // Realistic models for cars near the camera (see mintCars.js). A car that can show
     // one wears that model's colour on every mesh, so nothing changes colour as it swaps.
     this.mintRange = MINT_RANGE[detail] ?? 38;
     this.mint = new Map(); // file -> {mesh, count}
@@ -128,7 +128,8 @@ export class CarVisuals {
     }
     this.mintReady = Promise.all([...this.mint].map(async ([file, record]) => {
       try {
-        const { geometry, material } = await loadMintCar(file, record.length);
+        const { geometry, material, wheels } = await loadMintCar(file, record.length);
+        record.wheels = wheels; // null: its wheels could not be cut out, so it only shows parked
         record.mesh = add(new THREE.InstancedMesh(geometry, material, record.count), castShadow);
         record.mesh.count = 0;
       } catch (error) {
@@ -228,12 +229,15 @@ export class CarVisuals {
       const distant = Boolean(entry.distant && !nearWheels && car.driver !== 'player' && !car.doorSwing);
       // Cars that start empty can use the sculpted shell throughout a player drive. Occupied
       // cars keep their matching transparent cabin, driver seat and animated door.
-      // A car standing at the kerb with nobody in it shows its realistic model, wheels and all.
-      const mint = Boolean(slot.mint?.mesh && !distant && distance <= this.mintRange && car.kerbParked
-        && !car.occupant && !car.doorSwing && car.driver !== 'player' && Math.abs(car.speed) < 0.05);
+      // Near the camera a car shows its realistic model, parked or driving, with the game's own
+      // turning wheels fitted where the model's were cut out. The player's car keeps the
+      // procedural one with its see-through cabin and opening door.
+      const drivable = Boolean(slot.mint?.wheels);
+      const mint = Boolean(slot.mint?.mesh && !distant && distance <= this.mintRange && !car.doorSwing && car.driver !== 'player'
+        && (drivable || (car.kerbParked && !car.occupant && Math.abs(car.speed) < 0.05)));
       const close = Boolean(!mint && entry.close && !distant && slot.parkedAtStart && !car.occupant && !car.doorSwing);
-      const showWheels = nearWheels && !mint;
-      const spinRadius = close ? entry.closeWheels[0].radius : model.wheelRadius;
+      const showWheels = nearWheels && (!mint || drivable);
+      const spinRadius = mint && drivable ? slot.mint.wheels[0].radius : close ? entry.closeWheels[0].radius : model.wheelRadius;
       car.wheelSpin = (car.wheelSpin + car.speed * dt / spinRadius) % (Math.PI * 2);
       // Distant vehicles refresh at the preset's animation rate; parked ones only on change.
       if (distance > NEAR && slot.clock < this.refresh && !slot.hidden && slot.distant === distant && slot.close === close && slot.mint_ === mint && slot.showWheels === showWheels) continue;
@@ -266,7 +270,7 @@ export class CarVisuals {
       matrix.copy(this.local.matrix);
       slot.pose.copy(matrix);
 
-      const wheels = close ? entry.closeWheels : model.wheels;
+      const wheels = mint && drivable ? slot.mint.wheels : close ? entry.closeWheels : model.wheels;
       if (showWheels) for (let w = 0; w < 4; w++) {
         const wheel = wheels[w];
         const radius = wheel.radius ?? model.wheelRadius;
@@ -279,8 +283,13 @@ export class CarVisuals {
       this.local.scale.set(1, 1, 1);
 
       const lamps = close ? entry.closeLights : model.lamps;
-      // The realistic models have their lamps modelled in; a parked car's are off anyway.
-      if (mint) lamps.forEach((lamp, k) => this.lamps.setMatrixAt(slot.lampStart + k, ZERO));
+      // The realistic models have their lamps modelled in, so only lamps that are lit show on them.
+      if (mint) lamps.forEach((lamp, k) => {
+        const lit = { head: lights.head, tail: lights.tail || lights.brake, indL: lights.left, indR: lights.right, rev: lights.reverse }[lamp.kind];
+        if (!lit) return this.lamps.setMatrixAt(slot.lampStart + k, ZERO);
+        this.lamps.setMatrixAt(slot.lampStart + k, this.temp.multiplyMatrices(matrix, lamp.matrix));
+        this.lamps.setColorAt(slot.lampStart + k, this.lampColour(lamp.kind, lights));
+      });
       else lamps.forEach((lamp, k) => {
         this.lamps.setMatrixAt(slot.lampStart + k, this.temp.multiplyMatrices(matrix, lamp.matrix));
         this.lamps.setColorAt(slot.lampStart + k, this.lampColour(lamp.kind, lights));
