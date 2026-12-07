@@ -80,11 +80,14 @@ export function buildProps(layout, root, { shadows }) {
     ]);
     scatter(branches, bark, trees);
     const leaves = scatter(crown, new THREE.MeshStandardMaterial({ roughness: 0.96 }), trees);
-    const palette = ['#43603c', '#536a3b', '#526f45', '#3f593d'].map((hex) => new THREE.Color(hex));
+    const palette = ['#3f7a35', '#5a8a36', '#4c7d44', '#3a6b3c', '#6f8f35', '#2f6a45'].map((hex) => new THREE.Color(hex));
     trees.forEach((_, i) => leaves.setColorAt(i, palette[i % palette.length]));
     trees.forEach((p) => circles.push({ x: p.x, z: p.z, r: 0.45 * (p.scale ?? 1), height: 2.6 * (p.scale ?? 1) }));
   }
 
+  // Bushes and flower beds are soft: cars push through them and they flatten, then spring
+  // back. Only tree trunks, walls and buildings stop a car.
+  let soft = null;
   const bushes = ofKind('bush');
   if (bushes.length) {
     const hedge = mergeGeometries([
@@ -92,8 +95,26 @@ export function buildProps(layout, root, { shadows }) {
       new THREE.IcosahedronGeometry(0.58, 1).translate(0.55, 0.5, 0.02),
       new THREE.IcosahedronGeometry(0.55, 1).translate(-0.57, 0.46, -0.05),
     ]);
-    scatter(hedge, new THREE.MeshStandardMaterial({ color: '#49643c', roughness: 1 }), bushes);
-    bushes.forEach((p) => circles.push({ x: p.x, z: p.z, r: 1.0, height: 1.2 * (p.scale ?? 1) }));
+    const mesh = scatter(hedge, new THREE.MeshStandardMaterial({ roughness: 1 }), bushes);
+    const greens = ['#4a7a35', '#3d6a3a', '#5b8a3c', '#476f30'].map((hex) => new THREE.Color(hex));
+    bushes.forEach((_, i) => mesh.setColorAt(i, greens[i % greens.length]));
+    // A ring of flowers round some bushes, in the same soft set.
+    const blooms = bushes.filter((_, i) => i % 3 === 0);
+    const petals = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ roughness: 0.8 }), blooms.length * 8);
+    const flowerColours = ['#e8475f', '#f6c445', '#f08bd0', '#ffffff', '#9a6ef0'].map((hex) => new THREE.Color(hex));
+    blooms.forEach((p, i) => {
+      for (let k = 0; k < 8; k++) {
+        const a = k / 8 * Math.PI * 2 + i;
+        placer.position.set(p.x + Math.cos(a) * 1.15, groundY + 0.18, p.z + Math.sin(a) * 1.15);
+        placer.rotation.set(0, 0, 0);
+        placer.scale.setScalar(1);
+        placer.updateMatrix();
+        petals.setMatrixAt(i * 8 + k, placer.matrix);
+        petals.setColorAt(i * 8 + k, flowerColours[(i + k) % flowerColours.length]);
+      }
+    });
+    root.add(petals);
+    soft = { mesh, items: bushes.map((p) => ({ ...p, squash: 0, lean: 0 })) };
   }
 
   const benches = ofKind('bench');
@@ -143,5 +164,36 @@ export function buildProps(layout, root, { shadows }) {
     lampSet = { items: lamps, circles: lampCircles, meshes: [postMesh, bulbMesh, poolMesh], geometry: post, material: postMaterial };
   }
 
-  return { circles, bulbs, pools, lamps: lampSet };
+  // Cars and runners flatten soft plants they pass through.
+  const bent = new Set();
+  const updatePlants = (dt, movers) => {
+    if (!soft) return;
+    let changed = false;
+    for (const m of movers) {
+      for (const p of soft.items) {
+        const dx = p.x - m.x, dz = p.z - m.z;
+        if (dx * dx + dz * dz > 2.4 * 2.4) continue;
+        const hit = Math.min(1, m.speed / 6);
+        if (hit > p.squash) {
+          p.squash = hit;
+          p.lean = Math.atan2(dx, dz);
+          bent.add(p);
+        }
+      }
+    }
+    for (const p of bent) {
+      p.squash = Math.max(0, p.squash - dt * 0.12);
+      const s = p.scale ?? 1;
+      placer.position.set(p.x, groundY, p.z);
+      placer.rotation.set(Math.sin(p.lean) * 0.5 * p.squash, p.rotation, Math.cos(p.lean) * 0.5 * p.squash);
+      placer.scale.set(s * (1 + 0.25 * p.squash), s * (1 - 0.7 * p.squash), s * (1 + 0.25 * p.squash));
+      placer.updateMatrix();
+      soft.mesh.setMatrixAt(soft.items.indexOf(p), placer.matrix);
+      if (p.squash === 0) bent.delete(p);
+      changed = true;
+    }
+    if (changed) soft.mesh.instanceMatrix.needsUpdate = true;
+  };
+
+  return { circles, bulbs, pools, lamps: lampSet, updatePlants };
 }

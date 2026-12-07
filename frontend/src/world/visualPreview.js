@@ -102,6 +102,31 @@ export function visualPreview({ layout, camera, dayNight, city, player, interior
       shots.push(['car', stand, car.position.clone().setY(0.72), 17]);
     }
   }
+  if (label === 'after') {
+    // Downtown: from the street below the tallest office block, looking up past its tower.
+    const office = layout.buildings.filter((b) => b.kind === 'office')
+      .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
+    if (office) {
+      const front = new THREE.Vector3(office.entrance.x - office.x, 0, office.entrance.z - office.z).normalize();
+      const eye = new THREE.Vector3(office.entrance.x, 1.7, office.entrance.z).addScaledVector(front, 16)
+        .add(new THREE.Vector3(front.z * 14, 0, -front.x * 14));
+      shots.push(['downtown', eye, new THREE.Vector3(office.x, 20, office.z), 15.5]);
+    }
+    const tunnel = city.tunnels?.[0];
+    if (tunnel) {
+      const point = (along, y) => (tunnel.axis === 'z'
+        ? new THREE.Vector3(tunnel.cross + 1.8, y, tunnel.side * along)
+        : new THREE.Vector3(tunnel.side * along, y, tunnel.cross + 1.8));
+      shots.push(['tunnel', point(tunnel.mouth - 34, tunnel.level + 2.2), point(tunnel.mouth + 10, tunnel.level + 3), 14]);
+    }
+    const site = city.hospital;
+    if (site) {
+      const toward = new THREE.Vector3(Math.sin(site.yaw), 0, Math.cos(site.yaw));
+      const eye = new THREE.Vector3(site.x, city.heightAt(site.x, site.z) + 4, site.z).addScaledVector(toward, 62)
+        .add(new THREE.Vector3(toward.z * 18, 0, -toward.x * 18));
+      shots.push(['hospital', eye, new THREE.Vector3(site.x, eye.y + 4, site.z), 11]);
+    }
+  }
   shots.push(['cafe', new THREE.Vector3(0.3, 1.65, 3.8), new THREE.Vector3(-1, 1.25, -3.1), 15]);
   const status = document.createElement('output');
   status.style.cssText = 'position:fixed;bottom:0;left:0;z-index:100;background:#182530;color:white;padding:6px';

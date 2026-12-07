@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import './styles.css';
+import './world/grade.js';
 import { loadSettings, saveSettings, QUALITY_PRESETS, RESIDENT_MODELS } from './config.js';
 import { Rain } from './world/rain.js';
 import { setAnisotropy, seededRandom } from './world/textures.js';
@@ -613,6 +614,18 @@ async function start() {
         !inspector.following && !interiors.transition);
     }
     const carPrompt = playing ? driving.update(dt) : null;
+    // The loop: half way through an outbound tunnel you are carried to the matching tunnel on
+    // the far side of town, still facing the same way, and drive back in.
+    const travelling = driving.driving ? driving.car.position : player.position;
+    const jump = city.loopJump(travelling.x, travelling.z);
+    if (jump) {
+      for (const moved of new Set([travelling, player.position])) { moved.x += jump.dx; moved.z += jump.dz; }
+      camera.position.x += jump.dx;
+      camera.position.z += jump.dz;
+    }
+    if (city.loopGlow) city.loopGlow.color.copy(scene.fog.color).multiplyScalar(1.25);
+    city.updatePlants(dt, driving.driving
+      ? [{ x: driving.car.position.x, z: driving.car.position.z, speed: Math.abs(driving.car.speed) }] : []);
     const inCar = driving.driving && !driving.takeover;
     view.setDriving(inCar && !inspector.following);
     // Camera auto-follow behind the direction of travel (camera/thirdPersonCamera.js).

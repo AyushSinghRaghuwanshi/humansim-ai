@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seededRandom } from './random.js';
 import { photoMaterial } from './textures.js';
 import { townRingRoad } from './ringRoad.js';
+import { addHospital, hospitalSite } from './hospital.js';
 
 export function addScenery(layout, root, quality) {
   const half = layout.half_extent;
@@ -9,12 +11,27 @@ export function addScenery(layout, root, quality) {
   const roads = townRingRoad(layout);
   const rand = seededRandom(84013);
   const reach = 340;
-  const elevation = (x, z) => {
+  const hillside = (x, z) => {
     const outside = Math.max(Math.abs(x), Math.abs(z)) - half;
     const fade = THREE.MathUtils.smoothstep(outside, 27, 113);
     const hills = 6 + 4 * Math.sin(x * 0.015 + z * 0.009) + 5 * Math.cos(z * 0.034 - x * 0.013);
     const shore = coast ? THREE.MathUtils.smoothstep(z - half, 57, 118 + 22 * Math.cos(x * 0.024)) : 0;
     return -0.027 + fade * (hills * (1 - shore) - 5 * shore);
+  };
+  const tunnels = townTunnels(layout, roads, hillside);
+  const hospital = hospitalSite(roads);
+  hospital.level = hillside(hospital.x, hospital.z);
+  // The outbound roads run level through the hills to their tunnels.
+  const elevation = (x, z) => {
+    let h = hillside(x, z);
+    for (const t of tunnels) {
+      const along = t.axis === 'z' ? z : x, cross = t.axis === 'z' ? x : z;
+      if (Math.sign(along) !== t.side || Math.abs(along) < roads.edge - 4) continue;
+      const k = THREE.MathUtils.smoothstep(Math.abs(cross - t.cross), 24, 52);
+      h = t.level + (h - t.level) * k;
+    }
+    const k = THREE.MathUtils.smoothstep(Math.hypot(x - hospital.x, z - hospital.z), 56, 85);
+    return hospital.level + (h - hospital.level) * k;
   };
 
   const steps = Math.ceil(2 * half / 23);
@@ -90,6 +107,16 @@ export function addScenery(layout, root, quality) {
       if (!loop || !byJunction(pointAt(d + 2), 2.5)) strip(pale, pointAt, d + 0.6, d + 3.4, 0.12, 0.12);
     }
   }
+  for (const t of tunnels) {
+    const pointAt = (d) => {
+      const along = t.side * (roads.edge + d);
+      return t.axis === 'z' ? { x: t.cross, z: along } : { x: along, z: t.cross };
+    };
+    const end = t.far - roads.edge;
+    for (let d = 0; d < end; d += 2) strip(roadPoints, pointAt, d, Math.min(d + 2, end), t.width, 0.08);
+    for (let d = 8; d < end - 4; d += 7) strip(pale, pointAt, d + 0.6, d + 3.4, 0.12, 0.12);
+    for (let d = 8; d < end; d += 2) for (const s of [-1, 1]) strip(pale, pointAt, d, Math.min(d + 2, end), 0.09, 0.12, s * (t.width / 2 - 0.28));
+  }
   for (const { pointAt, length, width, axis } of roads.links) {
     for (let d = 19; d < length - 18; d += 11 + rand() * 4) for (const s of [-1, 1]) {
       const p = pointAt(d);
@@ -159,6 +186,11 @@ export function addScenery(layout, root, quality) {
       const z = side < 2 ? along : across * (side === 3 ? 1 : -1);
       const y = elevation(x, z);
       if (y < -0.2 || Math.abs(Math.max(Math.abs(x), Math.abs(z)) - roads.edge) < 15 || byJunction({ x, z }, 25)
+        || Math.hypot(x - hospital.x, z - hospital.z) < 70
+        || tunnels.some((t) => {
+          const along = t.axis === 'z' ? z : x, cross = t.axis === 'z' ? x : z;
+          return Math.sign(along) === t.side && Math.abs(along) < t.far + 12 && Math.abs(cross - t.cross) < 40;
+        })
         || roads.links.some((road) => {
         const d = road.axis === 'z' ? z : x;
         const cross = road.axis === 'z' ? x : z;
@@ -175,9 +207,152 @@ export function addScenery(layout, root, quality) {
       ['#466143', '#536d49', '#5e754d', '#687b4f'][i % 4]);
   });
   addRingSigns(roads.links, root, surface);
+  const loop = addTunnels(tunnels, root, boxes, blockers);
+  const hospitalBuilt = addHospital(roads, root, surface, quality);
+  boxes.push(...hospitalBuilt.boxes);
 
   const heightAt = (x, z) => Math.max(-0.4, surface(x, z) + 0.08);
-  return { roads, heightAt, blockers, colliders: { boxes, circles: trees.map(({ x, z }) => ({ x, z, r: 0.24 })) } };
+  return {
+    roads, heightAt, surface, blockers, tunnels, loop, hospital: hospitalBuilt.site,
+    colliders: { boxes, circles: trees.map(({ x, z }) => ({ x, z, r: 0.24 })) },
+  };
+}
+
+const TUNNEL_FROM_RING = 42; // metres from the ring to the tunnel mouth
+const TUNNEL_LENGTH = 64;
+
+// Pair every outbound road with one leaving the opposite side of town. Each continues past
+// the ring into a tunnel; half way through, the driver is carried to the middle of its
+// partner's tunnel, still facing the same way, and comes out heading back into town.
+export function townTunnels(layout, roads, hillside) {
+  const coast = layout.theme !== 'british' && !layout.source;
+  const links = roads.links.filter((l) => !(coast && l.axis === 'z')).map((l) => ({
+    axis: l.axis, side: l.side, width: l.width,
+    cross: l.axis === 'z' ? l.junction.x : l.junction.z,
+  }));
+  const used = new Set();
+  const pairs = [];
+  for (const a of links) {
+    if (a.side !== 1 || used.has(a)) continue;
+    let best = null;
+    for (const b of links) {
+      if (b.side !== -1 || b.axis !== a.axis || used.has(b)) continue;
+      if (!best || Math.abs(b.cross - a.cross) < Math.abs(best.cross - a.cross)) best = b;
+    }
+    if (!best || Math.abs(best.cross - a.cross) > 220) continue;
+    used.add(a).add(best);
+    pairs.push([a, best]);
+  }
+  const mouth = roads.edge + TUNNEL_FROM_RING;
+  const out = [];
+  for (const pair of pairs) {
+    const width = Math.max(7.5, Math.min(9, Math.max(pair[0].width, pair[1].width)));
+    const level = Math.max(...pair.map((t) => {
+      const along = t.side * roads.edge;
+      return hillside(t.axis === 'z' ? t.cross : along, t.axis === 'z' ? along : t.cross);
+    }));
+    const made = pair.map((t) => ({ ...t, width, level, mouth, far: mouth + TUNNEL_LENGTH, wrap: mouth + TUNNEL_LENGTH / 2 }));
+    made[0].partner = made[1];
+    made[1].partner = made[0];
+    out.push(...made);
+  }
+  return out;
+}
+
+// World position offset when (x, z) has passed the middle of a tunnel, or null.
+export function loopJump(tunnels, x, z) {
+  for (const t of tunnels) {
+    const along = t.axis === 'z' ? z : x, cross = t.axis === 'z' ? x : z;
+    if (along * t.side < t.wrap || Math.abs(cross - t.cross) > t.width / 2 + 2) continue;
+    const dAlong = -t.side * 2 * t.wrap, dCross = t.partner.cross - t.cross;
+    return t.axis === 'z' ? { dx: dCross, dz: dAlong } : { dx: dAlong, dz: dCross };
+  }
+  return null;
+}
+
+function addTunnels(tunnels, root, boxes, blockers) {
+  if (!tunnels.length) return null;
+  const hole = 5.6, clear = 6.4, top = 15, foot = 46;
+  const shape = new THREE.Shape().moveTo(-foot, -0.5);
+  for (let i = 0; i <= 16; i++) {
+    const u = i / 16 * 2 - 1;
+    shape.lineTo(u * foot, -0.5 + (top + 0.5) * Math.cos(u * Math.PI / 2) ** 1.4);
+  }
+  shape.closePath();
+  shape.holes.push(new THREE.Path().moveTo(-hole, -0.5).lineTo(-hole, clear).lineTo(hole, clear).lineTo(hole, -0.5).closePath());
+  // Split the extrusion into its end faces (stone headwalls) and its sides (grassy banks).
+  const extruded = new THREE.ExtrudeGeometry(shape, { depth: TUNNEL_LENGTH, bevelEnabled: false });
+  const [caps, banks] = extruded.groups.map(({ start, count }) => {
+    const g = new THREE.BufferGeometry();
+    for (const [name, attr] of Object.entries(extruded.attributes)) {
+      g.setAttribute(name, new THREE.BufferAttribute(attr.array.slice(start * attr.itemSize, (start + count) * attr.itemSize), attr.itemSize));
+    }
+    return g;
+  });
+  const lining = mergeLining(hole, clear);
+  const lights = [];
+  for (let d = 3; d < TUNNEL_LENGTH; d += 6) {
+    lights.push(new THREE.BoxGeometry(0.5, 0.12, 1.6).translate(0, clear - 0.1, d));
+  }
+  const lamps = mergeGeometries(lights);
+  const portal = mergeGeometries([
+    new THREE.BoxGeometry(hole * 2 + 3, 1.6, 1.2).translate(0, clear + 0.8, -0.6),
+    new THREE.BoxGeometry(1.5, clear + 1.6, 1.2).translate(-hole - 0.75, (clear + 1.6) / 2 - 0.5, -0.6),
+    new THREE.BoxGeometry(1.5, clear + 1.6, 1.2).translate(hole + 0.75, (clear + 1.6) / 2 - 0.5, -0.6),
+  ]);
+  const end = new THREE.PlaneGeometry(hole * 2, clear + 0.5).translate(0, clear / 2 - 0.25, TUNNEL_LENGTH - 0.3).rotateY(0);
+  const parts = { caps: [], banks: [], lining: [], lamps: [], portal: [], end: [] };
+  for (const t of tunnels) {
+    const start = t.side * t.mouth;
+    const m = new THREE.Matrix4();
+    // Local +z runs away from town along the road.
+    if (t.axis === 'z') m.makeRotationY(t.side > 0 ? 0 : Math.PI).setPosition(t.cross, t.level, start);
+    else m.makeRotationY(t.side > 0 ? Math.PI / 2 : -Math.PI / 2).setPosition(start, t.level, t.cross);
+    parts.caps.push(caps.clone().applyMatrix4(m));
+    parts.banks.push(banks.clone().applyMatrix4(m));
+    parts.lining.push(lining.clone().applyMatrix4(m));
+    parts.lamps.push(lamps.clone().applyMatrix4(m));
+    parts.portal.push(portal.clone().applyMatrix4(m));
+    parts.end.push(end.clone().rotateY(Math.PI).translate(0, 0, 2 * (TUNNEL_LENGTH - 0.3)).applyMatrix4(m));
+    for (const s of [-1, 1]) {
+      const c0 = t.cross + s * (hole + 0.2), c1 = t.cross + s * foot * 0.7;
+      const a0 = t.mouth, a1 = t.far + 2;
+      const [x0, x1, z0, z1] = t.axis === 'z'
+        ? [Math.min(c0, c1), Math.max(c0, c1), Math.min(t.side * a0, t.side * a1), Math.max(t.side * a0, t.side * a1)]
+        : [Math.min(t.side * a0, t.side * a1), Math.max(t.side * a0, t.side * a1), Math.min(c0, c1), Math.max(c0, c1)];
+      boxes.push({ x0, x1, z0, z1 });
+      blockers.push(new THREE.Box3(new THREE.Vector3(x0, t.level - 1, z0), new THREE.Vector3(x1, t.level + top, z1)));
+    }
+    // The ceiling keeps the camera inside the tunnel.
+    const [x0, x1, z0, z1] = t.axis === 'z'
+      ? [t.cross - hole, t.cross + hole, Math.min(t.side * t.mouth, t.side * t.far), Math.max(t.side * t.mouth, t.side * t.far)]
+      : [Math.min(t.side * t.mouth, t.side * t.far), Math.max(t.side * t.mouth, t.side * t.far), t.cross - hole, t.cross + hole];
+    blockers.push(new THREE.Box3(new THREE.Vector3(x0, t.level + clear, z0), new THREE.Vector3(x1, t.level + top, z1)));
+  }
+  const grass = new THREE.MeshStandardMaterial({ color: '#64843f', roughness: 1 });
+  const stone = new THREE.MeshStandardMaterial({ color: '#b9b2a4', roughness: 0.9 });
+  const moundMesh = new THREE.Mesh(mergeGeometries(parts.banks), grass);
+  moundMesh.receiveShadow = true;
+  const headwalls = new THREE.Mesh(mergeGeometries(parts.caps), new THREE.MeshStandardMaterial({ color: '#5f7f45', roughness: 1 }));
+  const liningMesh = new THREE.Mesh(mergeGeometries(parts.lining), new THREE.MeshStandardMaterial({ color: '#4f5357', roughness: 0.85 }));
+  const lampMesh = new THREE.Mesh(mergeGeometries(parts.lamps), new THREE.MeshBasicMaterial({ color: '#ffe2a6' }));
+  const portalMesh = new THREE.Mesh(mergeGeometries(parts.portal), stone);
+  // Daylight at the far end: the same brightness as the real mouth of the partner tunnel.
+  const glow = new THREE.MeshBasicMaterial({ color: '#dfe8ef', fog: false });
+  const endMesh = new THREE.Mesh(mergeGeometries(parts.end), glow);
+  moundMesh.name = 'Loop tunnels';
+  root.add(moundMesh, headwalls, liningMesh, lampMesh, portalMesh, endMesh);
+  return { glow };
+}
+
+// Walls and ceiling of the tunnel bore, facing inwards.
+function mergeLining(hole, clear) {
+  const L = TUNNEL_LENGTH;
+  const left = new THREE.PlaneGeometry(L, clear).rotateY(Math.PI / 2).translate(-hole + 0.05, clear / 2 - 0.4, L / 2);
+  const right = new THREE.PlaneGeometry(L, clear).rotateY(-Math.PI / 2).translate(hole - 0.05, clear / 2 - 0.4, L / 2);
+  const roof = new THREE.PlaneGeometry(hole * 2, L).rotateX(Math.PI / 2).translate(0, clear - 0.05, L / 2);
+  const kerbs = [-1, 1].map((s) => new THREE.BoxGeometry(0.7, 0.25, L).translate(s * (hole - 0.35), 0.1, L / 2).toNonIndexed());
+  return mergeGeometries([left, right, roof].map((g) => g.toNonIndexed()).concat(kerbs));
 }
 
 function addRingSigns(links, root, surface) {

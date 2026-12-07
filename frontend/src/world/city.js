@@ -3,7 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as TX from './textures.js';
 import { buildBuildings } from './buildings.js';
 import { buildProps } from './props.js';
-import { addScenery } from './scenery.js';
+import { addScenery, loopJump } from './scenery.js';
+import { addDowntown } from './downtown.js';
 
 // Turns city_layout.json (written by scripts/export_city.py) into a scene.
 
@@ -84,7 +85,7 @@ function addMappedStreets(layout, root) {
   const mesh = new THREE.Mesh(paths, TX.photoMaterial('asphalt_02', { tile: 5, color: '#c9c9c9' }));
   mesh.receiveShadow = true;
   root.add(mesh);
-  const grass = new THREE.MeshStandardMaterial({ map: TX.grassTexture(), roughness: 1 });
+  const grass = new THREE.MeshStandardMaterial({ map: TX.grassTexture(), color: '#b4c69c', roughness: 1 });
   for (const park of layout.blocks) {
     root.add(flatPlane(park.x1 - park.x0, park.z1 - park.z0, grass,
       (park.x0 + park.x1) / 2, 0.005, (park.z0 + park.z1) / 2, 5));
@@ -164,7 +165,7 @@ function addBlocks(layout, root) {
   const kerbHeight = layout.sidewalk_height;
   const sw = layout.sidewalk_width;
   const paving = TX.photoMaterial('concrete_pavement', { tile: 3 });
-  const grass = new THREE.MeshStandardMaterial({ map: TX.grassTexture(), roughness: 1 });
+  const grass = new THREE.MeshStandardMaterial({ map: TX.grassTexture(), color: '#b4c69c', roughness: 1 });
 
   // A bigger town has dozens of blocks, so all slabs go in one mesh and all lawns in another.
   const slabs = [];
@@ -230,6 +231,7 @@ export function buildCity(layout, scene, quality) {
     addBlocks(layout, root);
   }
   const buildings = buildBuildings(layout, root, quality);
+  const downtown = addDowntown(layout, root, quality, scenery);
   const props = buildProps(layout, root, quality);
 
   const kerbHeight = layout.sidewalk_height;
@@ -245,7 +247,12 @@ export function buildCity(layout, scene, quality) {
     roadHeightAt,
     roads: scenery.roads,
     updateVisualDetail: buildings.updateDetail,
-    nightMaterials: buildings.nightMaterials,
+    nightMaterials: buildings.nightMaterials.concat(downtown.nightMaterials),
+    tunnels: scenery.tunnels,
+    hospital: scenery.hospital,
+    // Past the middle of a loop tunnel: how far to move to the middle of its partner.
+    loopJump: (x, z) => loopJump(scenery.tunnels, x, z),
+    loopGlow: scenery.loop?.glow ?? null,
     cameraBlockers: buildings.blockers.concat(scenery.blockers, props.circles.map(({ x, z, r, height }) => new THREE.Box3(
       new THREE.Vector3(x - r, 0, z - r),
       new THREE.Vector3(x + r, kerbHeight + height, z + r),
@@ -255,5 +262,6 @@ export function buildCity(layout, scene, quality) {
     bulbMaterial: props.bulbs,
     poolMaterial: props.pools,
     lamps: props.lamps,
+    updatePlants: props.updatePlants,
   };
 }

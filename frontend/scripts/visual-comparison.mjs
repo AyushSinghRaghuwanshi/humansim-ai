@@ -20,7 +20,8 @@ const url = new URL(process.env.HUMANSIM_URL ?? 'http://127.0.0.1:5173/');
 url.search = new URLSearchParams(smoke ? { smoke: label } : { visuals: label, quality: 'medium', npcs: 8 });
 if (town !== 'british') url.searchParams.set('town', town);
 const views = ['street', 'aerial', 'edge', 'night', 'cafe'];
-if (label === 'after') views.push('car');
+// Extra cameras for the current renderer; 'car' is only taken where a close-detail car is parked.
+if (label === 'after') views.push('downtown', 'tunnel', 'hospital');
 const files = views.map((name) =>
   new URL(`../../docs/visuals/${town}-${label}-${name}.jpg`, import.meta.url));
 const started = Date.now();
