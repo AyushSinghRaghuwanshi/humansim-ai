@@ -13,7 +13,7 @@ import { ChildWalkers } from './npc/childWalkers.js';
 import { GameplayInput } from './player/gameplayInput.js';
 import { PauseMenu } from './ui/pauseMenu.js';
 import { Player } from './player/player.js';
-import { chooseOpeningSpot } from './player/openingSpot.js';
+import { centralPlace, chooseOpeningSpot } from './player/openingSpot.js';
 import { ThirdPersonCamera } from './camera/thirdPersonCamera.js';
 import { NavGraph } from './nav/navGraph.js';
 import { Wanderers, outfitsFor } from './npc/wanderers.js';
@@ -140,10 +140,10 @@ async function start() {
   await loadResidentModel(loadedModel);
   director.update(0, dayNight.hours);
 
-  const cafe = layout.destinations.find((d) => d.name.includes('Café')) ?? layout.destinations[0];
+  const centre = centralPlace(layout);
   const pedestrians = settings.residentController === 'legacy' ? []
     : director.people.filter((person) => person.visible).map((person) => person.position);
-  const opening = chooseOpeningSpot(layout, cafe, pedestrians, director.world.map);
+  const opening = chooseOpeningSpot(layout, centre, pedestrians, director.world.map);
   const { x, z } = opening.node;
   const player = new Player(scene, {
     keys: input.keys,
