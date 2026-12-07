@@ -65,7 +65,7 @@ class NaturalVoice {
 
   // urgent: the player's own conversation (it interrupts anything playing); otherwise the line
   // waits its turn, like overheard chatter.
-  speak(text, resident, { gender = null, urgent = true } = {}) {
+  speak(text, resident, { gender = null, urgent = true, onStart, onEnd } = {}) {
     if (urgent) this.stop();
     const generation = this.generation;
     const voice = voiceFor(resident.id, gender);
@@ -77,14 +77,18 @@ class NaturalVoice {
     let started;
     const startedPromise = new Promise((resolve) => { started = resolve; });
     this.playing = this.playing.then(async () => {
+      let played = false;
       for (const next of audio) {
         const buffer = await next;
         if (generation !== this.generation) break;
         if (!buffer) continue;
         const done = this.play(buffer);
+        if (!played) onStart?.('Kokoro/eSpeak');
+        played = true;
         started(true);
         await done;
       }
+      onEnd?.(played ? null : 'No local audio');
       started(false);
     });
     // Resolves when the first words are heard (true), or when there will be none (false).

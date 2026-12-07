@@ -23,6 +23,7 @@ import { Conversations } from './npc/conversations.js';
 import { PushToTalk } from './player/pushToTalk.js';
 import { withPlayerPriority } from './npc/modelGate.js';
 import { PlayerChat } from './npc/playerChat.js';
+import { createChatTrace } from './npc/chatTrace.js';
 import { ResidentInspector } from './ui/residentInspector.js';
 import { Hud } from './ui/hud.js';
 import { Minimap, districtAt } from './ui/minimap.js';
@@ -248,6 +249,7 @@ async function start() {
   // residents' own model work (modelGate.js), and the resident stops and faces the player while
   // listening, thinking and answering.
   const chat = new PlayerChat({ world: director.world, family: director.family });
+  const chatTrace = createChatTrace();
   window.__humansimChat = chat;
   if (settings.localModel) chat.warmUp();
   const talkFailure = (status, name) => ({
@@ -257,7 +259,7 @@ async function start() {
   }[status] ?? `The local model gave no usable answer (${status}). Try again.`);
   const inEarshot = (npc) => !player.down && !player.arrested && !driving.driving
     && Math.hypot(npc.position.x - player.position.x, npc.position.z - player.position.z) < 4;
-  const converse = async (npc, said) => {
+  const converse = async (npc, said, trace = chatTrace?.(npc.name, 'greeting')) => {
     if (!settings.localModel) {
       hud.showNotice('Press L to enable local resident dialogue.');
       return;
@@ -269,16 +271,22 @@ async function start() {
     // to do and how it feels while the first words are being voiced.
     let shown = Promise.resolve();
     const onLine = (line) => {
+      trace?.('line_ready', line);
       if (!playing || !inEarshot(npc)) return;
       npc.holdConversation(8 + line.length * 0.07, true);
       const show = () => hud.showDialogue(npc.name, line, 'local LLM');
       if (!settings.speakAloud) return show();
       // Show the words as the voice starts, so they arrive together (at most 4 s later).
-      const voiced = speak(line, r, { gender: genderOf(r), localOnly: true });
+      const voiced = speak(line, r, {
+        gender: genderOf(r), localOnly: true,
+        onStart: (engine) => trace?.('audio_start', engine),
+        onEnd: (error) => trace?.(error ? 'audio_error' : 'audio_end', error),
+      });
+      if (voiced === false) trace?.('audio_error', 'No local voice');
       shown = (voiced instanceof Promise ? Promise.race([voiced, new Promise((resolve) => setTimeout(resolve, 4000))]) : Promise.resolve()).then(show);
     };
     const walking = npc.state === 'companion';
-    const reply = await withPlayerPriority(() => chat.reply(r, said, { doing: npc.doing, hour: dayNight.hours, raining: director.events.raining, walking, onLine }));
+    const reply = await withPlayerPriority(() => chat.reply(r, said, { doing: npc.doing, hour: dayNight.hours, raining: director.events.raining, walking, onLine, trace }));
     if (!playing || !inEarshot(npc)) return;
     if (!reply) {
       npc.holdConversation(4);
@@ -298,10 +306,11 @@ async function start() {
   };
   const talkTo = (npc) => converse(npc, null);
   const pushToTalk = new PushToTalk({
+    trace: chatTrace,
     onStatus: (text) => hud.showNotice(text),
-    async onQuestion(npc, question) {
+    async onQuestion(npc, question, trace) {
       if (!playing || !inEarshot(npc)) return;
-      await converse(npc, question);
+      await converse(npc, question, trace);
     },
   });
   window.addEventListener('keyup', (event) => { if (event.code === 'KeyR') pushToTalk.stop(); });

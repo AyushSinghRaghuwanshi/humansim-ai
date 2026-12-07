@@ -37,9 +37,10 @@ export function loudness(samples) {
 }
 
 export class PushToTalk {
-  constructor({ onStatus, onQuestion }) {
+  constructor({ onStatus, onQuestion, trace }) {
     this.onStatus = onStatus;
     this.onQuestion = onQuestion;
+    this.trace = trace;
     this.modelRoot = new URL('models/speech/', document.baseURI).href;
     this.session = null;
   }
@@ -51,7 +52,7 @@ export class PushToTalk {
       return;
     }
 
-    const session = { resident, chunks: [], cancelled: false, recording: false };
+    const session = { resident, chunks: [], cancelled: false, recording: false, mark: this.trace?.(resident.name) };
     this.session = session;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -72,27 +73,30 @@ export class PushToTalk {
       source.connect(tap).connect(mute).connect(context.destination);
       await context.resume();
       session.recording = true;
-      session.timer = setTimeout(() => this.stop(), MAX_RECORDING_MS);
+      session.timer = setTimeout(() => this.stop('recording_limit'), MAX_RECORDING_MS);
       // The key may already be up if the permission prompt took a while.
-      if (session.stopRequested) this.stop();
+      if (session.stopRequested) this.stop(null);
       else this.onStatus('Listening… Release R to send.');
-    } catch {
+    } catch (error) {
       if (this.session === session) {
+        session.mark?.('microphone_error', error.message);
         this.cancel();
         this.onStatus('Microphone access is unavailable.');
       }
     }
   }
 
-  stop() {
+  stop(reason = 'key_release') {
     const session = this.session;
-    if (!session) return;
+    if (!session || session.finishing) return;
+    if (reason && !session.stopRequested) session.mark?.(reason);
     if (!session.recording) {
       // Still waiting for the microphone: finish as soon as it is ready.
       session.stopRequested = true;
       return;
     }
     session.recording = false;
+    session.finishing = true;
     const rate = session.context.sampleRate;
     this.release(session);
     this.finish(session, rate);
@@ -102,6 +106,7 @@ export class PushToTalk {
     const session = this.session;
     if (!session) return;
     session.cancelled = true;
+    session.mark?.('cancelled');
     session.recording = false;
     this.release(session);
     this.session = null;
@@ -119,20 +124,25 @@ export class PushToTalk {
     try {
       const seconds = session.chunks.reduce((n, c) => n + c.length, 0) / rate;
       if (seconds < MIN_SECONDS) {
+        session.mark?.('recording_too_short', seconds);
         this.onStatus('Hold R while you speak, then let go.');
         return;
       }
       const audio = await resampleForWhisper(session.chunks, rate);
-      if (loudness(audio) < SILENCE_RMS) {
+      const rms = loudness(audio);
+      session.mark?.('microphone_level', { seconds, rate, rms });
+      if (rms < SILENCE_RMS) {
         this.onStatus('No sound from the microphone. Check which microphone the browser is using.');
         return;
       }
       this.onStatus('Transcribing on this device…');
       const text = await this.transcribe(audio);
       if (session.cancelled) return;
-      if (text) await this.onQuestion(session.resident, text);
+      session.mark?.('transcript', text);
+      if (text) await this.onQuestion(session.resident, text, session.mark);
       else this.onStatus('No speech recognised. Hold R while speaking.');
     } catch (error) {
+      session.mark?.('transcription_error', error.message);
       if (!session.cancelled) this.onStatus(error.message);
     } finally {
       if (this.session === session) this.session = null;
@@ -156,7 +166,7 @@ export class PushToTalk {
       };
       const timer = setTimeout(() => done('Local transcription timed out.'), TRANSCRIPT_TIMEOUT_MS);
       this.cancelInference = () => done('Transcription cancelled.');
-      worker.onmessage = ({ data }) => done(data.error && 'Speech model unavailable. Check local Whisper setup.', data.text);
+      worker.onmessage = ({ data }) => done(data.error && `Speech model unavailable: ${data.error}`, data.text);
       worker.onerror = () => done('Speech recognition could not start.');
       worker.postMessage({ audio, modelRoot: this.modelRoot }, [audio.buffer]);
     });

@@ -187,32 +187,45 @@ export class PlayerChat {
 
   // Reads the model's streamed JSON. onLine(line) is called as soon as the spoken line is
   // complete (fact and line come first), so the voice can start while the rest is still written.
-  async read(response, onLine) {
-    if (!response.body?.getReader) return (await response.json()).response;
+  async read(response, onLine, trace) {
+    if (!response.body?.getReader) {
+      const { response: text } = await response.json();
+      trace?.('raw_model_output', text);
+      return text;
+    }
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let text = '';
     let pending = '';
     let sent = false;
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      pending += decoder.decode(value, { stream: true });
-      const lines = pending.split('\n');
-      pending = lines.pop();
-      for (const raw of lines) if (raw.trim()) text += JSON.parse(raw).response ?? '';
-      if (!sent) {
-        const match = text.match(/"line"\s*:\s*"((?:[^"\\]|\\.)*)"/);
-        if (match) { sent = true; try { onLine(JSON.parse(`"${match[1]}"`), text); } catch { /* checked again below */ } }
+    const append = (raw) => {
+      const token = JSON.parse(raw).response ?? '';
+      if (!text && token) trace?.('first_token');
+      text += token;
+    };
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        pending += decoder.decode(value, { stream: true });
+        const lines = pending.split('\n');
+        pending = lines.pop();
+        for (const raw of lines) if (raw.trim()) append(raw);
+        if (!sent) {
+          const match = text.match(/"line"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+          if (match) { sent = true; try { onLine(JSON.parse(`"${match[1]}"`), text); } catch { /* checked again below */ } }
+        }
       }
+      if (pending.trim()) append(pending);
+      return text;
+    } finally {
+      trace?.('raw_model_output', text);
     }
-    if (pending.trim()) text += JSON.parse(pending).response ?? '';
-    return text;
   }
 
   // Resolves to { line, feeling, action } or null with this.status saying why. onLine(line) is
   // called early, as soon as the line itself is written and has passed the checks.
-  async reply(resident, said, { doing, hour, raining, walking = false, onLine = null }) {
+  async reply(resident, said, { doing, hour, raining, walking = false, onLine = null, trace }) {
     const { world, family } = this;
     const facts = questionFacts(resident, world, family, { doing, raining });
     const history = this.history(resident.id);
@@ -225,6 +238,7 @@ export class PlayerChat {
     const clean = (line) => line.trim().replace(/^"|"$/g, '');
     let rejected = null;
     for (let attempt = 0; attempt < 2; attempt++) {
+      trace?.('model_attempt', attempt + 1);
       let reply;
       let spoken = null;
       try {
@@ -246,9 +260,13 @@ export class PlayerChat {
           if (checkChatLine(line, { names, allowed, fact, said, last })) return;
           spoken = clean(line);
           onLine?.(spoken);
-        });
-        try { reply = JSON.parse(text); } catch { reply = null; }
+        }, trace);
+        try { reply = JSON.parse(text); } catch (error) {
+          trace?.('parse_error', error.message);
+          reply = null;
+        }
       } catch (error) {
+        trace?.('model_error', error.message);
         reply = null;
         if (!spoken) {
           this.status = error?.name === 'TimeoutError' ? 'timed out' : error instanceof TypeError ? 'unreachable' : 'unavailable';
@@ -260,7 +278,10 @@ export class PlayerChat {
         if (!reply) { rejected = 'it was not valid JSON'; continue; }
         const fact = facts.find((f) => f.id === reply.fact) ?? null;
         rejected = checkChatLine(reply.line, { names, allowed, fact, said, last });
-        if (rejected) continue;
+        if (rejected) {
+          trace?.('rejected_line', rejected);
+          continue;
+        }
         spoken = clean(reply.line);
         onLine?.(spoken);
       }
