@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildVehicleModel, buildWheel, buildDoor, buildDoorGlass, paintedMaterial } from './vehicleModels.js';
 import { blobShadowTexture, lightPoolTexture } from '../world/textures.js';
 
@@ -19,7 +20,7 @@ const POOLS_VISIBLE = 90;
 const DISTANT_TYPES = ['sedan', 'hatchback', 'suv', 'sports'];
 
 const LAMP = {
-  headOff: new THREE.Color('#c9c8bf').multiplyScalar(0.55),
+  headOff: new THREE.Color('#e4ecf0').multiplyScalar(0.9), // clear lens over a chrome reflector
   head: new THREE.Color('#fff1c9'),
   tail: new THREE.Color('#e0200f'),
   ind: new THREE.Color('#ff9a1a'),
@@ -33,18 +34,20 @@ function paintMaterials(reflections) {
   if (reflections === 'low') {
     return {
       paint: paintedMaterial(THREE.MeshStandardMaterial, { roughness: 0.38, metalness: 0.25, envMapIntensity: 0.8 }),
-      glass: new THREE.MeshStandardMaterial({ color: '#23333a', transparent: true, opacity: 0.67, roughness: 0.13, metalness: 0.4, depthWrite: false }),
+      glass: new THREE.MeshStandardMaterial({ color: '#111b20', transparent: true, opacity: 0.84, roughness: 0.13, metalness: 0.4, depthWrite: false }),
     };
   }
   const high = reflections === 'high';
+  // Solid paint under a glossy clear coat: the colour stays rich and the sky reflects on top.
+  // Dark tinted glass, as on real cars, hides the simple cabin behind it.
   return {
     paint: paintedMaterial(THREE.MeshPhysicalMaterial, {
-      roughness: high ? 0.22 : 0.28, metalness: 0.33, clearcoat: high ? 0.9 : 0.62, clearcoatRoughness: high ? 0.08 : 0.15,
-      envMapIntensity: high ? 1.25 : 1,
+      roughness: 0.42, metalness: 0.12, clearcoat: 1, clearcoatRoughness: high ? 0.03 : 0.06,
+      envMapIntensity: high ? 1.3 : 1.1,
     }),
     glass: new THREE.MeshPhysicalMaterial({
-      color: '#24353e', transparent: true, opacity: 0.63, roughness: 0.11, metalness: 0.22,
-      envMapIntensity: high ? 1.7 : 1.15, specularIntensity: 1, depthWrite: false,
+      color: '#0b1216', transparent: true, opacity: 0.9, roughness: 0.04, metalness: 0,
+      envMapIntensity: high ? 0.6 : 0.45, specularIntensity: 0.6, depthWrite: false,
     }),
   };
 }
@@ -148,7 +151,9 @@ export class CarVisuals {
           if (!entry) continue;
           geometry.setAttribute('paintMask', geometry.getAttribute('_paintmask'));
           geometry.deleteAttribute('_paintmask');
-          const mesh = add(new THREE.InstancedMesh(geometry, close ? paint : distantPaint, entry.count), close && castShadow);
+          // Smooth the low-poly shells' shading across gentle curves; keep hard edges.
+          const shaded = close ? toCreasedNormals(geometry, 0.6) : geometry;
+          const mesh = add(new THREE.InstancedMesh(shaded, close ? paint : distantPaint, entry.count), close && castShadow);
           mesh.count = 0;
           if (close) {
             entry.close = mesh;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { VEHICLE_TYPES } from './vehicleTypes.js';
 
 // Procedural vehicle models, built once per type from the side-profile numbers in
@@ -122,7 +122,13 @@ function bodyOutline(spec) {
   top.push([R, sill + 0.1]);
   const shape = new THREE.Shape();
   shape.moveTo(top[0][0], top[0][1]);
-  for (const [z, y] of top.slice(1)) shape.lineTo(z, y);
+  if (spec.cabin === 'glass' && spec.bed === undefined) {
+    // Cars: a smooth curve over the nose, bonnet, boot and tail instead of flat facets. The
+    // curve passes through the same key points, so the cabin still sits on the beltline.
+    shape.lineTo(top[1][0], top[1][1]);
+    shape.splineThru(top.slice(2, -1).map(([z, y]) => new THREE.Vector2(z, y)));
+    shape.lineTo(top.at(-1)[0], top.at(-1)[1]);
+  } else for (const [z, y] of top.slice(1)) shape.lineTo(z, y);
   shape.lineTo(R + 0.12, sill);
   const [front, back] = axles(spec);
   for (const wz of [back, front]) {
@@ -146,7 +152,7 @@ export function buildVehicleModel(typeName, detail = 1) {
   const [wsBase, wsTop] = spec.ws;
   const [rearTop, rearBase] = spec.rear;
   const opts = {
-    bevel: detail === 0 ? 0.03 : 0.055, bevelSegments: [1, 2, 3][detail], curveSegments: [5, 9, 14][detail],
+    bevel: detail === 0 ? 0.03 : 0.085, bevelSegments: [1, 3, 4][detail], curveSegments: [5, 10, 16][detail],
   };
   const body = [];
   const glass = [];
@@ -355,7 +361,8 @@ export function buildVehicleModel(typeName, detail = 1) {
   const doorTop = spec.cabin === 'box' ? (spec.cabRoof ?? roof) - 0.12 : roof - 0.08;
   return {
     type: typeName, spec,
-    body: mergeGeometries(body),
+    // Smooth shading across gently curved panels; sharp edges (trim, arches) stay crisp.
+    body: toCreasedNormals(mergeGeometries(body), 0.62),
     glass: mergeGeometries(glass),
     lamps, wheels, wheelRadius: spec.wheel, tyreWidth: spec.tyre,
     door: { hinge: new THREE.Vector3(W / 2 - 0.02, sill + 0.06, doorHinge), length: doorLength, height: belt - sill - 0.08,

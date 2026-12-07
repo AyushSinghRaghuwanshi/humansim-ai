@@ -94,12 +94,16 @@ export function visualPreview({ layout, camera, dayNight, city, player, interior
     ['night', pavement, centre.clone().setY(2.4), 22],
   ];
   if (label === 'after') {
-    const car = traffic.cars.find((c) => c.parked && traffic.visuals?.types.get(c.type)?.close);
+    // A car in traffic (the detailed procedural body) seen from the front three-quarters.
+    const kinds = ['sedan', 'hatchback', 'suv', 'taxi', 'luxury'];
+    const car = traffic.cars.filter((c) => !c.parked && kinds.includes(c.type))
+      .sort((a, b) => a.position.distanceTo(centre) - b.position.distanceTo(centre))[0]
+      ?? traffic.cars.filter((c) => kinds.includes(c.type))[0] ?? traffic.cars[0];
     if (car) {
-      const stand = car.position.clone().setY(1.78);
-      stand.x += Math.sin(car.heading) * 5.2 - Math.cos(car.heading) * 3.1;
-      stand.z += Math.cos(car.heading) * 5.2 + Math.sin(car.heading) * 3.1;
-      shots.push(['car', stand, car.position.clone().setY(0.72), 17]);
+      const stand = car.position.clone().setY(car.position.y + 1.45);
+      stand.x += Math.sin(car.heading) * 4.6 - Math.cos(car.heading) * 2.6;
+      stand.z += Math.cos(car.heading) * 4.6 + Math.sin(car.heading) * 2.6;
+      shots.push(['car', stand, car.position.clone().setY(car.position.y + 0.7), 16]);
     }
   }
   if (label === 'after') {
