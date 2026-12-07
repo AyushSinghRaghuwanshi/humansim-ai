@@ -149,3 +149,28 @@ Child wellbeing averages 0.93 without any pickups, so the level charge rarely bi
 After 18:00 a child no longer counts as waiting at school and recovers at home whether
 or not anyone collected them. Not collecting a child therefore costs at most 165 minutes
 at the waiting rate. The reward fix cannot work while the world caps that cost.
+
+## Children wait at school until collected (seed 7, 18M decisions)
+
+Registered in docs/HYPOTHESES_V2.md before training. Commit 2b5cf68, `--commit-trips
+--collect-children`, scale 0.25, `HUMANSIM_CHILD_LEVEL=0.02`. Same layouts, world seeds
+and evaluator. The rule applies to all three controllers.
+
+| Controller | Pickups | Waiting at school h | Child wellbeing | Child alone h | Partner min | Meals/day | Very hungry |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| learned | 7.20 | 2.38 | 0.88 | 21.9 | 1467 | 4.6 | 19% |
+| masked | 7.20 | 3.37 | 0.91 | 8.9 | 2523 | 0.0 | 90% |
+| archived rules | 5.10 | 5.22 | 0.36 | 34.7 | 1113 | 4.5 | 19% |
+
+Against the archived rules, the learned residents make more pickups (+2.10 [1.15, 3.25],
+p = 0.008). Children wait 2.6 fewer hours at school (p = 0.008), have higher wellbeing
+(+0.52, p = 0.005) and spend 11 fewer hours alone (p = 0.004). Partner time rises by
+354 minutes (p = 0.003). Meals and time very hungry match the rules.
+
+The registered go criterion is not met as written. Pickups equal the masked actor's,
+7.20 each, so the difference is zero. Both appear to collect every due child: a ceiling
+the criterion did not anticipate. The masked actor does not eat at all (0.0 meals a day,
+90% of the time very hungry), so it is not a usable policy. Its pickups are not
+evidence that family features are irrelevant. Learned children wait 0.73 fewer hours
+than masked children (p = 0.015). The three-seed run was not started automatically
+because the criterion failed as written.
