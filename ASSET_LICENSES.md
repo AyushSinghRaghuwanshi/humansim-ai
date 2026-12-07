@@ -27,6 +27,14 @@ OpenGameArt). It is still in the git history.
 The HUD and title screen are an original 1980s-Miami neon style. They do not reuse any
 logo, font, layout artwork or text from Rockstar's games.
 
+## Town visual update
+
+| Asset | Source | Licence |
+|---|---|---|
+| Masonry and relief maps, roof and kerb detail, room floors and furniture, exterior terrain, roofs and trees, updated wheel and number-plate meshes | [Original HumanSim code](frontend/src/world/) and [vehicle meshes](frontend/src/traffic/vehicleModels.js). The game builds them at runtime. | [MIT](LICENSE) |
+| Sedan, hatchback, SUV and sports car distance models | [Quaternius Cars Pack, November 2018](https://quaternius.com/packs/cars.html). NormalCar1, NormalCar2, SUV and SportsCar OBJ/MTL converted to [compressed glTF](frontend/public/assets/vehicles/traffic.glb.gz), proportions matched to the fleet and body paint exposed to the renderer. | [CC0 1.0, publisher notice](frontend/public/assets/vehicles/LICENSE.txt), verified 2026-12-07. |
+| Town comparison screenshots | [Own game captures](docs/visuals/) using the assets credited above | Screenshot content retains the licences of assets and map data shown. |
+
 ## Looked at but not used (yet)
 
 | Pack | Why not |

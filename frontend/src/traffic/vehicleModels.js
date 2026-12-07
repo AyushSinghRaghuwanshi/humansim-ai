@@ -224,7 +224,11 @@ export function buildVehicleModel(typeName, detail = 1) {
   for (const [z, sign] of [[F, 1], [R, -1]]) {
     const g = box(W - 0.06, 0.17, 0.12, 0, bumperY, z + sign * 0.02);
     if (bumperColour) trim(g, bumperColour); else paint(g);
-    trim(box(0.52, 0.12, 0.02, 0, bumperY + (sign > 0 ? 0 : 0.18), z + sign * 0.085), '#e8e6dc');
+    const plateY = bumperY + (sign > 0 ? 0 : 0.18);
+    trim(box(0.52, 0.12, 0.02, 0, plateY, z + sign * 0.085), sign > 0 ? '#e8e6dc' : '#dbc348');
+    if (detail) {
+      for (let i = 0; i < 7; i++) trim(box(0.032, 0.048, 0.004, (i - 3) * 0.058, plateY, z + sign * 0.097), '#343434');
+    }
   }
   trim(box(Math.min(W - 0.9, 1.0), Math.min(0.22, bumper - sill - 0.3), 0.03, 0, bumper - 0.17, F + 0.012), black);
   trim(box(W - 0.7, 0.025, 0.02, 0, bumper - 0.04, F + 0.012), detail ? chrome : dark);
@@ -234,6 +238,11 @@ export function buildVehicleModel(typeName, detail = 1) {
     if (spec.cabin === 'glass' && typeName !== 'sports' && spec.bed === undefined) trim(box(0.02, 0.035, 0.17, s * (W / 2 + 0.008), belt - 0.1, handleZ - 1.0), detail ? chrome : dark);
     // Side skirt.
     trim(box(0.03, 0.07, L * 0.42, s * (W / 2 - 0.005), sill + 0.04, (axles(spec)[0] + axles(spec)[1]) / 2), rubber);
+    if (detail && spec.cabin === 'glass') {
+      const divider = handleZ - (typeName === 'sports' ? 0.56 : 0.42);
+      trim(box(0.008, Math.max(0.1, belt - sill - 0.18), 0.015, s * (W / 2 + 0.003), (belt + sill) / 2, divider), '#252525');
+      paint(box(0.027, 0.032, L * 0.54, s * (W / 2 - 0.002), belt - 0.18, 0));
+    }
   }
 
   // Livery and specials.
@@ -337,16 +346,14 @@ export function buildWheel(detail = 1) {
     // Recessed wheel face, hub and spokes on both sides (the same wheel goes on either side).
     parts.push(prepare(new THREE.CircleGeometry(0.66, segments).rotateY(side * Math.PI / 2).translate(side * 0.3, 0, 0), '#4a4e54', 0));
     parts.push(prepare(new THREE.CylinderGeometry(0.2, 0.22, 0.08, 8, 1, true).rotateZ(Math.PI / 2).translate(side * 0.35, 0, 0), '#c7cacf', 0));
-    if (detail >= 2) {
+    if (detail >= 1) {
       for (let k = 0; k < 5; k++) {
-        const spoke = new THREE.BoxGeometry(0.06, 0.46, 0.13).translate(side * 0.33, 0.42, 0).rotateX((k / 5) * Math.PI * 2);
+        const spoke = new THREE.BoxGeometry(0.075, 0.48, detail === 1 ? 0.13 : 0.095)
+          .translate(side * 0.38, 0.36, 0).rotateX((k / 5) * Math.PI * 2);
         parts.push(prepare(spoke, '#b5b9be', 0));
       }
-    }
-    if (detail === 1) {
-      // Spokes painted as a five-pointed star on the wheel face: cheap at a distance.
-      const star = new THREE.CircleGeometry(0.5, 5).rotateY(side * Math.PI / 2).translate(side * 0.31, 0, 0);
-      parts.push(prepare(star, '#b5b9be', 0));
+      parts.push(prepare(new THREE.CircleGeometry(0.47, segments).rotateY(side * Math.PI / 2)
+        .translate(side * 0.315, 0, 0), '#656668', 0));
     }
     if (detail >= 2) parts.push(prepare(new THREE.TorusGeometry(0.64, 0.035, 3, segments).rotateY(Math.PI / 2).translate(side * 0.34, 0, 0), '#c7cacf', 0));
   }
