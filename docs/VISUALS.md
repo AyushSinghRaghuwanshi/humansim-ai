@@ -54,6 +54,7 @@ Aimed at a sunny, urban, colourful downtown. The layout files are unchanged: eve
 - **Endless loop.** Each outbound road crosses the ring road into a tunnel through a grassy hill. Half way through, you are carried to the middle of the matching tunnel on the far side of town, facing the same way, and drive back in. The far end of each tunnel glows like daylight, so the hand-over is not visible. Coastal has its loop east to west only, because the sea is to the south.
 - **Hospital.** Town General Hospital stands outside the north-east bend of the ring road, with an A&E entrance, ambulance bays, two parked ambulances with chequered livery, a car park and a rooftop helipad.
 - **People.** Some adult residents walk a dog on a lead, and some women are visibly pregnant. These are looks only, chosen by resident id. Where residents go still comes from the trained policy.
+- **Cars.** Traffic cars have a smooth curved side profile over the nose, bonnet and boot, rounder edges and smooth shading across their panels. The paint is solid colour under a glossy clear coat, and the glass is dark and tinted, as on real cars. The parked low-poly cars get the same smooth shading. The frame rate is unchanged (42.0 fps on the same benchmark).
 - **Rooms.** Rooms gain framed pictures, windows onto the street, potted plants and, in cafés, restaurants and pubs, a chalk menu board. All of it is decoration, so routes and seats are unchanged.
 
 | View | British | Coventry | Coastal |
@@ -63,6 +64,7 @@ Aimed at a sunny, urban, colourful downtown. The layout files are unchanged: eve
 | Hospital | [British](visuals/british-after-hospital.jpg) | [Coventry](visuals/coventry-after-hospital.jpg) | [Coastal](visuals/coastal-after-hospital.jpg) |
 | Dog walker | [British](visuals/british-after-dog.jpg) | [Coventry](visuals/coventry-after-dog.jpg) | [Coastal](visuals/coastal-after-dog.jpg) |
 | Pregnant resident | [British](visuals/british-after-pregnant.jpg) | [Coventry](visuals/coventry-after-pregnant.jpg) | [Coastal](visuals/coastal-after-pregnant.jpg) |
+| Car close-up | [British](visuals/british-after-car.jpg) | [Coventry](visuals/coventry-after-car.jpg) | [Coastal](visuals/coastal-after-car.jpg) |
 
 The fixed street, aerial, edge, night and café cameras above also show the overhaul. `frontend/tests/loopTunnels.test.js` checks every tunnel hand-over in the three layouts.
 
@@ -83,7 +85,7 @@ The leaf-card crowns use fewer triangles than the old solid crowns. Runs vary by
 Commercial games of this kind get their look from artist-made, photo-textured buildings and vehicles, baked lighting and console-class GPUs. This town is generated in code from the layout and runs in a browser on integrated graphics. Gaps that remain:
 
 - Building facades are painted canvas textures with some photo weathering, not photographed materials. Walls are flat planes with painted depth rather than modelled recesses.
-- Cars are the CC0 Quaternius set and HumanSim's own procedural meshes. They have wheels, lamps and plates, but not the detailed glossy models of a commercial game.
+- Cars are smoother and glossier, but they are still built in code (and from the CC0 Quaternius set). They are not artist-modelled cars with sculpted panels, detailed light clusters and interiors. Bumpers still read as separate blocks.
 - Shadows reach about 45 m from the player, and there are no real-time reflections in glass, only a blurred sky.
 - Off-road, the hills still end about 340 m past the town; the loop works along the roads.
 - The night street view still has an over-strong lamp glow.
