@@ -379,3 +379,33 @@ Report day-seven friendship edges, clustering, communities and isolated resident
 Also report residents who attend a meetup at the same venue on at least two
 different days, along with episode-average hunger. A recurring-meetup count alone
 does not establish that residents formed a lasting community.
+
+## Physical needs pilot (registered 7 December 2026)
+
+An exploratory overnight nutrition replay covers British layout 42 and the previously
+inspected world seeds 10201, 10203 and 10205. Replay each overnight actor (training
+seeds 7, 11 and 13) and the archived rules for three game days with 20 residents.
+Report eating sessions, sustained hunger and parent presence. The replay is a
+diagnostic on already inspected conditions and carries no confirmatory hypothesis.
+
+Train one schema 6 actor from scratch with seed 7 and a target of 3,000,000 resident
+decisions, using the established British curriculum. The new reward adds changes
+in physical wellbeing to the existing family and social terms. Physical wellbeing
+is health plus half of energy, minus twice hunger and half of fatigue. The two
+rest-related signals share one unit of weight. The world and action space stay fixed.
+
+Evaluate the resulting checkpoint with `evaluation.evaluate_family --expanded`.
+Use British layouts 42 and 77, world seeds 10201–10210, 20 residents and three game
+days starting at 06:00. Pair layout outcomes within each world seed. Report eating
+sessions per resident-day, episode-average hunger, time above 0.9 hunger, child-alone
+hours, school pickups, end health and end hunger. The archived rules are the reference
+controller. Include the masked comparison as a diagnostic.
+
+- **H35.** The pilot sustains about four to five eating sessions per resident-day and
+  has lower episode-average hunger than the overnight actor in the matched diagnostic.
+- **H36.** Children spend fewer hours alone under the pilot than under the archived rules.
+
+Report 95% paired bootstrap intervals and sign-flip p-values for the matched
+comparisons. Report school pickups separately to show any childcare trade-off.
+This is a single-training-seed pilot. Normal eating and the childcare gains are
+the gate for considering a longer run.

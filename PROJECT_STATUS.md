@@ -1,5 +1,19 @@
 # Project status
 
+## 7 December 2026, family reward and nutrition
+
+All three overnight schema 6 actors starved in the nutrition replay. Each averaged
+under 0.2 eating sessions per resident-day across the three diagnostic episodes.
+The family reward now includes changes in hunger, fatigue, energy and health.
+The physical needs formula is shared by training and the browser inspector.
+[Overnight report](docs/OVERNIGHT_RESULTS.md#nutrition-failure)
+
+The single-seed, 3,006,720-decision pilot reduced mean hunger to 0.2766.
+It averaged 16.98 eating sessions per resident-day versus 4.435 for the
+archived rules. Children spent 62.97 hours alone per child versus 37.929,
+and the pilot completed zero school pickups. The gate for a long run remains
+unmet. [Pilot results](docs/OVERNIGHT_RESULTS.md#physical-needs-pilot)
+
 ## Local checkpoint on 6 December 2026
 
 The working branch is `checkpoint/codex-learned-family`. The newer player conversation flow

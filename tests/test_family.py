@@ -1,6 +1,8 @@
 import json
 from types import SimpleNamespace
 
+import pytest
+
 from environments.social_town import ChoiceTown, FamilyTown, HoursTown
 from evaluation.evaluate_family import NutritionMetrics
 from scripts.make_family_fixture import OUT, replay
@@ -39,6 +41,26 @@ def test_family_fixture_matches_the_python_simulator():
     assert fixture["policy"]["picked_up"]
     assert fixture["birth"]["first_vote"] is None
     assert fixture["birth"]["both_vote"] > 0
+    assert [case["reward"] for case in fixture["needs_reward"]] == [
+        [0.4, 0], [0.1, 0], [0.1, 0], [0.2, 0], [-0.8, 0],
+    ]
+
+
+def test_needs_reward_in_the_training_step_includes_eating():
+    town = HoursTown(count=2, horizon=1, needs_reward=True, plans=False, closures=False, events=())
+    town.reset(seed=7, options={"hour": 14})
+    world = town.world
+    resident = world.residents[0]
+    food = next(node for node in world.groups["food"] if world.scheduled_open(node.id))
+    resident.x, resident.z, resident.hunger = food.x, food.z, 0.7
+    world.go(resident, Action.EAT, food.id)
+    before = world.family_needs()
+    town.rows = world.observe()
+    actions = dict.fromkeys(town.agents, Action.CONTINUE)
+    _, rewards, *_ = town.step(actions)
+    assert resident.hunger < 0.7
+    assert rewards["resident_0"] > 0
+    assert list(rewards.values()) == pytest.approx(world.family_needs_reward(before))
 
 
 def test_training_step_uses_family_schema_and_appends_both_spaces():

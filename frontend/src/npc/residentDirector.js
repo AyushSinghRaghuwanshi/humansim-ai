@@ -6,7 +6,9 @@ import { ResidentSave } from './residentSave.js';
 import { ResidentPolicy, sampleAction } from './residentPolicy.js';
 import { LlmPlanner, setNameSource } from './plans.js';
 import { FamilyLife } from './family.js';
-import { ACTIONS5, FAMILY_ACT, FamilyDecisions, POLICY_SCHEMA5, POLICY_SCHEMA6 } from './familyDecisions.js';
+import {
+  ACTIONS5, FAMILY_ACT, FAMILY_NEEDS_REVISION, FamilyDecisions, POLICY_SCHEMA5, POLICY_SCHEMA6,
+} from './familyDecisions.js';
 import { RelationshipChoices } from './relationshipChoices.js';
 import { applyChoice, DecisionCatalogue, POLICY_SCHEMA7 } from './decisionCatalogue.js';
 import { CommunityCatalogue, Meetups, POLICY_SCHEMA8 } from './community.js';
@@ -166,6 +168,8 @@ export class ResidentDirector {
       const minutes = ((hour - this.lastHour + 24) % 24) * 60;
       this.lastHour = hour;
       this.updateLeft = 0.25;
+      const trackedNeeds = this.policy?.familyNeedsRevision === FAMILY_NEEDS_REVISION
+        ? this.familyDecisions.needs() : null;
       this.sync();
       this.world.advance(minutes);
       if (this.settings.townEvents !== false) this.events.update();
@@ -179,8 +183,10 @@ export class ResidentDirector {
         this.familyDecisions.lastMinute = this.world.minute;
       }
       this.meetups?.advance(minutes);
+      const needsRewards = trackedNeeds && this.familyDecisions.needsReward(trackedNeeds);
       for (const person of this.people) {
         const r = person.resident;
+        r.lastNeedsReward = needsRewards?.[r.id] ?? null;
         if (!r.unavailable) {
           person.health = Math.max(1, r.health * NPC_MAX_HEALTH);
           const checking = this.world.minds[r.id].checking;

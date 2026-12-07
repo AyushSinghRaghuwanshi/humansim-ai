@@ -6,6 +6,7 @@ import json
 from enum import IntEnum
 from math import exp, floor
 from pathlib import Path
+from typing import NamedTuple
 
 from simulation.family import DAY, TOGETHER, FamilyLife, attraction, compatible
 from simulation.family_choices import RelationshipChoices
@@ -26,6 +27,23 @@ ACTIONS6 = (*ACTIONS5, *EXPANDED["actions"])
 FEATURES6 = (*FEATURES5, *EXPANDED["features"])
 HOURS_SCHEMA = {"version": EXPANDED["version"], "reward_revision": EXPANDED["reward_revision"],
                 "actions": list(ACTIONS6), "features": list(FEATURES6)}
+NEEDS_REWARD = SCHEMA["needs_reward"]
+FAMILY_NEEDS_REVISION = NEEDS_REWARD["revision"]
+
+
+class Needs(NamedTuple):
+    loneliness: float
+    stress: float
+    guilt: float
+    partner: int | None
+    satisfaction: float | None
+    children: dict[int, float]
+    physical: float
+
+
+def physical_wellbeing(resident):
+    return (NEEDS_REWARD["health"] * resident.health + NEEDS_REWARD["energy"] * resident.energy
+            - NEEDS_REWARD["hunger"] * resident.hunger - NEEDS_REWARD["fatigue"] * resident.fatigue)
 
 
 class FamilyAction(IntEnum):
@@ -402,9 +420,10 @@ class FamilySimulation(SocialSimulation):
         result = []
         for resident, mind in zip(self.residents, self.minds, strict=True):
             couple = family.couple_of(resident.id)
-            result.append((resident.loneliness, resident.stress, mind.guilt, family.people[resident.id].partner,
-                           couple.satisfaction if couple else None,
-                           {child.id: child.wellbeing for child in family.kids_of(resident.id)}))
+            result.append(Needs(resident.loneliness, resident.stress, mind.guilt, family.people[resident.id].partner,
+                                couple.satisfaction if couple else None,
+                                {child.id: child.wellbeing for child in family.kids_of(resident.id)},
+                                physical_wellbeing(resident)))
         return result
 
     def family_needs_reward(self, previous):
@@ -412,11 +431,16 @@ class FamilySimulation(SocialSimulation):
         # so a change of relationship status or a birth has no immediate reward.
         changes = []
         for before, after in zip(previous, self.family_needs(), strict=True):
-            loneliness, stress, guilt = (before[i] - after[i] for i in range(3))
-            partnership = after[4] - before[4] if before[3] is not None and before[3] == after[3] else 0
-            children = before[5].keys() & after[5].keys()
-            wellbeing = sum(after[5][ident] - before[5][ident] for ident in children) / len(children) if children else 0
-            changes.append(loneliness + stress + guilt + partnership + wellbeing)
+            loneliness = before.loneliness - after.loneliness
+            stress = before.stress - after.stress
+            guilt = before.guilt - after.guilt
+            partnership = (after.satisfaction - before.satisfaction
+                           if before.partner is not None and before.partner == after.partner else 0)
+            children = before.children.keys() & after.children.keys()
+            wellbeing = (sum(after.children[ident] - before.children[ident] for ident in children) / len(children)
+                         if children else 0)
+            physical = after.physical - before.physical
+            changes.append(loneliness + stress + guilt + partnership + wellbeing + physical)
         return changes
 
 

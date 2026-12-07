@@ -76,6 +76,7 @@ export class ResidentPolicy {
     this.steps = actor.steps;
     this.variant = actor.variant;
     this.teamWeight = actor.team_weight ?? 0;
+    this.familyNeedsRevision = actor.family_needs_revision ?? null;
   }
 
   batch(observations, available = null) {

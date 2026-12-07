@@ -1,6 +1,13 @@
 {
   "version": 5,
   "reward_revision": 11,
+  "needs_reward": {
+    "revision": 2,
+    "hunger": 2,
+    "fatigue": 0.5,
+    "energy": 0.5,
+    "health": 1
+  },
   "actions": [
     "Spend time with partner",
     "Care for child",

@@ -1133,6 +1133,56 @@
       true
     ]
   ],
+  "needs_reward": [
+    {
+      "changes": {
+        "hunger": -0.2
+      },
+      "reward": [
+        0.4,
+        0.0
+      ]
+    },
+    {
+      "changes": {
+        "fatigue": -0.2
+      },
+      "reward": [
+        0.1,
+        0.0
+      ]
+    },
+    {
+      "changes": {
+        "energy": 0.2
+      },
+      "reward": [
+        0.1,
+        0.0
+      ]
+    },
+    {
+      "changes": {
+        "health": 0.2
+      },
+      "reward": [
+        0.2,
+        0.0
+      ]
+    },
+    {
+      "changes": {
+        "hunger": 0.2,
+        "fatigue": 0.2,
+        "energy": -0.2,
+        "health": -0.2
+      },
+      "reward": [
+        -0.8,
+        0.0
+      ]
+    }
+  ],
   "travel": [
     [
       85,

@@ -63,6 +63,7 @@ export class SignalVisuals {
       const light = this.signals.light(h.j.id, h.axis);
       LAMPS.forEach((name, k) => this.lamps.setColorAt(i * 3 + k, name === light ? LIT[name] : DIM[name]));
     });
-    this.lamps.instanceColor.needsUpdate = true;
+    // A town with no signals (Coventry is pedestrian only) has no lamp colours to update.
+    if (this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
   }
 }

@@ -303,3 +303,12 @@ hallucinates can at worst produce a rejected reply, never a change to the world.
 - The local report watcher reads only the overnight directory's completion marker
   and evaluation outputs. It averages paired layouts and training seeds within each
   world seed, validates all expected controller rows and records missing results explicitly.
+
+## Physical needs, 7 December 2026
+
+- Family needs reward revision 2 rewards changes in hunger, fatigue, energy and health.
+  Hunger carries weight two. Fatigue and energy share one unit of weight because both
+  reflect rest. The signed change in health carries weight one.
+- The reward revision is checkpoint metadata. Existing observation and action schemas
+  can still load their archived actors. The pilot uses the same British town rules and
+  curriculum as the original schema 6 experiment.

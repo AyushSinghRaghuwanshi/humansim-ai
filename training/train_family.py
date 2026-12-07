@@ -11,6 +11,7 @@ import numpy as np
 import torch
 
 from environments.social_town import ChoiceTown, CommunityTown, FamilyTown, HoursTown
+from simulation.family_decisions import FAMILY_NEEDS_REVISION
 from training.curriculum import POPULATIONS, STAGES, TRAIN_LAYOUTS, layout_path
 from training.mappo import actor_from_json, collect, critic, ppo_update
 from training.train_social import export, imitate, make_actor
@@ -43,7 +44,7 @@ def main():
     start.add_argument("--from-scratch", action="store_true", help="Train with MAPPO alone and no teacher queries")
     start.add_argument("--warm-start", type=Path, help="Load an archived imitation actor for a matched comparison")
     rewards = parser.add_mutually_exclusive_group()
-    rewards.add_argument("--needs-reward", dest="needs_reward", action="store_true", help="Use only family need changes (default)")
+    rewards.add_argument("--needs-reward", dest="needs_reward", action="store_true", help="Use social, family and physical need changes (default)")
     rewards.add_argument("--archived-reward", dest="needs_reward", action="store_false", help="Reproduce the registered schema 5 scorer")
     parser.set_defaults(needs_reward=True)
     parser.add_argument("--run-dir", type=Path, default=Path("experiments/runs/family"))
@@ -78,6 +79,7 @@ def main():
             parser.error("the warm-start actor does not match the training schema")
     run = args.run_dir / f"{prefix}-{args.seed}"
     common = {"seed": args.seed, "team_weight": 0.25}
+    needs_metadata = {"family_needs_revision": FAMILY_NEEDS_REVISION} if args.needs_reward else {}
     warm_start = str(args.warm_start) if args.warm_start else None
     if not args.from_scratch and args.warm_start is None:
         baseline = town_type(count=12, horizon=horizon)
@@ -121,9 +123,9 @@ def main():
         history.append(report)
         print(json.dumps(report), flush=True)
     algorithm = "Family MAPPO from scratch" if args.from_scratch else "Family MAPPO from balanced imitation"
-    export(actor, run / "actor.json", {**common, "algorithm": algorithm, "steps": done}, schema)
+    export(actor, run / "actor.json", {**common, **needs_metadata, "algorithm": algorithm, "steps": done}, schema)
     report = {**common, "horizon": horizon, "steps": done, "seconds": time.perf_counter() - started,
-              "imitation": warm_start, "needs_reward": args.needs_reward, "updates": history}
+              "imitation": warm_start, "needs_reward": args.needs_reward, **needs_metadata, "updates": history}
     (run / "training.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 

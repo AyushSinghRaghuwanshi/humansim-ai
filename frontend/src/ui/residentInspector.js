@@ -256,6 +256,9 @@ export class ResidentInspector {
       `Latency     ${this.director.lastInferenceMs.toFixed(3)} ms for the whole town's batch`,
       'Value       not available: only the actor is exported; the critic stays in training',
       '', 'Explanation  [measured on the network, everything else held fixed; not a narrative]');
+    if (r.lastNeedsReward != null) {
+      lines.push(`Individual needs reward  ${r.lastNeedsReward.toFixed(4)} (last world update)`);
+    }
     const result = policy.explain(decision.obs, decision.available);
     const chosen = ACTIONS[decision.action];
     for (const { label, probabilities } of result.ablations) {

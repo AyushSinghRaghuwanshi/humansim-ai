@@ -12,6 +12,7 @@ export const ACTIONS6 = [...ACTIONS5, ...schema.expanded.actions];
 export const OBSERVATIONS6 = [...OBSERVATIONS5, ...schema.expanded.features];
 export const POLICY_SCHEMA6 = schema.expanded.version;
 export const REWARD_REVISION6 = schema.expanded.reward_revision;
+export const FAMILY_NEEDS_REVISION = schema.needs_reward.revision;
 export const FAMILY_ACT = Object.freeze({
   PARTNER_TIME: ACTIONS4.length,
   CARE: ACTIONS4.length + 1,
@@ -43,6 +44,12 @@ const clip = (x) => Math.max(0, Math.min(1, x));
 const range = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const obligation = /^(family tea|date night|school run|picking up)/;
 
+function physicalWellbeing(resident) {
+  const weights = schema.needs_reward;
+  return weights.health * resident.health + weights.energy * resident.energy
+    - weights.hunger * resident.hunger - weights.fatigue * resident.fatigue;
+}
+
 export class FamilyDecisions {
   constructor(world, family) {
     this.world = world;
@@ -59,6 +66,34 @@ export class FamilyDecisions {
   get hour() { return this.world.minute % DAY / 60; }
 
   get day() { return Math.floor(this.world.minute / DAY); }
+
+  needs() {
+    return this.world.residents.map((resident) => {
+      const { id, loneliness, stress } = resident;
+      const { partner } = this.family.people[id];
+      const children = new Map(this.family.kidsOf(id).map((child) => [child.id, child.wellbeing ?? 1]));
+      return { loneliness, stress, guilt: this.world.minds[id].guilt, partner,
+        satisfaction: this.family.coupleOf(id)?.satisfaction, children, physical: physicalWellbeing(resident) };
+    });
+  }
+
+  needsReward(previous) {
+    return this.needs().map((after, index) => {
+      const before = previous[index];
+      const partnership = before.partner != null && before.partner === after.partner
+        ? after.satisfaction - before.satisfaction : 0;
+      let childDelta = 0;
+      let continuingChildren = 0;
+      for (const [id, wellbeing] of after.children) {
+        if (!before.children.has(id)) continue;
+        childDelta += wellbeing - before.children.get(id);
+        continuingChildren++;
+      }
+      const childWellbeing = continuingChildren ? childDelta / continuingChildren : 0;
+      return before.loneliness - after.loneliness + (before.stress - after.stress) + (before.guilt - after.guilt)
+        + partnership + childWellbeing + (after.physical - before.physical);
+    });
+  }
 
   pending(id) {
     const invite = this.invites.get(id);

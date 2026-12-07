@@ -66,6 +66,7 @@ def play(town, seed, actor=None, masked=False, *, mask_target_context=False, mea
     decisions = world.family_decisions
     nutrition = NutritionMetrics(world)
     parents_at_home, night_samples = 0, 0
+    parent_samples, parent_samples_at_home = 0, 0
     while town.agents:
         if actor is None:
             actions = town.teacher
@@ -87,12 +88,15 @@ def play(town, seed, actor=None, masked=False, *, mask_target_context=False, mea
             actions = dict(zip(agents, picks.tolist(), strict=True))
         observations, *_ = town.step(actions)
         nutrition.observe()
-        if measure_night_presence and (world.hour >= 22 or world.hour < 6):
+        if measure_night_presence:
             parents = {ident for child in decisions.family.children for ident in child.parents}
-            night_samples += len(parents)
-            for ident in parents:
-                resident = world.residents[ident]
-                parents_at_home += decisions.at_place(resident, resident.home)
+            at_home = sum(decisions.at_place(world.residents[ident], world.residents[ident].home)
+                          for ident in parents)
+            parent_samples += len(parents)
+            parent_samples_at_home += at_home
+            if world.hour >= 22 or world.hour < 6:
+                night_samples += len(parents)
+                parents_at_home += at_home
     final = town.metrics()
     children = decisions.family.children
     nutrition_results = nutrition.results()
@@ -114,6 +118,9 @@ def play(town, seed, actor=None, masked=False, *, mask_target_context=False, mea
     }
     if measure_night_presence:
         result["parents_home_at_night"] = parents_at_home / night_samples if night_samples else None
+        result["parents_home_share"] = parent_samples_at_home / parent_samples if parent_samples else None
+        result["meal_arrivals_per_resident_day"] = sum(resident.meals for resident in world.residents) / (
+            nutrition.steps * DECISION_SECONDS * len(world.residents) / 1440)
     return result
 
 
@@ -125,27 +132,36 @@ def expanded(args):
     rows = []
     for layout in LAYOUTS:
         town = HoursTown(count=20, horizon=3 * 360, layout=layout_path(layout, theme="british"))
-        town.publish_baselines = True  # only so the archived rules can be replayed for comparison
         for seed in SEEDS:
             for label, (controller, masked) in controllers.items():
+                town.publish_baselines = controller is None
                 rows.append({"seed": seed, "layout": layout, "controller": label, **play(town, seed, controller, masked)})
             print(f"Layout {layout}, held-out seed {seed} complete", flush=True)
     rng = np.random.default_rng(2026)
     metrics = ("school_pickups", "partner_minutes", "child_wellbeing_mean", "child_alone_hours",
-               "hunger_episode_mean", "time_hunger_above_0_9", "meals_per_resident_day", "social_reward")
+               "hunger_episode_mean", "time_hunger_above_0_9", "meals_per_resident_day",
+               "end_hunger", "end_health", "social_reward")
+    indexed = {(r["seed"], r["layout"], r["controller"]): r for r in rows}
     tests = {}
     for other in ("masked", "archived rules"):
         for metric in metrics:
             left, right = [], []
             for seed in SEEDS:
-                a = [r[metric] for r in rows if r["seed"] == seed and r["controller"] == "learned" and r[metric] is not None]
-                b = [r[metric] for r in rows if r["seed"] == seed and r["controller"] == other and r[metric] is not None]
-                if a and b:
-                    left.append(np.mean(a)); right.append(np.mean(b))
-            tests[f"learned vs {other}: {metric}"] = (paired(np.asarray(left), np.asarray(right), rng)
-                                                      if len(left) >= 3 else {"episodes": len(left)})
+                pairs = [(indexed[seed, layout, "learned"][metric], indexed[seed, layout, other][metric])
+                         for layout in LAYOUTS]
+                valid = [(a, b) for a, b in pairs if a is not None and b is not None]
+                if valid:
+                    a, b = zip(*valid)
+                    left.append(np.mean(a))
+                    right.append(np.mean(b))
+            summary = paired(np.asarray(left), np.asarray(right), rng) if len(left) >= 3 else {"episodes": len(left)}
+            if left:
+                summary.update(learned_mean=float(np.mean(left)), comparator_mean=float(np.mean(right)))
+            tests[f"learned vs {other}: {metric}"] = summary
     output = args.output if args.output != Path("experiments/family_policy_evaluation.json") else Path("experiments/family_expanded_evaluation.json")
-    output.write_text(json.dumps({"layouts": LAYOUTS, "seeds": list(SEEDS), "tests": tests, "rows": rows}, indent=2) + "\n",
+    output.write_text(json.dumps({"layouts": LAYOUTS, "seeds": list(SEEDS), "training_decisions": actor.steps,
+                                  "family_needs_revision": actor.family_needs_revision, "tests": tests, "rows": rows},
+                                 indent=2) + "\n",
                       encoding="utf-8")
     print(json.dumps(tests, indent=2))
 

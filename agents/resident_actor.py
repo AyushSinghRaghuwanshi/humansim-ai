@@ -44,6 +44,7 @@ class ResidentActor:
         self.actions = len(model["actions"])
         self.variant = model["variant"]
         self.steps = model["steps"]
+        self.family_needs_revision = model.get("family_needs_revision")
         self.mask = model["mask"]
         if any(type(i) is not int or not 0 <= i < self.features for i in self.mask):
             raise ValueError("Invalid observation mask")

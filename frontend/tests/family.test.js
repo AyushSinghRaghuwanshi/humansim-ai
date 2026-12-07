@@ -108,6 +108,18 @@ test('British business hours and walk-or-drive estimates match Python', () => {
   }
 });
 
+test('hunger, fatigue, energy and health contribute to family reward as in Python', () => {
+  const { family, world } = town(2);
+  const decisions = new FamilyDecisions(world, family);
+  const resident = world.residents[0];
+  for (const { changes, reward } of fixture.needs_reward) {
+    Object.assign(resident, { hunger: 0.5, fatigue: 0.5, energy: 0.5, health: 0.5 });
+    const before = decisions.needs();
+    for (const [field, delta] of Object.entries(changes)) resident[field] += delta;
+    assert.deepEqual(decisions.needsReward(before).map((value) => Number(value.toFixed(8))), reward);
+  }
+});
+
 test('households: partners who live together share a home, names follow gender, couples are compatible', () => {
   const { world, family } = town();
   assert.ok(family.couples.size > 0);

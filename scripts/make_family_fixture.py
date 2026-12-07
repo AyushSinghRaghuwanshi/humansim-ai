@@ -17,6 +17,26 @@ from simulation.travel import trip_times
 OUT = Path(__file__).resolve().parents[1] / "tests/fixtures/family_fixture.json"
 
 
+def needs_replay(world):
+    resident = world.residents[0]
+    scenarios = [
+        {"hunger": -0.2},
+        {"fatigue": -0.2},
+        {"energy": 0.2},
+        {"health": 0.2},
+        {"hunger": 0.2, "fatigue": 0.2, "energy": -0.2, "health": -0.2},
+    ]
+    results = []
+    for changes in scenarios:
+        for name in ("hunger", "fatigue", "energy", "health"):
+            setattr(resident, name, 0.5)
+        before = world.family_needs()
+        for name, change in changes.items():
+            setattr(resident, name, getattr(resident, name) + change)
+        results.append({"changes": changes, "reward": [round(x, 8) for x in world.family_needs_reward(before)]})
+    return results
+
+
 def replay(seed: int, count: int, minute: float) -> dict:
     layout = CityLayout.model_validate_json(DEFAULT_LAYOUT.read_bytes())
     world = SocialSimulation(layout, NavGraph(layout), count, seed, minute)
@@ -93,7 +113,8 @@ def replay(seed: int, count: int, minute: float) -> dict:
             visits.append([place.node, check, timetable.scheduled_open(place.node)])
     travel = [(85, 15, 7, 1.4), (120, 110, 4, 1.4), (79, 0, 0, 1.4), (180, 10, 8, 1.6)]
     return {"seed": seed, "count": count, "minute": minute, "initial": initial, "later": later, "policy": policy,
-            "birth": birth, "choice": choice, "timetable": visits, "travel": [[*case, trip_times(*case)] for case in travel]}
+            "birth": birth, "choice": choice, "timetable": visits, "needs_reward": needs_replay(timetable),
+            "travel": [[*case, trip_times(*case)] for case in travel]}
 
 
 if __name__ == "__main__":
