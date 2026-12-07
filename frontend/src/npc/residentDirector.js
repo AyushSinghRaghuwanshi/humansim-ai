@@ -11,7 +11,7 @@ import {
 } from './familyDecisions.js';
 import { RelationshipChoices } from './relationshipChoices.js';
 import { applyChoice, DecisionCatalogue, POLICY_SCHEMA7 } from './decisionCatalogue.js';
-import { CommunityCatalogue, Meetups, POLICY_SCHEMA8 } from './community.js';
+import { CommunityCatalogue, Meetups, PLAYER_ACTIONS, POLICY_SCHEMA8 } from './community.js';
 import { formatHours } from '../world/openingHours.js';
 import { NightlyReflection, knownOpinions, opinionText } from './reflection.js';
 import { SocialEvents } from './socialEvents.js';
@@ -186,6 +186,7 @@ export class ResidentDirector {
         this.familyDecisions.lastMinute = this.world.minute;
       }
       this.meetups?.advance(minutes);
+      this.meetups?.player.advance(minutes);
       const needsRewards = trackedNeeds && this.familyDecisions.needsReward(trackedNeeds);
       for (const person of this.people) {
         const r = person.resident;
@@ -258,6 +259,8 @@ export class ResidentDirector {
     if (this.policy?.version >= POLICY_SCHEMA6) {
       rows.forEach((row, i) => row.obs.push(...this.relationshipChoices.features(this.world.residents[i], row.senses.nearby)));
     }
+    // A schema 9 actor was trained with meetup choices that last until the meetup happens.
+    if (this.meetups) this.meetups.commit = this.policy?.version >= 9;
     if (this.policy?.version >= POLICY_SCHEMA7) {
       rows.forEach((row, i) => {
         const Catalogue = this.meetups ? CommunityCatalogue : DecisionCatalogue;
@@ -293,7 +296,11 @@ export class ResidentDirector {
       const previous = r.goal;
       const previousAction = r.action;
       const choice = catalogue?.resolve(action);
-      if (typeof choice?.intent === 'string') {
+      if (PLAYER_ACTIONS.includes(choice?.intent)) {
+        const accepted = this.meetups.player.choose(r, choice.intent === PLAYER_ACTIONS[0]);
+        if (accepted) this.meetups.leave(r.id);
+        this.onPlayerAnswer?.(r, accepted);
+      } else if (typeof choice?.intent === 'string') {
         this.meetups.choose(r, choice.intent, choice.option);
       } else if (catalogue) {
         if (choice?.intent === ACT.SOCIALISE || choice?.intent === FAMILY_ACT.PARTNER_TIME) this.meetups?.leave(r.id);

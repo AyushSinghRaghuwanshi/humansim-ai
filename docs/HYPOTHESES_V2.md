@@ -465,3 +465,28 @@ three training seeds within each world seed, as in the three-seed extension.
 - H29 (child wellbeing against the rules) and H30 (partner minutes against masked) are
   re-tested. Meals per resident day and time very hungry are reported for every
   controller. Pickups against masked are reported descriptively.
+
+## Community schema 9: committed meetups, hunger level, repeat places and player invitations (registered before training)
+
+Schema 8 residents invited and joined meetups but none ever took place: the next decision,
+seconds later, usually replaced the trip. Schema 9 (commit pending) changes the community town:
+
+- A resident who invites or joins keeps going until the meetup happens and they have stayed
+  45 minutes, the invitation expires, or nobody else is coming. Whom and where stay learned.
+- Hunger above 0.5 costs 0.02 per decision, as well as its changes (like the child level charge).
+- Attending a meetup at a place where the resident met before earns 0.3 social reward.
+- A simulated player invites about 1.5 times per resident-day to walk along for 20-60 minutes
+  (loneliness eased at 0.02 a minute). Two new actions accept or decline. In the game the
+  real player's invitation feeds the same observation and the policy answers.
+
+Training: `--communities --from-scratch --days 7`, about 2.0M decisions, seeds 7, 11 and 13.
+Evaluation: British layouts 42 and 77 and held-out Coventry (kept out of training), 20 residents,
+seven days, episode seeds 12101-12108. Schema 9 actors in the schema 9 town are compared with
+the shipped-style schema 8 actors (same seeds) in the schema 8 town; schema 8 actors in the
+schema 9 town are reported descriptively, to separate the commitment from learning.
+
+- **H38.** Schema 9 residents have more repeat meetup attendees on day seven than schema 8.
+- **H39.** Schema 9 residents spend less time above 0.9 hunger than schema 8.
+- **H40.** Schema 9 lasting friendships (from day six) are not lower than schema 8.
+- **H41.** Schema 9 residents accept the player's invitation less often when hungrier than 0.7
+  than when hunger is below 0.4 (the decision depends on need, not a fixed answer).

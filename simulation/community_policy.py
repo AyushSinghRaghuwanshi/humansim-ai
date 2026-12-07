@@ -1,11 +1,11 @@
-"""Append meetup actions and venue observations to the resident target policy."""
+"""Append meetup actions, venue observations and the player's invitations to the resident target policy."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-from simulation.community import Meetups
+from simulation.community import Meetups, PlayerInvites
 from simulation.decision_catalogue import ACTIONS7, FEATURES7, INTENTS, SLOTS, ChoiceSimulation, DecisionCatalogue
 from simulation.family_decisions import FamilyAction
 from simulation.minds import FRIEND
@@ -19,8 +19,12 @@ TARGET_LABELS = (*ACTIONS7[-len(INTENTS) * SLOTS:], *MEETUP_LABELS)
 TARGET_FEATURES = tuple(f"{label}: {feature}" for label in TARGET_LABELS for feature in SPEC["target_features"])
 FEATURES8 = (*FEATURES7, *SPEC["features"],
              *(f"{label}: {feature}" for label in MEETUP_LABELS for feature in ("available", "distance", "context")),
-             *TARGET_FEATURES)
-ACTIONS8 = (*ACTIONS7, *MEETUP_LABELS)
+             *TARGET_FEATURES, *SPEC["player_features"])
+PLAYER_ACTIONS = tuple(SPEC["player_actions"])
+ACTIONS8 = (*ACTIONS7, *MEETUP_LABELS, *PLAYER_ACTIONS)
+# Hunger counts by its level as well as its changes (schema 9): changes alone sum to the day's net
+# change, so hours spent very hungry and fixed later cost almost nothing.
+HUNGER_LEVEL = SPEC["hunger_level"]
 COMMUNITY_SCHEMA = {"version": SPEC["version"], "reward_revision": SPEC["reward_revision"],
                     "actions": list(ACTIONS8), "features": list(FEATURES8)}
 
@@ -35,8 +39,8 @@ class CommunityCatalogue(DecisionCatalogue):
                              else world.meetups.features(resident, senses.nearby))
         if resident.unavailable:
             self.meetup_options = [None] * len(MEETUP_LABELS)
-            self.mask.extend([False] * len(MEETUP_LABELS))
-            self.features.extend([0.0] * (len(MEETUP_LABELS) * 3 + len(TARGET_FEATURES)))
+            self.mask.extend([False] * (len(MEETUP_LABELS) + len(PLAYER_ACTIONS)))
+            self.features.extend([0.0] * (len(MEETUP_LABELS) * 3 + len(TARGET_FEATURES) + len(SPEC["player_features"])))
             return
         for action in MEETUP_ACTIONS:
             choices = world.meetups.options(resident, senses.nearby, action)
@@ -67,6 +71,15 @@ class CommunityCatalogue(DecisionCatalogue):
                                   float(option.node in closed),
                                   edge.familiarity if edge else familiarity.get(option.node, 0.0),
                                   clip(sum(distance(friend, node) <= 3 for friend in friends) / 6)))
+        player = world.player
+        self.features.extend(player.features(resident))
+        self.mask.extend([player.offered(resident)] * len(PLAYER_ACTIONS))
+        decisions = getattr(world, "family_decisions", None)
+        pending = decisions is not None and decisions.pending(resident.id) is not None
+        if not pending and (world.meetups.committed(resident) or player.walking(resident)):
+            # Committed to a meetup or a walk: carry on (an invitation from the player can still be answered).
+            self.mask[1:len(ACTIONS7) + len(MEETUP_LABELS)] = [False] * (len(ACTIONS7) + len(MEETUP_LABELS) - 1)
+            self.mask[0] = True
 
     def resolve(self, action):
         if action < len(ACTIONS7):
@@ -74,6 +87,8 @@ class CommunityCatalogue(DecisionCatalogue):
         if action >= len(self.mask) or not self.mask[action]:
             return None, None
         index = action - len(ACTIONS7)
+        if index >= len(MEETUP_LABELS):
+            return PLAYER_ACTIONS[index - len(MEETUP_LABELS)], None
         return MEETUP_ACTIONS[index // SLOTS], self.meetup_options[index]
 
 
@@ -83,14 +98,20 @@ class CommunitySimulation(ChoiceSimulation):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.meetups = Meetups(self, SPEC["invitation_minutes"], SLOTS, SPEC["closing_scale_minutes"])
+        self.meetups = Meetups(self, SPEC["invitation_minutes"], SLOTS, SPEC["closing_scale_minutes"],
+                               SPEC["meetup_stay_minutes"], SPEC["repeat_meetup"])
+        self.player = PlayerInvites(self, SPEC, seed=kwargs.get("seed", args[3] if len(args) > 3 else 0))
 
     def schema(self):
         return COMMUNITY_SCHEMA
 
     def assign(self, resident, action, senses):
         intent, option = self.catalogues[resident.id].resolve(action)
-        if intent in MEETUP_ACTIONS and not resident.unavailable:
+        if intent in PLAYER_ACTIONS and not resident.unavailable:
+            if intent == PLAYER_ACTIONS[0]:
+                self.meetups.leave(resident.id)
+            self.player.choose(resident, intent == PLAYER_ACTIONS[0])
+        elif intent in MEETUP_ACTIONS and not resident.unavailable:
             self.meetups.choose(resident, intent, option)
         elif intent is not None:
             if intent in (Action.SOCIALISE, FamilyAction.PARTNER_TIME):
@@ -100,3 +121,10 @@ class CommunitySimulation(ChoiceSimulation):
     def interact(self, minutes):
         super().interact(minutes)
         self.meetups.advance(minutes)
+        self.player.advance(minutes)
+
+    def family_needs_reward(self, previous):
+        changes = super().family_needs_reward(previous)
+        threshold, rate = HUNGER_LEVEL["threshold"], HUNGER_LEVEL["rate"]
+        return [change - rate * max(0.0, resident.hunger - threshold)
+                for change, resident in zip(changes, self.residents, strict=True)]

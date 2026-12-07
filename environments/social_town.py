@@ -213,9 +213,22 @@ class ChoiceTown(HoursTown):
 
 
 class CommunityTown(ChoiceTown):
-    metadata = {**ChoiceTown.metadata, "name": "humansim_communities_v8"}
+    metadata = {**ChoiceTown.metadata, "name": "humansim_communities_v9"}
     simulation_class = CommunitySimulation
     observation_schema = COMMUNITY_SCHEMA
+
+    def __init__(self, *args, commit_meetups=True, simulated_player=True, **kwargs):
+        """commit_meetups: a meetup choice lasts until it happens (schema 9). simulated_player: a
+        stand-in for the player sometimes invites residents to walk along. Both off reproduces schema 8's world."""
+        super().__init__(*args, **kwargs)
+        self.commit_meetups = commit_meetups
+        self.simulated_player = simulated_player
+
+    def reset(self, seed=None, options=None):
+        result = super().reset(seed, options)
+        self.world.meetups.commit = self.commit_meetups
+        self.world.player.simulated = self.simulated_player
+        return result
 
 
 __all__ = ["SocialTown", "FamilyTown", "HoursTown", "ChoiceTown", "CommunityTown", "Action"]

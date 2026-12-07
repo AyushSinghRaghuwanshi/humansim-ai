@@ -57,4 +57,19 @@ test('invitation outcomes, candidate features and closing match Python', () => {
   assert.equal(world.minute, expected.closed_at);
   assert.equal(meetups.groups.size, 0);
   assert.ok(world.residents.every((r) => !r.indoors && r.goal === expected.venue));
+
+  // The player asks the guest to walk along; the guest accepts and is eased while walking.
+  meetups.player.invite(guest);
+  const asked = catalogueFor(guest, host);
+  assert.deepEqual(asked.mask.slice(-2), expected.asked_mask);
+  assert.deepEqual(asked.features.slice(-2), expected.asked_features);
+  assert.equal(asked.resolve(expected.accept).intent, 'Walk with the player');
+  guest.loneliness = 0.5;
+  meetups.player.choose(guest, true);
+  meetups.player.advance(4);
+  assert.equal(guest.goal, expected.walk_goal);
+  assert.equal(round(guest.loneliness), expected.walk_loneliness);
+  const walking = catalogueFor(guest, host);
+  assert.deepEqual(walking.features.slice(-2).map(round), expected.walking_features);
+  assert.ok(walking.mask[0] && !walking.mask.slice(1, expected.accept).some(Boolean));
 });

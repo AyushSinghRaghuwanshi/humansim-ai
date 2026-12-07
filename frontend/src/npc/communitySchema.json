@@ -1,10 +1,46 @@
 {
-  "version": 8,
-  "reward_revision": 13,
-  "actions": ["Invite to meet", "Join meetup", "Decline meetup"],
-  "features": ["friends nearby", "time since seeing a friend", "last meetup place open", "pending invitations",
-    "destination open", "destination minutes until closing"],
-  "target_features": ["open", "minutes until closing", "known closed", "familiarity", "friends there"],
+  "version": 9,
+  "reward_revision": 14,
+  "actions": [
+    "Invite to meet",
+    "Join meetup",
+    "Decline meetup"
+  ],
+  "features": [
+    "friends nearby",
+    "time since seeing a friend",
+    "last meetup place open",
+    "pending invitations",
+    "destination open",
+    "destination minutes until closing"
+  ],
+  "target_features": [
+    "open",
+    "minutes until closing",
+    "known closed",
+    "familiarity",
+    "friends there"
+  ],
   "invitation_minutes": 180,
-  "closing_scale_minutes": 720
+  "closing_scale_minutes": 720,
+  "player_actions": [
+    "Walk with the player",
+    "Decline the player"
+  ],
+  "player_features": [
+    "player invitation",
+    "player familiarity"
+  ],
+  "player_invite_minutes": 10,
+  "player_walk_minutes": [
+    20,
+    60
+  ],
+  "player_invites_per_day": 1.5,
+  "meetup_stay_minutes": 45,
+  "repeat_meetup": 0.3,
+  "hunger_level": {
+    "threshold": 0.5,
+    "rate": 0.02
+  }
 }

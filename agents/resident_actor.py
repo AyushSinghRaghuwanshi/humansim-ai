@@ -17,6 +17,10 @@ from simulation.social import ACTIONS4, FEATURES4, SCHEMA4
 def compatible(model: dict) -> bool:
     """Older schemas are prefixes of the current one, so a version 1 actor still runs on version 2 rows."""
     features, actions = model.get("features"), model.get("actions")
+    if model.get("version") == 8:  # schema 8 community actors read a prefix of schema 9
+        return (model.get("reward_revision") == 13 and isinstance(features, list) and isinstance(actions, list)
+                and features == COMMUNITY_SCHEMA["features"][:len(features)]
+                and actions == COMMUNITY_SCHEMA["actions"][:len(actions)])
     for schema in (COMMUNITY_SCHEMA, DECISION_SCHEMA):
         if model.get("version") == schema["version"]:
             return all(model.get(key) == value for key, value in schema.items())

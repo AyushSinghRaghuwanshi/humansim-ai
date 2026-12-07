@@ -54,7 +54,21 @@ def replay():
     world.step([Action.CONTINUE, Action.CONTINUE], world.observe())
     assert not world.meetups.groups and not any(r.indoors for r in world.residents)
     assert all(r.goal == venue for r in world.residents)
+
+    # The player asks the guest to walk along; the guest accepts and is eased while walking.
+    world.player.invite(guest)
+    asked = CommunityCatalogue(world, guest, guest_senses)
+    accept = ACTIONS8.index("Walk with the player")
+    assert asked.mask[accept] and asked.resolve(accept)[0] == "Walk with the player"
+    guest.loneliness = 0.5
+    world.player.choose(guest, True)
+    world.player.advance(4)
+    walking = CommunityCatalogue(world, guest, guest_senses)
+    assert walking.mask[0] and not any(walking.mask[1:accept])
     return {
+        "accept": accept, "asked_mask": asked.mask[-2:], "asked_features": asked.features[-2:],
+        "walk_goal": guest.goal, "walk_loneliness": round(guest.loneliness, 8),
+        "walking_features": [round(value, 8) for value in walking.features[-2:]],
         "venue": venue, "invite": invite, "join": join, "decline": decline,
         "host_mask": initial.mask, "host_features": [round(value, 8) for value in initial.features],
         "guest_mask": offered.mask, "guest_features": [round(value, 8) for value in offered.features],

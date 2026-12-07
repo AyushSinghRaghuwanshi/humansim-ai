@@ -16,10 +16,13 @@ const TARGET_FEATURES = TARGET_LABELS.flatMap((action) => spec.target_features.m
 const NON_RESIDENT_TARGETS = new Set([FAMILY_ACT.CARE, FAMILY_ACT.DISCLOSE, FAMILY_ACT.KEEP_PRIVATE]);
 export const POLICY_SCHEMA8 = spec.version;
 export const REWARD_REVISION8 = spec.reward_revision;
-export const ACTIONS8 = [...ACTIONS7, ...MEETUP_LABELS];
+export const PLAYER_ACTIONS = spec.player_actions;
+export const ACTIONS8 = [...ACTIONS7, ...MEETUP_LABELS, ...PLAYER_ACTIONS];
 export const OBSERVATIONS8 = [...OBSERVATIONS7, ...spec.features,
   ...MEETUP_LABELS.flatMap((action) => ['available', 'distance', 'context'].map((feature) => `${action}: ${feature}`)),
-  ...TARGET_FEATURES];
+  ...TARGET_FEATURES, ...spec.player_features];
+// Loneliness eased per minute walking with the player (simulation/community.py PLAYER_COMPANY).
+const PLAYER_COMPANY = 0.02;
 
 export class Meetups {
   constructor(world, decisions) {
@@ -27,6 +30,16 @@ export class Meetups {
     this.decisions = decisions;
     this.groups = new Map();
     this.membership = new Map();
+    this.commit = false; // schema 9: a meetup choice lasts until it happens (simulation/community.py)
+    this.player = new PlayerInvites(world);
+  }
+
+  committed(resident) {
+    if (!this.commit || resident.unavailable) return false;
+    const group = this.groups.get(this.membership.get(resident.id));
+    if (!group || this.world.minute >= group.until) return false;
+    if (group.metAt.has(resident.id)) return this.world.minute - group.metAt.get(resident.id) < spec.meetup_stay_minutes;
+    return group.invited.size > 0 || group.joined.size > 1;
   }
 
   invitations(resident) {
@@ -78,7 +91,7 @@ export class Meetups {
       if (!group || group.venue !== venue || group.until <= w.minute) {
         this.removeGroup(id);
         group = { host: id, venue, until: w.minute + spec.invitation_minutes,
-          invited: new Set(), joined: new Set(), met: new Set() };
+          invited: new Set(), joined: new Set(), met: new Set(), metAt: new Map() };
         this.groups.set(id, group);
       }
       group.invited.add(who);
@@ -139,6 +152,7 @@ export class Meetups {
       for (const person of present) {
         if (group.met.has(person.id)) continue;
         group.met.add(person.id);
+        group.metAt.set(person.id, w.minute);
         w.remember(person, 'meetup', group.venue, x, z, 0.8);
         w.note('meetup attended', `${person.id} attended ${host}'s meetup`, 'outcome', { guest: person.id, venue: group.venue });
       }
@@ -149,12 +163,69 @@ export class Meetups {
   }
 }
 
+// The player asking a resident to walk along with them (simulation/community.py PlayerInvites).
+// The game calls invite(); the resident's policy accepts or declines.
+export class PlayerInvites {
+  constructor(world) {
+    this.world = world;
+    this.offers = new Map();
+    this.walks = new Map();
+    this.familiarity = new Map();
+  }
+
+  invite(resident) {
+    if (!resident.unavailable && !this.walks.has(resident.id)) {
+      this.offers.set(resident.id, this.world.minute + spec.player_invite_minutes);
+    }
+  }
+
+  offered(resident) { return this.offers.has(resident.id) && !resident.unavailable; }
+  walking(resident) { return this.walks.has(resident.id) && !resident.unavailable; }
+  features(resident) { return [Number(this.offered(resident)), this.familiarity.get(resident.id) ?? 0]; }
+
+  // Returns true if they agreed to walk along. `minutes` is how long; the game ends it sooner if the player leaves.
+  choose(resident, accept, minutes = (spec.player_walk_minutes[0] + spec.player_walk_minutes[1]) / 2) {
+    const w = this.world;
+    if (!this.offers.delete(resident.id)) return false;
+    w.note(`player invitation ${accept ? 'accepted' : 'declined'}`, `${resident.id} answered the player`, 'learned decision',
+      { guest: resident.id });
+    if (!accept) return false;
+    this.walks.set(resident.id, w.minute + minutes);
+    const parks = w.groups.park ?? [];
+    if (parks.length) {
+      const park = parks.reduce((best, node) => (distance(resident, node) < distance(resident, best)
+        || (distance(resident, node) === distance(resident, best) && node.id < best.id) ? node : best));
+      w.selected.delete(resident.id);
+      w.go(resident, ACT.SOCIALISE, park.id);
+    }
+    return true;
+  }
+
+  end(id) { this.walks.delete(id); }
+
+  advance(minutes) {
+    const w = this.world;
+    for (const [id, until] of this.offers) if (w.minute >= until) this.offers.delete(id);
+    for (const [id, until] of this.walks) {
+      const person = w.residents[id];
+      if (w.minute >= until || person.unavailable) {
+        this.walks.delete(id);
+        continue;
+      }
+      const gain = Math.min(person.loneliness, minutes * PLAYER_COMPANY);
+      person.loneliness -= gain;
+      if (typeof person.social === 'number') person.social += gain;
+      this.familiarity.set(id, Math.min(1, (this.familiarity.get(id) ?? 0) + minutes * 0.004));
+    }
+  }
+}
+
 export class CommunityCatalogue extends DecisionCatalogue {
   constructor(world, decisions, choices, resident, senses, meetups) {
     super(world, decisions, choices, resident, senses);
     this.meetupOptions = [];
     if (resident.unavailable) {
-      this.mask.push(...MEETUP_LABELS.map(() => false));
+      this.mask.push(...[...MEETUP_LABELS, ...PLAYER_ACTIONS].map(() => false));
       this.features.push(...Array(OBSERVATIONS8.length - OBSERVATIONS7.length).fill(0));
       return;
     }
@@ -192,12 +263,22 @@ export class CommunityCatalogue extends DecisionCatalogue {
         edge?.familiarity ?? familiarity.get(option.node) ?? 0,
         clip(friends.filter((person) => distance(person, node) <= 3).length / 6));
     }
+    const { player } = meetups;
+    this.features.push(...player.features(resident));
+    this.mask.push(...PLAYER_ACTIONS.map(() => player.offered(resident)));
+    if (decisions.pending(resident.id) == null && (meetups.committed(resident) || player.walking(resident))) {
+      // Committed to a meetup or a walk: carry on (an invitation from the player can still be answered).
+      const end = ACTIONS7.length + MEETUP_LABELS.length;
+      for (let i = 1; i < end; i++) this.mask[i] = false;
+      this.mask[0] = true;
+    }
   }
 
   resolve(action) {
     if (action < ACTIONS7.length) return super.resolve(action);
     if (!this.mask[action]) return null;
     const offset = action - ACTIONS7.length;
+    if (offset >= MEETUP_LABELS.length) return { intent: PLAYER_ACTIONS[offset - MEETUP_LABELS.length], option: null };
     return { intent: MEETUP_ACTIONS[Math.floor(offset / SLOTS)], option: this.meetupOptions[offset] };
   }
 }
