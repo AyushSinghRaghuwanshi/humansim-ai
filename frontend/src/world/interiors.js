@@ -6,6 +6,7 @@ import { blobShadowTexture } from './textures.js';
 import { PLAYER_MAX_HEALTH } from '../combat/rules.js';
 import { RoomPeople } from './roomPeople.js';
 import { VenueService } from './venueService.js';
+import { roomDressing } from './roomDressing.js';
 
 const WIDTH = 9;
 const DEPTH = 10;
@@ -323,6 +324,8 @@ export class Interiors {
       room.setColorAt(i, new THREE.Color(p.colour));
     }
     scene.add(room);
+    const dressing = roomDressing(kind, building, WIDTH, DEPTH);
+    scene.add(dressing);
     const box = (p) => ({ x0: p.x - p.width / 2, x1: p.x + p.width / 2, z0: p.z - p.depth / 2, z1: p.z + p.depth / 2 });
     const collision = new CollisionWorld({ boxes: pieces.filter((p) => p.collision).map(box), circles: [] }, DEPTH);
     const blockers = [...walls, decor[0]].map((p) => {
@@ -335,7 +338,7 @@ export class Interiors {
       width: WIDTH, depth: DEPTH, exit: { x: 0, z: EXIT }, childWalkers: this.childWalkers });
     people.sync(true);
     const viewState = this.view.setEnvironment(blockers, () => 0);
-    this.mode = { scene, room, geometry, material, floor, shadows, collision, viewState, service, people, outside: this.player.position.clone(),
+    this.mode = { scene, room, dressing, geometry, material, floor, shadows, collision, viewState, service, people, outside: this.player.position.clone(),
       heading: this.player.heading, yaw: this.view.yaw, pitch: this.view.pitch, building };
     this.mode.streetObserver = { position: this.mode.outside, arrested: true, absent: true };
     this.player.position.set(0, 0, EXIT - 0.35);
@@ -357,6 +360,10 @@ export class Interiors {
     this.player.object3d.rotation.y = this.player.heading;
     this.player.velocity.set(0, 0, 0);
     Object.assign(this.view, mode.viewState, { yaw: mode.yaw, pitch: mode.pitch, initialised: false });
+    mode.dressing.traverse((o) => {
+      o.geometry?.dispose();
+      for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); }
+    });
     mode.geometry.dispose();
     mode.material.dispose();
     mode.room.dispose();
