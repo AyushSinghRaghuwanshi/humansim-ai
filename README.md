@@ -89,12 +89,11 @@ Everything works without a language model. To let residents near the camera have
 planned, and their lines rephrased, by a local model:
 
 ```powershell
-ollama pull qwen2.5:1.5b
 ollama pull qwen2.5:3b
 ```
 
-Residents use it by default (**L** turns it off and on); talking to a resident face to face
-uses `qwen2.5:3b`, everything else `qwen2.5:1.5b`. Residents speak aloud by default too (**O**
+Residents use it by default (**L** turns it off and on). Everything uses this one model, so
+Ollama never has to swap models before a resident can answer you. Residents speak aloud by default too (**O**
 turns voices off and on). Ollama accepts requests from `localhost` pages by default. For
 the GitHub Pages site, start Ollama with
 `$env:OLLAMA_ORIGINS="https://ayushsinghraghuwanshi.github.io"`. The model runs on your own

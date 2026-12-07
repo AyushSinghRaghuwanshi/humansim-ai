@@ -9,7 +9,7 @@ env.allowRemoteModels = false;
 env.localModelPath = workerData.root;
 // A fixed thread count: left to its default, the ONNX runtime fought the game and the language
 // model for the CPU and a short phrase took 20 s instead of about 1.4 s.
-const threads = Math.max(2, Math.min(8, availableParallelism() - 2));
+const threads = workerData.threads ?? Math.max(2, Math.min(8, availableParallelism() - 2));
 const ready = KokoroTTS.from_pretrained('model', {
   dtype: 'q8', device: 'cpu', session_options: { intraOpNumThreads: threads, interOpNumThreads: 1 },
 });

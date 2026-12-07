@@ -1,4 +1,4 @@
-import { backgroundFetch } from './modelGate.js';
+import { backgroundFetch, LOCAL_MODEL } from './modelGate.js';
 const DAY = 1440;
 const MAX_EPISODES = 24;
 const OPINION_AGE = 5 * DAY;
@@ -85,7 +85,7 @@ export class NightlyReflection {
       ].join('\n');
       const response = await this.fetcher('http://localhost:11434/api/generate', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: 'qwen2.5:1.5b', prompt, stream: false, format,
+        body: JSON.stringify({ model: LOCAL_MODEL, prompt, stream: false, format,
           options: { temperature: 0, num_predict: 260 } }),
         signal: AbortSignal.timeout(16000),
       });

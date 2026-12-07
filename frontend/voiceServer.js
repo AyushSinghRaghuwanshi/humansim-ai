@@ -7,6 +7,7 @@
 // repository or the public build, where the game falls back to the browser's voices.
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { availableParallelism } from 'node:os';
 import { Worker } from 'node:worker_threads';
 
 const ROOT = fileURLToPath(new URL('./public/models/speech/kokoro/', import.meta.url));
@@ -19,61 +20,88 @@ const readJson = (req) => new Promise((resolve, reject) => {
   req.on('end', () => { try { resolve(JSON.parse(body)); } catch (error) { reject(error); } });
 });
 
-export function voiceServer() {
-  const installed = () => existsSync(`${ROOT}model/onnx/model_quantized.onnx`);
-  // Kokoro runs in a worker thread so it doesn't compete with serving the game.
-  let worker;
+// One Kokoro worker thread: runs one line at a time, and can be stopped mid-line.
+function voiceLane(name, threads) {
+  let worker = null;
   let nextId = 0;
   const waiting = new Map();
-  const synthesise = (job) => {
-    if (!worker) {
-      worker = new Worker(new URL('./voiceWorker.mjs', import.meta.url), { workerData: { root: ROOT } });
-      worker.on('message', ({ id, wav, error }) => {
-        const pending = waiting.get(id);
-        waiting.delete(id);
-        if (error) pending?.reject(new Error(error));
-        else pending?.resolve(Buffer.from(wav));
-      });
-      worker.on('error', (error) => {
-        for (const pending of waiting.values()) pending.reject(error);
-        waiting.clear();
-        worker = null;
-      });
-    }
-    const id = nextId++;
-    return new Promise((resolve, reject) => {
-      waiting.set(id, { resolve, reject });
-      worker.postMessage({ id, text: job.text, voice: job.voice, speed: job.speed });
-    });
+  const failAll = (error) => {
+    for (const pending of waiting.values()) pending.reject(error);
+    waiting.clear();
   };
-
-  // One line at a time; the player's conversation goes ahead of overheard chatter, and lines
-  // nobody is waiting for any more are skipped.
-  const queue = [];
-  let working = false;
-  const pump = async () => {
-    if (working) return;
-    working = true;
-    while (queue.length) {
-      const index = queue.findIndex((job) => job.urgent);
-      const [job] = queue.splice(index >= 0 ? index : 0, 1);
-      if (job.gone()) continue;
-      try {
-        job.done(await synthesise(job));
-      } catch (error) {
-        job.fail(error);
+  const lane = {
+    name,
+    busy: false,
+    run(job) {
+      if (!worker) {
+        worker = new Worker(new URL('./voiceWorker.mjs', import.meta.url), { workerData: { root: ROOT, threads } });
+        worker.on('message', ({ id, wav, error }) => {
+          const pending = waiting.get(id);
+          waiting.delete(id);
+          if (error) pending?.reject(new Error(error));
+          else pending?.resolve(Buffer.from(wav));
+        });
+        worker.on('error', (error) => { failAll(error); worker = null; });
       }
-    }
-    working = false;
+      const id = nextId++;
+      return new Promise((resolve, reject) => {
+        waiting.set(id, { resolve, reject });
+        worker.postMessage({ id, text: job.text, voice: job.voice, speed: job.speed });
+      });
+    },
+    // Kokoro can't be interrupted, so the thread is ended; the next line starts a fresh one.
+    stop() {
+      worker?.terminate();
+      worker = null;
+      failAll(Object.assign(new Error('interrupted'), { status: 409 }));
+    },
   };
+  return lane;
+}
+
+export function voiceServer() {
+  const installed = () => existsSync(`${ROOT}model/onnx/model_quantized.onnx`);
+  // Two lanes, so overheard chatter never holds up the player's own conversation: the player's
+  // lines have their own warm worker, and chatter that is being made when the player speaks is
+  // dropped (it stays as subtitles).
+  const player = voiceLane('player', Math.max(2, Math.min(8, availableParallelism() - 2)));
+  const chatter = voiceLane('chatter', 2);
+
+  const queue = [];
+  const work = async (lane, job) => {
+    lane.busy = true;
+    try {
+      if (!job.gone()) job.done(await lane.run(job));
+    } catch (error) {
+      job.fail(error);
+    } finally {
+      lane.busy = false;
+    }
+  };
+  let pumping = false;
+  const pump = async () => {
+    if (pumping) return;
+    pumping = true;
+    while (queue.length) await work(player, queue.shift());
+    pumping = false;
+  };
+  const synthesise = (job) => new Promise((done, fail) => {
+    const entry = { ...job, done, fail };
+    if (job.urgent) {
+      if (chatter.busy) chatter.stop();
+      queue.push(entry);
+      pump();
+    } else work(chatter, entry);
+  });
 
   return {
     name: 'humansim-voice',
     apply: 'serve',
     configureServer(server) {
-      if (installed()) synthesise({ text: 'Hello.', voice: 'bf_emma', speed: 1 }).catch(() => {});
-      // A config reload starts a new server: stop this one's voice worker with it.
-      server.httpServer?.on('close', () => { worker?.terminate(); worker = null; });
+      // Warm the player's lane, so the first reply doesn't wait for the model to load.
+      if (installed()) player.run({ text: 'Hello.', voice: 'bf_emma', speed: 1 }).catch(() => {});
+      // A config reload starts a new server: stop this one's voice workers with it.
+      server.httpServer?.on('close', () => { player.stop(); chatter.stop(); });
       server.middlewares.use('/__voice', async (req, res) => {
         if (req.method === 'GET') {
           res.setHeader('Content-Type', 'application/json');
@@ -86,16 +114,12 @@ export function voiceServer() {
           if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT || !VOICES.has(voice)) {
             throw Object.assign(new Error('bad request'), { status: 400 });
           }
-          // Overheard chatter is only voiced when nothing else is being made, so it never holds
-          // up the player's own conversation (it stays as subtitles otherwise).
-          if (!urgent && (working || queue.length)) throw Object.assign(new Error('busy'), { status: 409 });
+          // Overheard chatter is only voiced when nothing else is being made (subtitles otherwise).
+          if (!urgent && (player.busy || queue.length || chatter.busy)) throw Object.assign(new Error('busy'), { status: 409 });
           let closed = false;
           res.on('close', () => { closed = true; });
-          const wav = await new Promise((done, fail) => {
-            queue.push({ text: text.trim(), voice, speed: Math.min(1.3, Math.max(0.7, Number(speed) || 1)), urgent: Boolean(urgent),
-              gone: () => closed, done, fail });
-            pump();
-          });
+          const wav = await synthesise({ text: text.trim(), voice, speed: Math.min(1.3, Math.max(0.7, Number(speed) || 1)),
+            urgent: Boolean(urgent), gone: () => closed });
           if (closed) return;
           res.setHeader('Content-Type', 'audio/wav');
           res.end(wav);

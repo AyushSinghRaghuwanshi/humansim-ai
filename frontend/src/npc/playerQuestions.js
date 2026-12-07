@@ -1,4 +1,5 @@
 import { conversationFacts } from './conversations.js';
+import { LOCAL_MODEL } from './modelGate.js';
 import { groundedFacts } from './dialogue.js';
 
 const MAX_LINE = 220;
@@ -111,7 +112,7 @@ function unavailable(error) {
   return 'The local model gave no usable answer. Try again.';
 }
 
-export async function answerPlayerQuestion(question, context, { useModel = false, fetcher = globalThis.fetch, model = 'qwen2.5:1.5b' } = {}) {
+export async function answerPlayerQuestion(question, context, { useModel = false, fetcher = globalThis.fetch, model = LOCAL_MODEL } = {}) {
   const text = question.trim().slice(0, 320);
   if (!text) return { line: null, source: 'No question heard.' };
   if (!useModel || !fetcher) return { line: null, source: 'Press L to turn on local resident dialogue.' };

@@ -4,6 +4,10 @@
 // requests in flight (Ollama stops generating when a request is dropped) and holds new ones back
 // until the answer is out. Background callers already treat a failed request as "no reply yet".
 
+// The one local model everything uses. Ollama keeps a single model on this 4 GB graphics card,
+// so two different models meant reloading one (7-9 s) before the player's reply could start.
+export const LOCAL_MODEL = 'qwen2.5:3b';
+
 const inFlight = new Set();
 let playerWaiting = 0;
 

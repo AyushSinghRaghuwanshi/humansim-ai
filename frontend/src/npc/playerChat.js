@@ -7,6 +7,7 @@
 // their life, no assistant talk, no emojis. How a feeling changes the relationship is a fixed
 // world rule (applyFeeling).
 import { questionFacts } from './playerQuestions.js';
+import { LOCAL_MODEL } from './modelGate.js';
 
 const TRAITS = ['openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism', 'courage', 'empathy', 'risk tolerance'];
 const HISTORY = 10;
@@ -169,7 +170,7 @@ export function applyFeeling(resident, feeling) {
 }
 
 export class PlayerChat {
-  constructor({ world, family, fetcher = (...args) => globalThis.fetch(...args), model = 'qwen2.5:3b', storage = globalThis.localStorage } = {}) {
+  constructor({ world, family, fetcher = (...args) => globalThis.fetch(...args), model = LOCAL_MODEL, storage = globalThis.localStorage } = {}) {
     Object.assign(this, { world, family, fetcher, model, storage });
     this.memory = new Map();
     try { for (const [id, turns] of Object.entries(JSON.parse(storage?.getItem(STORE) ?? '{}'))) this.memory.set(Number(id), turns); } catch { /* fresh start */ }

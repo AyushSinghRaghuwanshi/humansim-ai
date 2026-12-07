@@ -1,4 +1,4 @@
-import { backgroundFetch } from './modelGate.js';
+import { backgroundFetch, LOCAL_MODEL } from './modelGate.js';
 import { naturalVoice } from './naturalVoice.js';
 // What residents say. Every line is built from the speaker's own state: personality shapes how
 // they talk, and their memories, needs, mood and history with the player decide what they talk
@@ -180,7 +180,7 @@ export function buildPrompt({ name, occupation, doing, style, facts, mood }) {
 
 // One shared, optional local model with a single-request queue, a timeout and a cache.
 export class LocalVoice {
-  constructor({ url = 'http://localhost:11434', model = 'qwen2.5:1.5b', timeoutMs = 6000, fetcher = backgroundFetch } = {}) {
+  constructor({ url = 'http://localhost:11434', model = LOCAL_MODEL, timeoutMs = 6000, fetcher = backgroundFetch } = {}) {
     Object.assign(this, { url, model, timeoutMs, fetcher });
     this.busy = false;
     this.cache = new Map();

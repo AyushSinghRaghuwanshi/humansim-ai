@@ -1,4 +1,4 @@
-import { backgroundFetch } from './modelGate.js';
+import { backgroundFetch, LOCAL_MODEL } from './modelGate.js';
 // Residents talking to each other. When two residents stop to chat near the camera, they have a
 // short conversation about something one of them actually knows: family news, a shut café, a
 // friend who is unwell, how their day is going. The words come from British-English templates,
@@ -165,7 +165,7 @@ export function validateConversation(raw, ctx, knownNames = []) {
 }
 
 export class ConversationModel {
-  constructor({ url = 'http://localhost:11434', model = 'qwen2.5:1.5b', timeoutMs = 9000, fetcher = backgroundFetch } = {}) {
+  constructor({ url = 'http://localhost:11434', model = LOCAL_MODEL, timeoutMs = 9000, fetcher = backgroundFetch } = {}) {
     Object.assign(this, { url, model, timeoutMs, fetcher });
     this.busy = false;
     this.stats = { asked: 0, used: 0, rejected: 0, failed: 0 };
