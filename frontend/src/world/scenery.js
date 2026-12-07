@@ -77,22 +77,27 @@ export function addScenery(layout, root, quality) {
     list.push(...a, ...b, ...c, ...c, ...b, ...d);
   };
   for (const { axis, cross, side, width } of streets) {
-    if (coast && axis === 'z' && side > 0) continue;
+    const toPromenade = coast && axis === 'z' && side > 0;
+    const length = toPromenade ? 36 : 98;
     const curve = (rand() - 0.5) * 28;
     const point = (distance) => {
       const along = side * (half + distance);
       const across = cross + curve * THREE.MathUtils.smoothstep(distance, 18, 89);
       return axis === 'z' ? { x: across, z: along } : { x: along, z: across };
     };
-    for (let d = -0.55; d < 98; d += 2) strip(roadPoints, point, d, d + 2, width, 0.095);
-    for (let d = 0; d < 98; d += 7) strip(pale, point, d + 0.6, d + 3.4, 0.12, 0.12);
-    for (let d = 17; d < 83; d += 11 + rand() * 4) for (const s of [-1, 1]) {
+    for (let d = -0.55; d < length; d += 2) strip(roadPoints, point, d, Math.min(d + 2, length), width, 0.095);
+    for (let d = 0; d < length - 4; d += 7) strip(pale, point, d + 0.6, d + 3.4, 0.12, 0.12);
+    for (let d = 17; d < length - 15; d += 11 + rand() * 4) for (const s of [-1, 1]) {
       const p = point(d);
       const setback = s * (width / 2 + frontage + rand() * 4);
       if (axis === 'z') p.x += setback;
       else p.z += setback;
       houses.push({ ...p, yaw: axis === 'z' ? Math.PI / 2 : 0, height: 3.8 + rand() * 3.2, width: 6 + rand() * 3 });
     }
+  }
+  if (coast) {
+    const promenade = (distance) => ({ x: distance, z: half + 36 });
+    for (let x = -half - 24; x < half + 24; x += 2) strip(roadPoints, promenade, x, x + 2, 6.5, 0.095);
   }
   const asphalt = photoMaterial('asphalt_02', { tile: 5, color: '#c9c9c9' });
   asphalt.side = THREE.DoubleSide;
