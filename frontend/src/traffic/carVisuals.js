@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { buildVehicleModel, buildWheel, buildDoor, buildDoorGlass, paintedMaterial } from './vehicleModels.js';
-import { lightPoolTexture } from '../world/textures.js';
+import { blobShadowTexture, lightPoolTexture } from '../world/textures.js';
 
 // Draws every vehicle with instanced meshes: per type one mesh for the bodywork (paint and
 // trim in one, see paintedMaterial) and one for the glass; shared meshes for all wheels, all
@@ -33,18 +33,18 @@ function paintMaterials(reflections) {
   if (reflections === 'low') {
     return {
       paint: paintedMaterial(THREE.MeshStandardMaterial, { roughness: 0.38, metalness: 0.25, envMapIntensity: 0.8 }),
-      glass: new THREE.MeshStandardMaterial({ color: '#2a3a44', transparent: true, opacity: 0.6, roughness: 0.08, metalness: 0.6, depthWrite: false }),
+      glass: new THREE.MeshStandardMaterial({ color: '#23333a', transparent: true, opacity: 0.67, roughness: 0.13, metalness: 0.4, depthWrite: false }),
     };
   }
   const high = reflections === 'high';
   return {
     paint: paintedMaterial(THREE.MeshPhysicalMaterial, {
-      roughness: high ? 0.24 : 0.3, metalness: 0.3, clearcoat: high ? 0.9 : 0.55, clearcoatRoughness: high ? 0.08 : 0.18,
+      roughness: high ? 0.22 : 0.28, metalness: 0.33, clearcoat: high ? 0.9 : 0.62, clearcoatRoughness: high ? 0.08 : 0.15,
       envMapIntensity: high ? 1.25 : 1,
     }),
     glass: new THREE.MeshPhysicalMaterial({
-      color: '#33474f', transparent: true, opacity: 0.42, roughness: 0.04, metalness: 0.15,
-      envMapIntensity: high ? 2.2 : 1.6, specularIntensity: 1, depthWrite: false,
+      color: '#24353e', transparent: true, opacity: 0.63, roughness: 0.11, metalness: 0.22,
+      envMapIntensity: high ? 1.7 : 1.15, specularIntensity: 1, depthWrite: false,
     }),
   };
 }
@@ -56,6 +56,22 @@ async function loadDistantBodies() {
   if (!response.ok || !response.body) throw new Error(`Traffic models returned HTTP ${response.status}`);
   const bytes = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return (await new GLTFLoader().parseAsync(bytes, '')).scene.children;
+}
+
+function alignLights(lamps, lights) {
+  return lamps.map(({ kind, matrix }) => {
+    const position = new THREE.Vector3().setFromMatrixPosition(matrix);
+    const end = position.z > 0 ? 'head' : 'tail';
+    const side = position.x < 0 ? 1 : 0;
+    const original = lamps.find((lamp) => lamp.kind === end && (lamp.matrix.elements[12] < 0) === (side === 1));
+    if (!original || !lights[end]?.[side]) return { kind, matrix };
+    const [x, y, z] = original.matrix.elements.slice(12, 15);
+    const target = lights[end][side];
+    position.x += target.x - x;
+    position.y += target.y - y;
+    position.z += target.z - z + (end === 'head' ? 0.018 : -0.018);
+    return { kind, matrix: matrix.clone().setPosition(position) };
+  });
 }
 
 export class CarVisuals {
@@ -99,6 +115,7 @@ export class CarVisuals {
     for (const [index, car] of cars.entries()) {
       const entry = this.types.get(car.type);
       const slot = { entry, index, lampStart: lampCount, clock: Infinity, hidden: false, key: '',
+        parkedAtStart: car.parked,
         pose: new THREE.Matrix4(), wheels: Array.from({ length: 4 }, () => new THREE.Matrix4()), colour: new THREE.Color(car.colour) };
       lampCount += entry.model.lamps.length;
       this.slots.set(car, slot);
@@ -118,16 +135,26 @@ export class CarVisuals {
     });
     this.pools = add(new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.poolMaterial, cars.length), false);
     for (let i = 0; i < cars.length; i++) this.pools.setMatrixAt(i, ZERO);
+    this.contactShadows = add(new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: blobShadowTexture(), transparent: true, opacity: castShadow ? 0.68 : 0.9,
+        depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }), cars.length), false);
+    this.contactShadows.count = 0;
     if (typeof DecompressionStream !== 'undefined' && DISTANT_TYPES.some((type) => this.types.has(type))) {
       this.distantReady = loadDistantBodies().then((bodies) => {
-        const paint = paintedMaterial(THREE.MeshStandardMaterial, { roughness: 0.58, metalness: 0.14 });
-        for (const { name, geometry } of bodies) {
-          const entry = this.types.get(name);
+        const distantPaint = paintedMaterial(THREE.MeshStandardMaterial, { roughness: 0.58, metalness: 0.14 });
+        for (const { name, geometry, userData } of bodies) {
+          const close = name.endsWith('_close');
+          const entry = this.types.get(close ? name.slice(0, -6) : name);
           if (!entry) continue;
           geometry.setAttribute('paintMask', geometry.getAttribute('_paintmask'));
           geometry.deleteAttribute('_paintmask');
-          entry.distant = add(new THREE.InstancedMesh(geometry, paint, entry.count), false);
-          entry.distant.count = 0;
+          const mesh = add(new THREE.InstancedMesh(geometry, close ? paint : distantPaint, entry.count), close && castShadow);
+          mesh.count = 0;
+          if (close) {
+            entry.close = mesh;
+            entry.closeWheels = userData.wheels;
+            entry.closeLights = alignLights(entry.model.lamps, userData.lights);
+          } else entry.distant = mesh;
         }
         return true;
       }).catch((error) => {
@@ -152,7 +179,6 @@ export class CarVisuals {
       if (!slot) continue;
       const { entry } = slot;
       const model = entry.model;
-      car.wheelSpin = (car.wheelSpin + (car.speed * dt) / model.wheelRadius) % (Math.PI * 2);
       const distance = observer ? Math.hypot(car.position.x - observer.x, car.position.z - observer.z) : 0;
       const ci = slot.index;
 
@@ -170,15 +196,21 @@ export class CarVisuals {
       if (car.doorSwing) openDoors++;
       const showWheels = distance <= this.wheelsVisible;
       const distant = Boolean(entry.distant && !showWheels && car.driver !== 'player' && !car.doorSwing);
+      // Cars that start empty can use the sculpted shell throughout a player drive. Occupied
+      // cars keep their matching transparent cabin, driver seat and animated door.
+      const close = Boolean(entry.close && !distant && slot.parkedAtStart && !car.occupant && !car.doorSwing);
+      const spinRadius = close ? entry.closeWheels[0].radius : model.wheelRadius;
+      car.wheelSpin = (car.wheelSpin + car.speed * dt / spinRadius) % (Math.PI * 2);
       // Distant vehicles refresh at the preset's animation rate; parked ones only on change.
-      if (distance > NEAR && slot.clock < this.refresh && !slot.hidden && slot.distant === distant && slot.showWheels === showWheels) continue;
+      if (distance > NEAR && slot.clock < this.refresh && !slot.hidden && slot.distant === distant && slot.close === close && slot.showWheels === showWheels) continue;
       const lights = this.lightState(car, lightsOn, blink, flash);
-      const key = car.kerbParked && !car.jolt ? `${car.position.x},${car.position.z},${car.heading},${lights.key},${showWheels},${distant}` : null;
+      const key = car.kerbParked && !car.jolt ? `${car.position.x},${car.position.z},${car.heading},${lights.key},${showWheels},${distant},${close}` : null;
       if (key !== null && key === slot.key) continue;
       slot.key = key ?? '';
       slot.clock = 0;
       slot.hidden = false;
       slot.distant = distant;
+      slot.close = close;
       slot.showWheels = showWheels;
       lampsDirty = true;
 
@@ -199,18 +231,20 @@ export class CarVisuals {
       matrix.copy(this.local.matrix);
       slot.pose.copy(matrix);
 
-      const r = model.wheelRadius;
+      const wheels = close ? entry.closeWheels : model.wheels;
       if (showWheels) for (let w = 0; w < 4; w++) {
-        const wheel = model.wheels[w];
-        this.local.position.set(wheel.x, r, wheel.z);
+        const wheel = wheels[w];
+        const radius = wheel.radius ?? model.wheelRadius;
+        this.local.position.set(wheel.x, wheel.y ?? radius, wheel.z);
         this.local.rotation.set(car.wheelSpin, wheel.front ? car.frontSteer : 0, 0, 'YXZ');
-        this.local.scale.set(model.tyreWidth, r, r);
+        this.local.scale.set(wheel.width ?? model.tyreWidth, radius, radius);
         this.local.updateMatrix();
         slot.wheels[w].multiplyMatrices(matrix, this.local.matrix);
       }
       this.local.scale.set(1, 1, 1);
 
-      model.lamps.forEach((lamp, k) => {
+      const lamps = close ? entry.closeLights : model.lamps;
+      lamps.forEach((lamp, k) => {
         this.lamps.setMatrixAt(slot.lampStart + k, this.temp.multiplyMatrices(matrix, lamp.matrix));
         this.lamps.setColorAt(slot.lampStart + k, this.lampColour(lamp.kind, lights));
       });
@@ -269,27 +303,38 @@ export class CarVisuals {
     // A zero-scale instance still runs its vertex shader. Pack only the models and wheels
     // the current frame actually uses, reusing transforms from the last animation update.
     this.wheels.count = 0;
-    for (const { body, glass, distant } of this.types.values()) {
+    this.contactShadows.count = 0;
+    for (const { body, glass, distant, close } of this.types.values()) {
       body.count = glass.count = 0;
       if (distant) distant.count = 0;
+      if (close) close.count = 0;
     }
-    for (const slot of this.slots.values()) {
+    for (const [car, slot] of this.slots) {
       if (slot.hidden) continue;
-      const { body, glass, distant } = slot.entry;
-      const mesh = slot.distant ? distant : body;
+      const { body, glass, distant, close } = slot.entry;
+      const mesh = slot.distant ? distant : slot.close ? close : body;
       const index = mesh.count++;
       mesh.setMatrixAt(index, slot.pose);
       mesh.setColorAt(index, slot.colour);
-      if (!slot.distant) glass.setMatrixAt(glass.count++, slot.pose);
-      if (slot.showWheels) for (const wheel of slot.wheels) this.wheels.setMatrixAt(this.wheels.count++, wheel);
+      if (!slot.distant && !slot.close) glass.setMatrixAt(glass.count++, slot.pose);
+      if (slot.showWheels) {
+        for (const wheel of slot.wheels) this.wheels.setMatrixAt(this.wheels.count++, wheel);
+        this.local.position.set(car.position.x, car.position.y + 0.017, car.position.z);
+        this.local.rotation.set(0, car.heading, 0);
+        this.local.scale.set(car.spec.width + 1.1, 1, car.spec.length + 1.1);
+        this.local.updateMatrix();
+        this.contactShadows.setMatrixAt(this.contactShadows.count++, this.local.matrix);
+      }
     }
-    for (const { body, glass, distant } of this.types.values()) {
-      for (const mesh of [body, glass, distant]) if (mesh?.count) {
+    this.local.scale.set(1, 1, 1);
+    for (const { body, glass, distant, close } of this.types.values()) {
+      for (const mesh of [body, glass, distant, close]) if (mesh?.count) {
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       }
     }
     this.wheels.instanceMatrix.needsUpdate = true;
+    this.contactShadows.instanceMatrix.needsUpdate = true;
   }
 
   // Which lamps are lit on this car right now.

@@ -32,7 +32,7 @@ logo, font, layout artwork or text from Rockstar's games.
 | Asset | Source | Licence |
 |---|---|---|
 | Masonry and relief maps, roof and kerb detail, room floors and furniture, exterior terrain, roofs and trees, updated wheel and number-plate meshes | [Original HumanSim code](frontend/src/world/) and [vehicle meshes](frontend/src/traffic/vehicleModels.js). The game builds them at runtime. | [MIT](LICENSE) |
-| Sedan, hatchback, SUV and sports car distance models | [Quaternius Cars Pack, November 2018](https://quaternius.com/packs/cars.html). NormalCar1, NormalCar2, SUV and SportsCar OBJ/MTL converted to [compressed glTF](frontend/public/assets/vehicles/traffic.glbpack), proportions matched to the fleet and body paint exposed to the renderer. | [CC0 1.0, publisher notice](frontend/public/assets/vehicles/LICENSE.txt), verified 2026-12-07. |
+| Sedan, hatchback, SUV and sports car models | [Quaternius Cars Pack, November 2018](https://quaternius.com/packs/cars.html). NormalCar1, NormalCar2, SUV and SportsCar OBJ/MTL converted to [compressed glTF](frontend/public/assets/vehicles/traffic.glbpack). The pack includes distant meshes and close shells for empty parked cars, with anchors for independently animated wheels and lamps. | [CC0 1.0, publisher notice](frontend/public/assets/vehicles/LICENSE.txt), verified 2026-12-07. |
 | Town comparison screenshots | [Own game captures](docs/visuals/) using the assets credited above | Screenshot content retains the licences of assets and map data shown. |
 
 ## Looked at but not used (yet)

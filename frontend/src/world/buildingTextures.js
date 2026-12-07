@@ -134,16 +134,19 @@ export function facadeAtlas(group, variant, seed, relief = false) {
         }
         const glass = ctx.createLinearGradient(wx, wy, wx + ww * 0.6, wy + wh);
         if (group === 'office') {
-          glass.addColorStop(0, variant ? '#3f5f78' : '#79b4d6');
-          glass.addColorStop(0.6, variant ? '#1d3346' : '#2f6489');
-          glass.addColorStop(1, variant ? '#5d7f97' : '#a6d2ea');
+          glass.addColorStop(0, variant ? '#344c5b' : '#526f84');
+          glass.addColorStop(0.6, variant ? '#182c36' : '#365566');
+          glass.addColorStop(1, variant ? '#48636f' : '#6e8b9a');
         } else {
-          glass.addColorStop(0, '#5c88a6');
-          glass.addColorStop(0.55, '#2b465d');
-          glass.addColorStop(1, '#93bfd8');
+          glass.addColorStop(0, '#4f6775');
+          glass.addColorStop(0.55, '#283c47');
+          glass.addColorStop(1, '#6b8b9b');
         }
         ctx.fillStyle = glass;
         ctx.fillRect(wx, wy, ww, wh);
+        ctx.fillStyle = 'rgba(16,24,28,0.3)';
+        ctx.fillRect(wx, wy, ww, Math.max(2, wh * 0.09));
+        ctx.fillRect(wx, wy, 2.5, wh);
         keep(wx, wy, ww, wh, '#242424');
         // Mullions and glazing bars.
         ctx.fillStyle = group === 'office' ? '#c9d3da' : '#fbfaf6';
@@ -160,6 +163,11 @@ export function facadeAtlas(group, variant, seed, relief = false) {
         }
         // A sill (tinted darker) under homes', shops' and civic windows.
         if (group === 'home' || group === 'shop' || group === 'civic') {
+          const damp = ctx.createLinearGradient(0, wy + wh + 9, 0, wy + wh + 19);
+          damp.addColorStop(0, 'rgba(69,59,43,0.21)');
+          damp.addColorStop(1, 'rgba(69,59,43,0)');
+          ctx.fillStyle = damp;
+          ctx.fillRect(wx - 7, wy + wh + 9, ww + 14, 10);
           ctx.fillStyle = '#e9e6df';
           ctx.fillRect(wx - 9, wy + wh + 5, ww + 18, 6);
           keep(wx - 9, wy + wh + 5, ww + 18, 6);
@@ -226,8 +234,8 @@ export function shopfrontAtlas(seed = 500) {
     ctx.fillRect(0, y + H - 34, W, 34);
     const gx = 12, gy = y + 30, gw = W - 24, gh = H - 70;
     const glass = ctx.createLinearGradient(0, gy, 0, gy + gh);
-    glass.addColorStop(0, '#34576f');
-    glass.addColorStop(1, '#7fa9c2');
+    glass.addColorStop(0, '#213845');
+    glass.addColorStop(1, '#567586');
     ctx.fillStyle = glass;
     ctx.fillRect(gx, gy, gw, gh);
     // What you can see inside.
@@ -263,15 +271,17 @@ export function shopfrontAtlas(seed = 500) {
         ctx.fillRect(gx + 14 + Math.floor(rand() * (gw - 40)), gy + 12 + Math.floor(rand() * 3) * 45, 12, 18);
       }
     }
-    // Reflection streak and frame.
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    // Darken the display through the glass and let a reflection cross it at an angle.
+    ctx.fillStyle = 'rgba(22,30,34,0.26)';
+    ctx.fillRect(gx, gy, gw, gh);
+    ctx.fillStyle = 'rgba(229,243,243,0.13)';
     ctx.beginPath();
     ctx.moveTo(gx + 30, gy);
     ctx.lineTo(gx + 90, gy);
     ctx.lineTo(gx + 20, gy + gh);
     ctx.lineTo(gx - 40, gy + gh);
     ctx.fill();
-    ctx.strokeStyle = '#f7f5f0';
+    ctx.strokeStyle = '#d4d3cb';
     ctx.lineWidth = 6;
     ctx.strokeRect(gx, gy, gw, gh);
     ctx.beginPath();

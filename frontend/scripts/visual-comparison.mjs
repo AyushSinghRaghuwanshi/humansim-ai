@@ -19,7 +19,9 @@ const profile = await mkdtemp(join(tmpdir(), 'humansim-visuals-'));
 const url = new URL(process.env.HUMANSIM_URL ?? 'http://127.0.0.1:5173/');
 url.search = new URLSearchParams(smoke ? { smoke: label } : { visuals: label, quality: 'medium', npcs: 8 });
 if (town !== 'british') url.searchParams.set('town', town);
-const files = ['street', 'aerial', 'edge', 'night', 'cafe'].map((name) =>
+const views = ['street', 'aerial', 'edge', 'night', 'cafe'];
+if (label === 'after') views.push('car');
+const files = views.map((name) =>
   new URL(`../../docs/visuals/${town}-${label}-${name}.jpg`, import.meta.url));
 const started = Date.now();
 const chrome = spawn(browser, [
@@ -49,7 +51,7 @@ try {
     await delay(500);
   }
   if (Date.now() >= deadline) throw new Error(`${town} ${label}: timed out waiting for frames`);
-  console.log(`${town} ${label}: ${smoke ? 'four gameplay frames, no console errors' : 'saved five frames'}`);
+  console.log(`${town} ${label}: ${smoke ? 'four gameplay frames, no console errors' : `saved ${files.length} frames`}`);
 } finally {
   chrome.kill();
   if (errors.length) console.error(errors.join('\n'));

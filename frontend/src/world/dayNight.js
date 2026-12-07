@@ -61,7 +61,7 @@ export class DayNight {
       cam.left = -45; cam.right = 45; cam.top = 45; cam.bottom = -45;
       cam.near = 1; cam.far = 260;
       this.sun.shadow.bias = -0.0004;
-      this.sun.shadow.normalBias = 0.04;
+      this.sun.shadow.normalBias = 0.026;
     }
     scene.add(this.sun);
     scene.add(this.sun.target);
@@ -141,7 +141,7 @@ export class DayNight {
     this.sun.position.copy(focus).addScaledVector(this.sunDir, 120);
     this.sun.target.position.copy(focus);
     // Kept well short of full strength so midday is warm rather than glaring.
-    this.sun.intensity = 2.05 * daylight * (1 - this.overcast * 0.62);
+    this.sun.intensity = 2.35 * daylight * (1 - this.overcast * 0.68);
     this.sun.color.setHSL(0.1 - golden * 0.05, 0.6 + golden * 0.3, 0.9 - golden * 0.25);
 
     this.moon.position.copy(focus).add(this.moonOffset);
@@ -150,15 +150,15 @@ export class DayNight {
 
     this.envAge += dt * this.timeScale;
     if (this.envAge > this.envRefresh) this.refreshEnvironment();
-    this.scene.environmentIntensity = 0.15 + 0.35 * daylight;
+    this.scene.environmentIntensity = 0.13 + 0.27 * daylight;
 
-    this.hemi.intensity = 0.38 + 0.5 * daylight;
+    this.hemi.intensity = 0.29 + 0.31 * daylight + 0.15 * this.overcast;
     this.hemi.color.setHSL(0.6, 0.45, 0.42 + 0.38 * daylight);
     this.hemi.groundColor.setHSL(0.09, 0.3, 0.12 + 0.3 * daylight);
 
     this.scene.fog.color.copy(this.fogDay).lerp(this.fogRain, this.overcast).lerp(this.fogDusk, golden).lerp(this.fogNight, this.nightFactor);
     // Darker by day to take the edge off, brighter by night so you can still see the street.
-    this.renderer.toneMappingExposure = 0.58 + 0.47 * this.nightFactor;
+    this.renderer.toneMappingExposure = 0.53 + 0.43 * this.nightFactor;
 
     for (const { material, max, min = 0 } of city.nightMaterials) {
       material.emissiveIntensity = min + (max - min) * this.nightFactor;

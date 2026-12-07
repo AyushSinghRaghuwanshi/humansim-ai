@@ -28,6 +28,27 @@ function prepare(geometry, colour, mask) {
 
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 
+// Taper a cross-section and transform its existing bevel normals with the same curve.
+function taperWidth(geometry, axis, start, end, amount, noseAndTail = false) {
+  const vertices = geometry.attributes.position;
+  const normals = geometry.attributes.normal;
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i);
+    const along = axis === 'z' ? vertices.getZ(i) : vertices.getY(i);
+    const value = noseAndTail ? Math.abs(along) : along;
+    const t = THREE.MathUtils.clamp((value - start) / (end - start), 0, 1);
+    const scale = 1 - amount * t * t * (3 - 2 * t);
+    const gradient = -amount * 6 * t * (1 - t) / (end - start) * (noseAndTail ? Math.sign(along) : 1);
+    const nx = normals.getX(i) / scale;
+    const ny = normals.getY(i) - (axis === 'y' ? nx * x * gradient : 0);
+    const nz = normals.getZ(i) - (axis === 'z' ? nx * x * gradient : 0);
+    const length = Math.hypot(nx, ny, nz) || 1;
+    normals.setXYZ(i, nx / length, ny / length, nz / length);
+    vertices.setX(i, x * scale);
+  }
+  return geometry;
+}
+
 // Extrude a side profile (points in (z, y)) across the width, centred on x = 0.
 function extrudeProfile(outline, width, { bevel = 0.04, bevelSegments = 2, curveSegments = 8 } = {}) {
   const depth = Math.max(0.01, width - 2 * bevel);
@@ -135,25 +156,28 @@ export function buildVehicleModel(typeName, detail = 1) {
   const dark = '#1c1e21', black = '#0f1012', chrome = '#c9ccd0', rubber = '#26282b';
   const tumble = spec.cabin === 'box' ? 0 : 0.11;
   const glassHalf = W / 2 - tumble;
+  const endTaper = spec.cabin === 'box' || spec.bed !== undefined ? 0.07 : 0.14;
+  const core = (g) => taperWidth(g, 'z', L * 0.3, F, endTaper, true);
+  const cabinTaper = (g) => taperWidth(g, 'y', belt, roof, 0.13);
 
-  paint(extrudeProfile(bodyOutline(spec), W, opts));
+  paint(core(extrudeProfile(bodyOutline(spec), W, opts)));
 
   if (spec.cabin === 'glass') {
     // Greenhouse: see-through cabin on the beltline, a painted roof and pillars round it.
     const rearSill = spec.bed !== undefined ? belt : deck - (deck - belt) * 0.3;
     const cabin = [[wsBase - 0.02, belt - 0.02], [wsTop, roof - 0.06], [rearTop, roof - 0.06], [rearBase + 0.02, rearSill - 0.02]];
-    pane(extrudeProfile(shapeOf(cabin), glassHalf * 2, { bevel: 0.025, bevelSegments: 1, curveSegments: 1 }));
-    paint(extrudeProfile(shapeOf([[wsTop + 0.05, roof - 0.075], [wsTop - 0.08, roof], [rearTop + 0.08, roof], [rearTop - 0.05, roof - 0.075]]),
-      glassHalf * 2 + 0.04, { bevel: 0.03, bevelSegments: opts.bevelSegments, curveSegments: 1 }));
+    pane(cabinTaper(extrudeProfile(shapeOf(cabin), glassHalf * 2, { bevel: 0.025, bevelSegments: 1, curveSegments: 1 })));
+    paint(cabinTaper(extrudeProfile(shapeOf([[wsTop + 0.05, roof - 0.075], [wsTop - 0.08, roof], [rearTop + 0.08, roof], [rearTop - 0.05, roof - 0.075]]),
+      glassHalf * 2 + 0.04, { bevel: 0.03, bevelSegments: opts.bevelSegments, curveSegments: 1 })));
     const pillarX = glassHalf + 0.006;
     for (const s of [-1, 1]) {
-      paint(strip([wsBase, belt], [wsTop, roof - 0.06], 0.09, s * pillarX));
-      paint(strip([rearBase, rearSill], [rearTop, roof - 0.06], typeName === 'sports' ? 0.22 : 0.12, s * pillarX));
+      paint(cabinTaper(strip([wsBase, belt], [wsTop, roof - 0.06], 0.09, s * pillarX)));
+      paint(cabinTaper(strip([rearBase, rearSill], [rearTop, roof - 0.06], typeName === 'sports' ? 0.22 : 0.12, s * pillarX)));
       // B pillar (black) and the window-line trim.
       const bz = typeName === 'sports' ? null : (wsTop + rearTop) / 2 + 0.08;
       if (bz !== null) {
         const lean = (wsTop - wsBase) * 0.12;
-        trim(strip([bz + lean, belt], [bz, roof - 0.06], 0.085, s * pillarX), black);
+        trim(cabinTaper(strip([bz + lean, belt], [bz, roof - 0.06], 0.085, s * pillarX)), black);
       }
       trim(strip([wsBase - 0.02, belt + 0.01], [rearBase, rearSill + 0.01], 0.03, s * (glassHalf + 0.03), 0.02), detail ? chrome : black);
       // Mirror on a short arm.
@@ -222,7 +246,7 @@ export function buildVehicleModel(typeName, detail = 1) {
   const heavy = spec.cabin === 'box' || spec.bed !== undefined || typeName === 'suv';
   const bumperColour = heavy ? '#2c2e31' : null;
   for (const [z, sign] of [[F, 1], [R, -1]]) {
-    const g = box(W - 0.06, 0.17, 0.12, 0, bumperY, z + sign * 0.02);
+    const g = core(box(W - 0.06, 0.17, 0.12, 0, bumperY, z + sign * 0.02));
     if (bumperColour) trim(g, bumperColour); else paint(g);
     const plateY = bumperY + (sign > 0 ? 0 : 0.18);
     trim(box(0.52, 0.12, 0.02, 0, plateY, z + sign * 0.085), sign > 0 ? '#e8e6dc' : '#dbc348');
@@ -230,7 +254,11 @@ export function buildVehicleModel(typeName, detail = 1) {
       for (let i = 0; i < 7; i++) trim(box(0.032, 0.048, 0.004, (i - 3) * 0.058, plateY, z + sign * 0.097), '#343434');
     }
   }
-  trim(box(Math.min(W - 0.9, 1.0), Math.min(0.22, bumper - sill - 0.3), 0.03, 0, bumper - 0.17, F + 0.012), black);
+  const grille = Math.min(W - 0.9, 1.0);
+  trim(box(grille, Math.min(0.22, bumper - sill - 0.3), 0.03, 0, bumper - 0.17, F + 0.012), black);
+  if (detail) for (let row = 0; row < 3; row++) {
+    trim(box(grille - 0.07, 0.011, 0.012, 0, bumper - 0.205 + row * 0.03, F + 0.03), '#596269');
+  }
   trim(box(W - 0.7, 0.025, 0.02, 0, bumper - 0.04, F + 0.012), detail ? chrome : dark);
   const handleZ = spec.cabin === 'box' ? spec.ws[0] - 0.75 : spec.driverZ - 0.1;
   for (const s of [-1, 1]) {
@@ -242,6 +270,7 @@ export function buildVehicleModel(typeName, detail = 1) {
       const divider = handleZ - (typeName === 'sports' ? 0.56 : 0.42);
       trim(box(0.008, Math.max(0.1, belt - sill - 0.18), 0.015, s * (W / 2 + 0.003), (belt + sill) / 2, divider), '#252525');
       paint(box(0.027, 0.032, L * 0.54, s * (W / 2 - 0.002), belt - 0.18, 0));
+      trim(box(0.012, 0.035, L * 0.44, s * (W / 2 + 0.004), sill + 0.16, 0.03), '#292a2b');
     }
   }
 
@@ -289,16 +318,17 @@ export function buildVehicleModel(typeName, detail = 1) {
   const headY = bumper - 0.09, headW = heavy ? 0.3 : typeName === 'sports' ? 0.4 : 0.34;
   const tailY = spec.cabin === 'box' ? Math.min(roof - 0.6, bumper + 0.35) : Math.max(bumper - 0.08, Math.min(deck - 0.12, bumper + 0.05));
   for (const s of [-1, 1]) {
-    lamp('head', headW, 0.12, 0.05, s * (W / 2 - 0.12 - headW / 2), headY, F + 0.01);
-    lamp('ind' + (s > 0 ? 'L' : 'R'), 0.09, 0.07, 0.05, s * (W / 2 - 0.07), headY, F - 0.01);
+    const endX = W / 2 * (1 - endTaper);
+    lamp('head', headW, 0.10, 0.04, s * (endX - 0.12 - headW / 2), headY, F + 0.01);
+    lamp('ind' + (s > 0 ? 'L' : 'R'), 0.07, 0.058, 0.045, s * (endX - 0.07), headY, F - 0.01);
     if (spec.cabin === 'box') {
-      lamp('tail', 0.14, 0.32, 0.05, s * (W / 2 - 0.1), tailY, R - 0.01);
-      lamp('ind' + (s > 0 ? 'L' : 'R'), 0.14, 0.1, 0.05, s * (W / 2 - 0.1), tailY - 0.24, R - 0.01);
-      lamp('rev', 0.14, 0.08, 0.05, s * (W / 2 - 0.1), tailY + 0.21, R - 0.01);
+      lamp('tail', 0.14, 0.32, 0.05, s * (endX - 0.1), tailY, R - 0.01);
+      lamp('ind' + (s > 0 ? 'L' : 'R'), 0.14, 0.1, 0.05, s * (endX - 0.1), tailY - 0.24, R - 0.01);
+      lamp('rev', 0.14, 0.08, 0.05, s * (endX - 0.1), tailY + 0.21, R - 0.01);
     } else {
-      lamp('tail', 0.34, 0.12, 0.05, s * (W / 2 - 0.22), tailY, R - 0.01);
-      lamp('ind' + (s > 0 ? 'L' : 'R'), 0.1, 0.07, 0.05, s * (W / 2 - 0.1), tailY - 0.11, R - 0.01);
-      lamp('rev', 0.12, 0.07, 0.05, s * (W / 2 - 0.45), tailY - 0.11, R - 0.01);
+      lamp('tail', 0.34, 0.10, 0.045, s * (endX - 0.22), tailY, R - 0.01);
+      lamp('ind' + (s > 0 ? 'L' : 'R'), 0.1, 0.058, 0.045, s * (endX - 0.11), tailY - 0.083, R - 0.01);
+      lamp('rev', 0.12, 0.058, 0.045, s * (endX - 0.37), tailY - 0.083, R - 0.01);
     }
   }
   if (spec.lightBar) {

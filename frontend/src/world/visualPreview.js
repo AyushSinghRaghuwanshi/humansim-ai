@@ -92,8 +92,17 @@ export function visualPreview({ layout, camera, dayNight, city, player, interior
     ['aerial', new THREE.Vector3(-40, 65, 100), new THREE.Vector3(0, 0, -30), 15],
     ['edge', edge, new THREE.Vector3(12, 3, layout.half_extent + 50), 15],
     ['night', pavement, centre.clone().setY(2.4), 22],
-    ['cafe', new THREE.Vector3(0.3, 1.65, 3.8), new THREE.Vector3(-1, 1.25, -3.1), 15],
   ];
+  if (label === 'after') {
+    const car = traffic.cars.find((c) => c.parked && traffic.visuals?.types.get(c.type)?.close);
+    if (car) {
+      const stand = car.position.clone().setY(1.78);
+      stand.x += Math.sin(car.heading) * 5.2 - Math.cos(car.heading) * 3.1;
+      stand.z += Math.cos(car.heading) * 5.2 + Math.sin(car.heading) * 3.1;
+      shots.push(['car', stand, car.position.clone().setY(0.72), 17]);
+    }
+  }
+  shots.push(['cafe', new THREE.Vector3(0.3, 1.65, 3.8), new THREE.Vector3(-1, 1.25, -3.1), 15]);
   const status = document.createElement('output');
   status.style.cssText = 'position:fixed;bottom:0;left:0;z-index:100;background:#182530;color:white;padding:6px';
   status.textContent = 'Preparing visual comparison';

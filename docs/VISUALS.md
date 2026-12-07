@@ -14,9 +14,9 @@ Cafés, pubs, restaurants, markets, shops and schools have named staff during op
 
 The local harness exercises opening the café, preparing and charging for one order, and a resident arriving and leaving. Run `node frontend/scripts/visual-comparison.mjs interior british` with the dev server running, or replace `british` with `coventry` or `coastal`.
 
-Roads and rows of low-detail houses continue outside the playable rectangle. Coastal roads join a promenade. Instanced trees, rolling terrain, haze and the shoreline soften the distance. The player slows as they walk towards the invisible limit. Exterior scenery is visual only. The building, road, navigation and resident data are sourced from the same layout files.
+Outbound streets join a signposted ring road. Turn onto the ring at the junction and follow it for another lap, or use an exit to drive back into the town. Coastal uses the same circuit along its shoreline. The minimap shows the route, and you can park and walk on the approaches and ring. Traffic and resident journeys use the inner town's road and navigation graphs. Coventry has an empty hatchback parked near the opening for player driving.
 
-The fleet uses CC0 sedan, hatchback, SUV and sports-car meshes at distance, with each car's paint colour. Close vehicles use the detailed HumanSim meshes with revised wheels, body seams and front and rear plates. They retain the animated wheels and driver’s door, plus head, tail and brake lighting. Cloud cover, sunlight, fog and street lighting change with the time of day and weather. [Quaternius Cars Pack](https://quaternius.com/packs/cars.html)
+Sedans, hatchbacks, SUVs and sports cars use CC0 models at distance. Supported cars that begin parked also use those sculpted shells up close and while the player drives, with animated steering, spinning wheels, and headlights and brake lights set to the model's own geometry. Occupied cars have transparent HumanSim cabins with rounded bodywork and animated takeover doors. Directional daylight and contact shadows ground the vehicles, and storefront glazing has deeper shading under the frames and sills. [Quaternius Cars Pack](https://quaternius.com/packs/cars.html)
 
 ## Fixed-camera comparison
 
@@ -40,7 +40,11 @@ Each link opens a JPEG captured from the dev renderer at the same camera, time a
 | Coastal | Night | [Before](visuals/coastal-before-night.jpg) | [After](visuals/coastal-after-night.jpg) |
 | Coastal | Café | [Before](visuals/coastal-before-cafe.jpg) | [After](visuals/coastal-after-cafe.jpg) |
 
+The updated captures also show the close vehicle models. [British](visuals/british-after-car.jpg) · [Coventry](visuals/coventry-after-car.jpg) · [Coastal](visuals/coastal-after-car.jpg)
+
 The `504c244` revision introduced the comparison cameras before the visual changes. With the local Vite dev server running, `node frontend/scripts/visual-comparison.mjs after british` regenerates the British comparison. Use `coventry` or `coastal` for the other layouts. `smoke` in place of `after` exercises four normal startup frames and checks for console errors.
+
+Use `ring` in place of `after` to check the ring for obstructions, cross the former boundary at speed in a car, and get out by the road in a disposable browser session.
 
 ## Default performance
 
