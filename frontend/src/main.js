@@ -11,6 +11,7 @@ import { DayNight } from './world/dayNight.js';
 import { CollisionWorld } from './world/collision.js';
 import { preloadOutfits, OUTFITS, POLICE_OUTFITS, CHILD_OUTFITS } from './characters/people.js';
 import { ChildWalkers } from './npc/childWalkers.js';
+import { Companions } from './characters/companions.js';
 import { GameplayInput } from './player/gameplayInput.js';
 import { PauseMenu } from './ui/pauseMenu.js';
 import { Player } from './player/player.js';
@@ -131,6 +132,7 @@ async function start() {
   });
 
   const npcs = new Wanderers(town, npcOutfits, quality.shadows);
+  const companions = new Companions(scene, npcs.people); // dogs and pregnancy bumps: looks only
   const director = new ResidentDirector(town, npcs.people, settings, dayNight);
   town.residentDirector = director;
   const modelUrl = (key) => `${import.meta.env.BASE_URL}models/${RESIDENT_MODELS[key].file}`;
@@ -521,7 +523,7 @@ async function start() {
   const smokeRing = smoke && benchParams.get('smoke') === 'ring';
   const bench = benchParams.has('bench') ? new Benchmark({ settings, director, renderer, params: benchParams }) : null;
   const benchFocus = bench ? player.position.clone() : null;
-  const preview = visualPreview({ layout, camera, dayNight, city, player, interiors, streetLights, traffic });
+  const preview = visualPreview({ layout, camera, dayNight, city, player, interiors, streetLights, traffic, companions });
   if ((smoke || preview) && (await traffic.visuals?.distantReady) === false) {
     throw new Error('The comparison could not load the distant vehicle models.');
   }
@@ -663,6 +665,7 @@ async function start() {
         },
       });
       npcs.update(dt, player, camera, quality.fogFar, focus);
+      companions.update(dt);
       police.update(dt);
       jobPrompt = playing ? missions.update(dt) : null;
       pickups.update(dt, driving.driving ? driving.car.position : player.position, !player.down && !player.arrested);

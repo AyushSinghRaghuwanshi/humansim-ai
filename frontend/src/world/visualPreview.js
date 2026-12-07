@@ -76,7 +76,7 @@ export function checkInterior(interiors) {
 }
 
 // A fixed set of cameras for comparing the same view across visual changes.
-export function visualPreview({ layout, camera, dayNight, city, player, interiors, streetLights, traffic }) {
+export function visualPreview({ layout, camera, dayNight, city, player, interiors, streetLights, traffic, companions }) {
   if (!import.meta.env.DEV) return null;
   const label = new URLSearchParams(location.search).get('visuals');
   if (!['before', 'after', 'preview'].includes(label)) return null;
@@ -127,6 +127,23 @@ export function visualPreview({ layout, camera, dayNight, city, player, interior
       shots.push(['hospital', eye, new THREE.Vector3(site.x, eye.y + 4, site.z), 11]);
     }
   }
+  if (label === 'after' && companions) {
+    // A dog walker, then a pregnant resident, seen from a few metres away.
+    // Both stand on the café's pavement for the picture, side on to the camera.
+    const spot = (person, along) => {
+      const at = new THREE.Vector3(cafe.entrance.x, 0, cafe.entrance.z).addScaledVector(outward, 3)
+        .add(new THREE.Vector3(outward.z * along, 0, -outward.x * along));
+      at.y = city.heightAt(at.x, at.z);
+      person.object3d.position.copy(at);
+      person.heading = Math.atan2(outward.z, -outward.x);
+      person.object3d.rotation.y = person.heading;
+      return [at.clone().addScaledVector(outward, 3.4).setY(at.y + 1.3), at.clone().setY(at.y + 0.75)];
+    };
+    const dog = companions.dogs.find((d) => d.owner.object3d.parent);
+    if (dog) shots.push(['dog', null, null, 10, dog.owner, () => spot(dog.owner, -6)]);
+    const mother = companions.mothers.find((m) => m.object3d.parent);
+    if (mother) shots.push(['pregnant', null, null, 10, mother, () => spot(mother, 6)]);
+  }
   shots.push(['cafe', new THREE.Vector3(0.3, 1.65, 3.8), new THREE.Vector3(-1, 1.25, -3.1), 15]);
   const status = document.createElement('output');
   status.style.cssText = 'position:fixed;bottom:0;left:0;z-index:100;background:#182530;color:white;padding:6px';
@@ -135,7 +152,13 @@ export function visualPreview({ layout, camera, dayNight, city, player, interior
   return async (renderer, renderExterior) => {
     const town = layout.source ? 'coventry' : new URLSearchParams(location.search).get('town') ?? 'british';
     await new Promise((resolve) => setTimeout(resolve, 2500));
-    for (const [index, [name, eye, target, hour]] of shots.entries()) {
+    for (const [index, [name, shotEye, shotTarget, hour, subject, pose]] of shots.entries()) {
+      const [eye, target] = pose ? pose() : [shotEye, shotTarget];
+      if (subject) {
+        // Show the resident even if the policy has them indoors, and let their dog catch up.
+        subject.object3d.visible = true;
+        for (let i = 0; i < 30; i++) companions.update(0.05);
+      }
       if (name === 'cafe' && !interiors.mode) {
         interiors.enter(cafe, interiors.byBuilding.get(cafe.id)?.node);
         player.object3d.visible = false;

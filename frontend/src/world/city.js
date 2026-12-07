@@ -85,7 +85,7 @@ function addMappedStreets(layout, root) {
   const mesh = new THREE.Mesh(paths, TX.photoMaterial('asphalt_02', { tile: 5, color: '#c9c9c9' }));
   mesh.receiveShadow = true;
   root.add(mesh);
-  const grass = new THREE.MeshStandardMaterial({ map: TX.grassTexture(), color: '#b4c69c', roughness: 1 });
+  const grass = new THREE.MeshStandardMaterial({ map: TX.grassTexture(), color: '#93a57e', roughness: 1 });
   for (const park of layout.blocks) {
     root.add(flatPlane(park.x1 - park.x0, park.z1 - park.z0, grass,
       (park.x0 + park.x1) / 2, 0.005, (park.z0 + park.z1) / 2, 5));
@@ -165,7 +165,7 @@ function addBlocks(layout, root) {
   const kerbHeight = layout.sidewalk_height;
   const sw = layout.sidewalk_width;
   const paving = TX.photoMaterial('concrete_pavement', { tile: 3 });
-  const grass = new THREE.MeshStandardMaterial({ map: TX.grassTexture(), color: '#b4c69c', roughness: 1 });
+  const grass = new THREE.MeshStandardMaterial({ map: TX.grassTexture(), color: '#93a57e', roughness: 1 });
 
   // A bigger town has dozens of blocks, so all slabs go in one mesh and all lawns in another.
   const slabs = [];

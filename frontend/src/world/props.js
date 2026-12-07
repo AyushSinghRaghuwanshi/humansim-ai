@@ -80,7 +80,7 @@ export function buildProps(layout, root, { shadows }) {
     ]);
     scatter(branches, bark, trees);
     const leaves = scatter(crown, new THREE.MeshStandardMaterial({ roughness: 0.96 }), trees);
-    const palette = ['#3f7a35', '#5a8a36', '#4c7d44', '#3a6b3c', '#6f8f35', '#2f6a45'].map((hex) => new THREE.Color(hex));
+    const palette = ['#3b6531', '#4f7432', '#466b3f', '#355c37', '#5f7a33', '#2e5a3e'].map((hex) => new THREE.Color(hex));
     trees.forEach((_, i) => leaves.setColorAt(i, palette[i % palette.length]));
     trees.forEach((p) => circles.push({ x: p.x, z: p.z, r: 0.45 * (p.scale ?? 1), height: 2.6 * (p.scale ?? 1) }));
   }

@@ -21,7 +21,7 @@ url.search = new URLSearchParams(smoke ? { smoke: label } : { visuals: label, qu
 if (town !== 'british') url.searchParams.set('town', town);
 const views = ['street', 'aerial', 'edge', 'night', 'cafe'];
 // Extra cameras for the current renderer; 'car' is only taken where a close-detail car is parked.
-if (label === 'after') views.push('downtown', 'tunnel', 'hospital');
+if (label === 'after') views.push('downtown', 'tunnel', 'hospital', 'dog', 'pregnant');
 const files = views.map((name) =>
   new URL(`../../docs/visuals/${town}-${label}-${name}.jpg`, import.meta.url));
 const started = Date.now();

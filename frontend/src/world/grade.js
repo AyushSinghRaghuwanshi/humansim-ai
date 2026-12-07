@@ -12,7 +12,7 @@ if (!chunk.includes('HumanSimGrade')) {
 vec3 ACESFilmicToneMapping( vec3 color ) {
 	vec3 c = ACESFilmicBase( color );
 	float luma = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
-	c = mix( vec3( luma ), c, 1.32 );
+	c = mix( vec3( luma ), c, 1.18 );
 	c = saturate( c );
 	// Gentle S-curve: deeper shadows, same highlights.
 	return mix( c, c * c * ( 3.0 - 2.0 * c ), 0.3 );
