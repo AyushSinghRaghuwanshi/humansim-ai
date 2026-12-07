@@ -1,5 +1,39 @@
 import * as THREE from 'three';
 
+// Called by the dev-only smoke route in a disposable browser profile.
+export function checkInterior(interiors) {
+  const building = interiors.town.layout.buildings.find((b) => b.kind === 'cafe' && b.accessible);
+  const node = interiors.byBuilding.get(building.id).node;
+  const world = interiors.director.world;
+  world.closed.delete(node);
+  world.minute = 12 * 60;
+  const player = interiors.player;
+  player.position.set(building.entrance.x, 0, building.entrance.z);
+  if (!interiors.interact()) throw new Error('The café entrance is unavailable.');
+  interiors.updateFade(1);
+  const room = interiors.mode;
+  if (!room) throw new Error('The café did not open.');
+  const staff = [...room.people.actors.values()].find((actor) => actor.staff);
+  if (!staff) throw new Error('The open café has no staff.');
+  const position = staff.position;
+  player.position.set(position.x, 0, position.z + 1.95);
+  const offer = interiors.offer(interiors.nearbyTalker(true));
+  const balance = interiors.wallet.cash;
+  if (!offer || !interiors.startOrder(staff, offer)) throw new Error('Counter order could not start.');
+  for (let i = 0; room.order && i < 70; i++) interiors.update(0.05);
+  if (room.order || interiors.wallet.cash !== balance - offer.price || interiors.offer(staff)?.stock !== offer.stock - 1) {
+    throw new Error('Counter order did not charge for exactly one item.');
+  }
+  const resident = interiors.director.people[0].resident;
+  Object.assign(resident, { goal: node, indoors: true, reached: true, unavailable: false });
+  interiors.update(0.05);
+  const visitor = room.people.actors.get(resident.id);
+  if (!visitor?.route.length) throw new Error('A newly arrived resident did not enter the café.');
+  resident.indoors = false;
+  for (let i = 0; room.people.actors.has(resident.id) && i < 120; i++) interiors.update(0.05);
+  if (room.people.actors.has(resident.id)) throw new Error('A departing resident did not leave the café.');
+}
+
 // A fixed set of cameras for comparing the same view across visual changes.
 export function visualPreview({ layout, camera, dayNight, city, player, interiors, streetLights, traffic }) {
   if (!import.meta.env.DEV) return null;

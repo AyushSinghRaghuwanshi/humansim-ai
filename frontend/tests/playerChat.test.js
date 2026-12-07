@@ -25,6 +25,17 @@ const setup = (fetcher) => {
 };
 const where = { doing: 'walking to work', hour: 9, raining: false };
 
+test('the staff actor can accept an explicit order but ordinary chat cannot buy anything', async () => {
+  const staff = { id: -21, age: 33, occupation: 'barista', relationships: {}, traits: Array(8).fill(0.5) };
+  const venue = { place: 'Station Café', staff: 'Jamie Clarke', offer: { item: 'tea', price: 3, stock: 4 } };
+  const { chat } = setup(replies({ fact: null, line: 'I can get you a cup of tea.' }, { action: 'serve' }));
+  const chatting = await chat.reply(staff, 'What is on the menu?', { ...where, venue });
+  assert.equal(chatting.action, null);
+  const order = setup(replies({ fact: null, line: 'I’ll prepare a cup of tea for you.' }, { action: 'serve' }));
+  const accepted = await order.chat.reply(staff, 'I would like tea for $3, please.', { ...where, venue: { ...venue, mayServe: true } });
+  assert.equal(accepted.action, 'serve');
+});
+
 test('a resident answers in their own words, remembers the exchange, and it moves how they feel about you', async () => {
   const { resident, chat } = setup(replies({ line: "Go on then, why not. What's your name?", fact: null, feeling: 'warmer' }));
   const before = resident.relationships.player?.friendship ?? 0;

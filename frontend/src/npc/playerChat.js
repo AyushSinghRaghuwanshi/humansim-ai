@@ -25,7 +25,12 @@ export const WALKING_ACTIONS = {
   stop_walking_with_them: 'part ways here and go your own way (you have said goodbye)',
   wait_here: 'stop and wait here for them because they asked you to',
 };
-export const actionsFor = (walking) => (walking ? WALKING_ACTIONS : ACTIONS);
+export const actionsFor = (walking, venue) => {
+  if (!venue) return walking ? WALKING_ACTIONS : ACTIONS;
+  const actions = { stay: 'finish speaking here', resume: 'return to what you were doing' };
+  if (venue.mayServe) actions.serve = `accept their order for ${venue.offer.item} at $${venue.offer.price}`;
+  return actions;
+};
 
 const STORE = 'humansim.playerChats.v1';
 const ASSISTANT = /\b(assist you|how (?:can|may) i help|help you with|as an ai|language model|i'?m here to help|feel free to)\b/i;
@@ -71,8 +76,8 @@ function howTheyKnowPlayer(edge, turns) {
 
 const timeOfDay = (hour) => (hour < 5 ? 'the middle of the night' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : hour < 21 ? 'evening' : 'late evening');
 
-export function buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking = false, rejected }) {
-  const name = family.name(resident.id);
+export function buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking = false, rejected, venue }) {
+  const name = venue?.staff ?? family.name(resident.id);
   const lines = [
     `You are ${name}, ${resident.age}, ${resident.occupation ? `a ${resident.occupation.toLowerCase()}` : 'a local'} in a small English town.`,
     `Personality: ${personality(resident.traits)}.`,
@@ -80,7 +85,8 @@ export function buildChatPrompt({ resident, family, facts, history, said, doing,
     'Facts about your life (only these are true; never contradict them or make up other people, places or events):',
     ...facts.map((f) => `- [${f.id}] ${f.answer}`),
     `The person talking to you is ${howTheyKnowPlayer(edge, history.length)}.`,
-    walking ? 'You are walking along with them at the moment.' : 'You are standing with them in the street.',
+    venue ? `You and the player are inside ${venue.place}.`
+      : walking ? 'You are walking along with them at the moment.' : 'You are standing with them in the street.',
   ];
   if (history.length) {
     lines.push('What you two have said so far:');
@@ -88,7 +94,7 @@ export function buildChatPrompt({ resident, family, facts, history, said, doing,
   }
   lines.push(said ? `They just said: ${JSON.stringify(said)}` : 'They have just walked up to you and said hello.');
   lines.push(
-    'Answer as yourself, the way a real person in an English town talks in the street: casual spoken British English,',
+    'Answer as yourself in natural spoken British English.',
     'Use one complete sentence in spoken English, around 8–20 words. Answer the current message first.',
     'Your first sentence answers exactly what they just said (a question gets an answer, a suggestion gets a yes or a no); anything else comes after.',
     'You may ask something back, joke, disagree, be wary of a stranger, or say you are busy, whatever fits your personality and mood.',
@@ -101,16 +107,22 @@ export function buildChatPrompt({ resident, family, facts, history, said, doing,
     '3. "line": what you say out loud. If they asked something of you (to come along, to wait), say plainly whether you will; nobody has to.',
     '4. "feeling": how this leaves you feeling about them, "warmer", "same" or "cooler" (never said out loud).',
   );
+  if (venue?.staff) {
+    if (venue.offer) lines.push(`The available item is ${venue.offer.item} for $${venue.offer.price}. You have ${venue.offer.stock} left.`);
+    lines.push(venue.mayServe ? 'They have placed an order for that item. You may accept or decline it.'
+      : 'Only answer questions or chat. The player places orders through the counter prompt.');
+  }
   if (rejected) lines.push(`Your last answer was not usable because ${rejected}. Answer again.`);
   lines.push('Reply only as JSON {"heard":"what they mean","fact":"id or null","line":"what you say","feeling":"warmer|same|cooler"}.');
   return lines.join('\n');
 }
 
 // The second step, while the line is being spoken: having said it, what do they now do?
-export function buildActionPrompt({ name, said, line, heard, walking }) {
-  const actions = actionsFor(walking);
+export function buildActionPrompt({ name, said, line, heard, walking, venue }) {
+  const actions = actionsFor(walking, venue);
   return [
-    `You are ${name}. ${walking ? 'You have been walking along with someone.' : 'Someone has stopped you in the street.'}`,
+    `You are ${name}. ${venue ? `You are inside ${venue.place}.`
+      : walking ? 'You have been walking along with someone.' : 'Someone has stopped you in the street.'}`,
     said ? `They said: ${JSON.stringify(said)}` : 'They came up and said hello.',
     heard ? `You took that as: ${heard}.` : '',
     `You answered: ${JSON.stringify(line)}`,
@@ -228,11 +240,16 @@ export class PlayerChat {
 
   // Resolves to { line, feeling, action } or null with this.status saying why. onLine(line) is
   // called early, as soon as the line itself is written and has passed the checks.
-  async reply(resident, said, { doing, hour, raining, walking = false, onLine = null, trace, signal }) {
+  async reply(resident, said, { doing, hour, raining, walking = false, onLine = null, trace, signal, venue }) {
     const { world, family } = this;
-    const facts = questionFacts(resident, world, family, { doing, raining });
+    const first = venue?.staff?.split(' ')[0] ?? family.first(resident.id);
+    const facts = venue?.staff ? [
+      { id: 'name', answer: `My name is ${venue.staff}.`, keys: [first] },
+      { id: 'work', answer: `I work here as a ${resident.occupation}.`, keys: [resident.occupation] },
+    ] : questionFacts(resident, world, family, { doing, raining });
+    if (venue) facts.push({ id: 'inside', answer: `We are inside ${venue.place}.`, keys: [venue.place] });
     const history = this.history(resident.id);
-    const allowed = new Set([family.first(resident.id), ...facts.flatMap((f) => f.keys)].map((n) => n.toLowerCase()));
+    const allowed = new Set([first, ...facts.flatMap((f) => f.keys)].map((n) => n.toLowerCase()));
     for (const turn of history) for (const word of turn.text.match(/\b[A-Z][a-z]+\b/g) ?? []) allowed.add(word.toLowerCase());
     for (const word of said?.match(/\b[A-Z][a-z]+\b/g) ?? []) allowed.add(word.toLowerCase());
     const names = this.names();
@@ -250,7 +267,7 @@ export class PlayerChat {
           signal: AbortSignal.any([AbortSignal.timeout(attempt ? 9000 : 20_000), ...(signal ? [signal] : [])]),
           body: JSON.stringify({
             model: this.model, stream: true, think: false, keep_alive: '30m',
-            prompt: buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking, rejected }),
+            prompt: buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking, rejected, venue }),
             format: { type: 'object', properties: { heard: { enum: HEARD }, fact: { enum: [null, ...facts.map((f) => f.id)] },
               line: { type: 'string' }, feeling: { enum: ['warmer', 'same', 'cooler'] } },
             required: ['heard', 'fact', 'line', 'feeling'] },
@@ -298,7 +315,7 @@ export class PlayerChat {
       }
       const feeling = ['warmer', 'same', 'cooler'].includes(reply?.feeling) ? reply.feeling : 'same';
       const heard = HEARD.includes(reply?.heard) ? reply.heard : null;
-      const action = await this.decide({ name: family.name(resident.id), said, line: spoken, heard, walking, signal });
+      const action = await this.decide({ name: venue?.staff ?? family.name(resident.id), said, line: spoken, heard, walking, signal, venue });
       if (signal?.aborted) return null;
       if (said) this.remember(resident.id, 'player', said);
       this.remember(resident.id, 'resident', spoken);
@@ -314,15 +331,15 @@ export class PlayerChat {
 
   // Having said their line, the resident decides what to do (asked while the line is spoken, so
   // it adds no wait before the voice). If that can't be asked, they simply carry on as they were.
-  async decide({ name, said, line, heard, walking, signal }) {
-    const actions = actionsFor(walking);
+  async decide({ name, said, line, heard, walking, signal, venue }) {
+    const actions = actionsFor(walking, venue);
     try {
       const response = await this.fetcher('http://localhost:11434/api/generate', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         signal: AbortSignal.any([AbortSignal.timeout(8_000), ...(signal ? [signal] : [])]),
         body: JSON.stringify({
           model: this.model, stream: false, think: false, keep_alive: '30m',
-          prompt: buildActionPrompt({ name, said, line, heard, walking }),
+          prompt: buildActionPrompt({ name, said, line, heard, walking, venue }),
           format: { type: 'object', properties: { action: { enum: Object.keys(actions) } }, required: ['action'] },
           options: { temperature: 0.2, num_predict: 20 },
         }),

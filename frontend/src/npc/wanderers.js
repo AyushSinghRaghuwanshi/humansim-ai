@@ -393,7 +393,7 @@ export class Wanderer {
   move(dt, player, wantedSpeed) {
     const pos = this.position;
     // Step aside if the player walks into us (unless we're lying down or after them).
-    if (this.standing && this.state !== 'fight' && this.state !== 'chase' && this.state !== 'cuffing') {
+    if (!player.absent && this.standing && this.state !== 'fight' && this.state !== 'chase' && this.state !== 'cuffing') {
       const ax = pos.x - player.position.x, az = pos.z - player.position.z;
       const gap = Math.hypot(ax, az);
       if (gap < 0.8 && gap > 1e-4) {
@@ -622,7 +622,7 @@ export class Wanderers {
     for (const person of this.people) {
       const distance = person.position.distanceTo(observer);
       this.sphere.center.set(person.position.x, person.position.y + 0.9, person.position.z);
-      const onScreen = !camera || (distance < farthest && this.frustum.intersectsSphere(this.sphere));
+      const onScreen = camera !== false && (!camera || (distance < farthest && this.frustum.intersectsSphere(this.sphere)));
       person.object3d.visible = person.visible && onScreen;
       // Close up: every frame. Across the street: every other frame. Off screen: rarely.
       person.animateEvery = !onScreen ? 12 : distance < 25 ? 1 : distance < 60 ? 2 : 4;
@@ -640,7 +640,7 @@ export class Wanderers {
     this.recycleTimer -= dt;
     if (this.recycleTimer <= 0) {
       this.recycleTimer = 1;
-      this.recycle(player.position, camera);
+      if (camera !== false) this.recycle(player.position, camera);
     }
     this.pairUp(dt);
     // Nudge apart anyone standing inside someone else. n^2, but n is small.

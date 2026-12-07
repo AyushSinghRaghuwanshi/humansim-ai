@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import { Person } from '../characters/people.js';
 import { seededRandom } from './random.js';
 import { CollisionWorld } from './collision.js';
 import { formatHours } from './openingHours.js';
 import { blobShadowTexture } from './textures.js';
+import { PLAYER_MAX_HEALTH } from '../combat/rules.js';
+import { RoomPeople } from './roomPeople.js';
+import { VenueService } from './venueService.js';
 
 const WIDTH = 9;
 const DEPTH = 10;
@@ -146,9 +148,10 @@ function contactShadows(furniture) {
 }
 
 export class Interiors {
-  constructor({ town, director, player, view, hud, fade }) {
-    Object.assign(this, { town, director, player, view, hud, fade });
+  constructor({ town, director, player, view, hud, fade, wallet, childWalkers }) {
+    Object.assign(this, { town, director, player, view, hud, fade, wallet, childWalkers });
     this.byBuilding = new Map(town.layout.destinations.map((d) => [d.building, d]));
+    this.services = new Map();
     this.mode = null;
     this.transition = null;
     this.fadeAge = 0;
@@ -163,8 +166,75 @@ export class Interiors {
     return Math.hypot(this.player.position.x, this.player.position.z - EXIT) < 1.4;
   }
 
+  canTalk(actor, limit = 4) {
+    return this.mode && !this.transition && actor?.resident && !actor.leaving
+      && this.mode.people.actors.get(actor.resident.id) === actor
+      && actor.position.distanceTo(this.player.position) < limit;
+  }
+
+  nearbyTalker(staffOnly = false) {
+    if (!this.mode || this.player.down || this.player.arrested) return null;
+    let nearest = null, distance = 2.6;
+    for (const actor of this.mode.people.actors.values()) {
+      if ((!staffOnly || actor.staff) && this.canTalk(actor, distance)) {
+        nearest = actor;
+        distance = actor.position.distanceTo(this.player.position);
+      }
+    }
+    return nearest;
+  }
+
+  offer(actor) {
+    return actor?.staff && !actor.route.length && this.canTalk(actor, 2.6) && !this.mode.order
+      ? this.mode.service.offer(this.director.world) : null;
+  }
+
+  conversation(actor, order) {
+    const { service, building } = this.mode;
+    const offer = actor.staff ? service.offer(this.director.world) : null;
+    return { place: building.name, staff: actor.staff ? actor.name : null, offer,
+      mayServe: Boolean(order && offer && offer.item === order.item && offer.price === order.price) };
+  }
+
+  startOrder(actor, offer) {
+    const current = this.offer(actor);
+    if (!current || current.item !== offer.item || current.price !== offer.price) return false;
+    this.mode.order = { actor, seconds: 0.75 };
+    this.mode.people.prepare(actor);
+    this.hud.showNotice(`${actor.name} is preparing ${offer.item}.`);
+    return true;
+  }
+
+  update(dt) {
+    const { mode } = this;
+    mode.people.update(dt, this.player);
+    if (!mode.order) return;
+    const { actor } = mode.order;
+    if (!this.canTalk(actor, 3.6) || !mode.service.isOpen(this.director.world)) {
+      mode.order = null;
+      this.hud.showNotice('Order cancelled.');
+      return;
+    }
+    if (actor.route.length) return;
+    mode.order.seconds -= dt;
+    if (mode.order.seconds > 0) return;
+    mode.order = null;
+    const sale = mode.service.deliver(this.director.world, this.wallet);
+    if (!sale) {
+      this.hud.showNotice('The order could not be filled.');
+      return;
+    }
+    this.player.health = Math.min(PLAYER_MAX_HEALTH, this.player.health + sale.comfort);
+    this.hud.showNotice(`Received ${sale.item} for $${sale.price}.`);
+  }
+
   prompt() {
-    if (this.mode) return this.atExit ? 'E  leave building' : null;
+    if (this.mode) {
+      if (this.atExit) return 'E  leave building';
+      const actor = this.nearbyTalker();
+      const offer = this.offer(this.nearbyTalker(true));
+      return [actor && `E  talk to ${actor.name} · Hold R to speak`, offer && `F  order ${offer.item} · $${offer.price}`].filter(Boolean).join('  ·  ') || null;
+    }
     const building = this.nearby();
     if (!building) return null;
     const world = this.director.world;
@@ -210,7 +280,8 @@ export class Interiors {
     scene.add(new THREE.HemisphereLight('#fff2de', '#8f7e6e', 1.7));
     const floor = floorSurface(building.kind);
     scene.add(floor);
-    const furniture = roomFurniture(building.kind);
+    const kind = this.childWalkers?.school === node && building.kind === 'community_centre' ? 'school' : building.kind;
+    const furniture = roomFurniture(kind);
     const shadows = contactShadows(furniture);
     scene.add(shadows);
     const walls = [
@@ -258,20 +329,15 @@ export class Interiors {
       const { x0, x1, z0, z1 } = box(p);
       return new THREE.Box3(new THREE.Vector3(x0, p.bottom, z0), new THREE.Vector3(x1, p.bottom + p.height, z1));
     });
-    for (const npc of this.director.people) {
-      const r = npc.resident;
-      if (!r.indoors || r.goal !== node || r.unavailable) continue;
-      const rand = seededRandom(121 + r.id);
-      const body = new Person(npc.outfit, rand, { castShadow: false });
-      body.object3d.position.set((rand() - 0.5) * 7, 0, (rand() - 0.5) * 6);
-      collision.resolve(body.object3d.position, 0.35);
-      body.object3d.rotation.y = rand() * Math.PI * 2;
-      body.update(0.1, 0);
-      scene.add(body.object3d);
-    }
+    if (!this.services.has(building.id)) this.services.set(building.id, new VenueService(building, node, kind));
+    const service = this.services.get(building.id);
+    const people = new RoomPeople({ director: this.director, scene, collision, service, kind, node,
+      width: WIDTH, depth: DEPTH, exit: { x: 0, z: EXIT }, childWalkers: this.childWalkers });
+    people.sync(true);
     const viewState = this.view.setEnvironment(blockers, () => 0);
-    this.mode = { scene, room, geometry, material, floor, shadows, collision, viewState, outside: this.player.position.clone(),
+    this.mode = { scene, room, geometry, material, floor, shadows, collision, viewState, service, people, outside: this.player.position.clone(),
       heading: this.player.heading, yaw: this.view.yaw, pitch: this.view.pitch, building };
+    this.mode.streetObserver = { position: this.mode.outside, arrested: true, absent: true };
     this.player.position.set(0, 0, EXIT - 0.35);
     this.player.heading = Math.PI;
     this.player.velocity.set(0, 0, 0);
@@ -284,6 +350,7 @@ export class Interiors {
 
   exit() {
     const mode = this.mode;
+    mode.people.dispose();
     this.town.scene.add(this.player.object3d);
     this.player.position.copy(mode.outside);
     this.player.heading = YAW[mode.building.facing] ?? mode.heading;

@@ -6,6 +6,14 @@ The British shopfronts use a subdued paint palette. Brick, stone and render have
 
 Rooms are built on entry and released on exit. Cafés have tables, chairs, counters and pendant lights. Pubs have bars and stools. Shops have stocked shelves, homes have living and kitchen furniture, and schools and workplaces have purpose-built desks. Floors use procedural wood or tile, with soft contact shadows beneath furniture.
 
+### People indoors
+
+The town clock and resident policy keep running while the player is inside. Residents walk around furniture to the seats, desks and aisles that fit their current activity. They enter when their town trip arrives and leave when it takes them somewhere else. Children who reach the school venue appear in its classroom.
+
+Cafés, pubs, restaurants, markets, shops and schools have named staff during opening hours. With the local model enabled using **L**, use **E** for a greeting or hold **R** to ask staff and adult residents questions. At a staffed counter, **F** requests the item and price shown on screen. The staff member decides whether to accept. Payment and stock change on delivery, and stock replenishes on the next in-game day. Counter purchases provide a small health benefit.
+
+The local harness exercises opening the café, preparing and charging for one order, and a resident arriving and leaving. Run `node frontend/scripts/visual-comparison.mjs interior british` with the dev server running, or replace `british` with `coventry` or `coastal`.
+
 Roads and rows of low-detail houses continue outside the playable rectangle. Coastal roads join a promenade. Instanced trees, rolling terrain, haze and the shoreline soften the distance. The player slows as they walk towards the invisible limit. Exterior scenery is visual only. The building, road, navigation and resident data are sourced from the same layout files.
 
 The fleet uses CC0 sedan, hatchback, SUV and sports-car meshes at distance, with each car's paint colour. Close vehicles use the detailed HumanSim meshes with revised wheels, body seams and front and rear plates. They retain the animated wheels and driver’s door, plus head, tail and brake lighting. Cloud cover, sunlight, fog and street lighting change with the time of day and weather. [Quaternius Cars Pack](https://quaternius.com/packs/cars.html)

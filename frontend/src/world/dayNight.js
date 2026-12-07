@@ -109,8 +109,12 @@ export class DayNight {
     return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
 
-  update(dt, focus, city, raining = false) {
+  advanceClock(dt) {
     this.hours = (this.hours + (dt * this.timeScale * 24) / (this.minutesPerDay * 60)) % 24;
+  }
+
+  update(dt, focus, city, raining = false) {
+    this.advanceClock(dt);
     this.overcast = THREE.MathUtils.lerp(this.overcast, Number(raining), 1 - Math.exp(-0.5 * dt));
     this.cloudTime += dt;
     // Keep one daylight cycle for all maps and trained resident schedules.
