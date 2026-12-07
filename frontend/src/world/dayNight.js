@@ -26,8 +26,8 @@ export class DayNight {
     scene.add(this.sky);
     const u = this.sky.material.uniforms;
     // A little haze softens the midday glare.
-    u.turbidity.value = 5.4;
-    u.rayleigh.value = 1.3;
+    u.turbidity.value = 3.2;
+    u.rayleigh.value = 2.1;
     u.mieCoefficient.value = 0.005;
     u.mieDirectionalG.value = 0.8;
     u.cloudCoverage.value = this.clouds ? 0.42 : 0;
@@ -70,9 +70,10 @@ export class DayNight {
     scene.add(this.moon);
     scene.add(this.moon.target);
 
-    scene.fog = new THREE.Fog('#cbd8e0', quality.fogFar * 0.31, quality.fogFar);
+    // Clear air: the haze starts well out and only closes in at the skyline.
+    scene.fog = new THREE.Fog('#b4cde2', quality.fogFar * 0.42, quality.fogFar * 1.6);
     this.sunDir = new THREE.Vector3();
-    this.fogDay = new THREE.Color('#cbd8e0').multiplyScalar(1.6);
+    this.fogDay = new THREE.Color('#b4cde2');
     this.fogRain = new THREE.Color('#a8b2b7');
     this.fogDusk = new THREE.Color('#f0b58a');
     this.fogNight = new THREE.Color('#0b1430');
@@ -130,13 +131,13 @@ export class DayNight {
     this.sky.material.uniforms.sunPosition.value.copy(this.sunDir);
     this.sky.material.uniforms.time.value = this.cloudTime;
     this.sky.material.uniforms.cloudCoverage.value = this.clouds ? 0.42 + this.overcast * 0.42 : 0;
-    this.sky.material.uniforms.turbidity.value = 5.4 + this.overcast * 4;
+    this.sky.material.uniforms.turbidity.value = 3.2 + this.overcast * 6;
     this.sky.visible = this.nightFactor < 0.97;
     this.scene.background = this.sky.visible ? null : this.nightSky;
     this.stars.material.opacity = smoothstep(0.6, 1, this.nightFactor);
     this.stars.visible = this.stars.material.opacity > 0.01;
     this.stars.position.copy(focus);
-    this.sky.material.uniforms.rayleigh.value = 1.2 + golden * 1.8;
+    this.sky.material.uniforms.rayleigh.value = 2.1 + golden * 1.2;
 
     this.sun.position.copy(focus).addScaledVector(this.sunDir, 120);
     this.sun.target.position.copy(focus);
@@ -158,7 +159,7 @@ export class DayNight {
 
     this.scene.fog.color.copy(this.fogDay).lerp(this.fogRain, this.overcast).lerp(this.fogDusk, golden).lerp(this.fogNight, this.nightFactor);
     // Darker by day to take the edge off, brighter by night so you can still see the street.
-    this.renderer.toneMappingExposure = 0.53 + 0.43 * this.nightFactor;
+    this.renderer.toneMappingExposure = 0.6 + 0.36 * this.nightFactor;
 
     for (const { material, max, min = 0 } of city.nightMaterials) {
       material.emissiveIntensity = min + (max - min) * this.nightFactor;

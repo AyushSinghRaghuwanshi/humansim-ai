@@ -200,8 +200,13 @@ export function buildBuildings(layout, root, quality = {}) {
     const wallH = plan.wallHeight;
     const rand = plan.rand;
     const wall = new THREE.Color(style.wall).offsetHSL(0, 0, plan.wallJitter);
-    if (british && (shop || b.kind === 'home' || b.kind === 'apartment')) {
+    if (british && b.kind === 'home') {
       wall.set(['#9a5541', '#ad7158', '#8a5245', '#a05d45'][b.style % 4]).offsetHSL(0, 0, plan.wallJitter);
+    } else if (british && (shop || b.kind === 'apartment')) {
+      // A high street mixes brick with painted render: cream, sage, sky, coral, mustard, teal.
+      const painted = ['#e8dcc0', '#9fbf9a', '#8fb8d6', '#e59a80', '#e3bf5c', '#6fa9a4', '#d98c9e', '#f1ece0'];
+      wall.set(idx % 3 === 0 ? ['#9a5541', '#ad7158', '#8a5245'][b.style % 3] : painted[(idx * 7 + b.style) % painted.length])
+        .offsetHSL(0, 0, plan.wallJitter);
     } else if (british && !office) {
       wall.set(['#ae9e81', '#aaa194', '#b4a488', '#a79682'][b.style % 4]).offsetHSL(0, 0, plan.wallJitter);
     }
@@ -369,7 +374,7 @@ export function buildBuildings(layout, root, quality = {}) {
   const detailMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.76 });
   const roofTiles = BT.roofTileTexture();
   const materials = {
-    roof: new THREE.MeshStandardMaterial({ map: TX.roofTexture(), roughness: 1 }),
+    roof: new THREE.MeshStandardMaterial({ map: TX.roofTexture(), color: '#9a9ea3', roughness: 1 }),
     tiles: new THREE.MeshStandardMaterial({ map: roofTiles, bumpMap: detail ? roofTiles : null, bumpScale: 0.05, vertexColors: true, roughness: 0.82 }),
     detail: detailMaterial, near: detailMaterial,
     awning: new THREE.MeshStandardMaterial({ map: awnings.texture, roughness: 0.9, side: THREE.DoubleSide }),
