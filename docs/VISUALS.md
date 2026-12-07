@@ -40,11 +40,51 @@ Each link opens a JPEG captured from the dev renderer at the same camera, time a
 | Coastal | Night | [Before](visuals/coastal-before-night.jpg) | [After](visuals/coastal-after-night.jpg) |
 | Coastal | Café | [Before](visuals/coastal-before-cafe.jpg) | [After](visuals/coastal-after-cafe.jpg) |
 
-The updated captures also show the close vehicle models. [British](visuals/british-after-car.jpg) · [Coventry](visuals/coventry-after-car.jpg) · [Coastal](visuals/coastal-after-car.jpg)
-
 The `504c244` revision introduced the comparison cameras before the visual changes. With the local Vite dev server running, `node frontend/scripts/visual-comparison.mjs after british` regenerates the British comparison. Use `coventry` or `coastal` for the other layouts. `smoke` in place of `after` exercises four normal startup frames and checks for console errors.
 
 Use `ring` in place of `after` to check the ring for obstructions, cross the former boundary at speed in a car, and get out by the road in a disposable browser session.
+
+## Downtown overhaul (December 2026)
+
+Aimed at a sunny, urban, colourful downtown. The layout files are unchanged: every addition sits on top of the published buildings, roads and navigation graph, and the trained policies see the same town.
+
+- **Downtown.** Glass and stone towers rise from the office blocks, taller towards the middle of town, with set-back tiers, a plant storey and a mast on the tallest. Rooftop billboards carry made-up brands (Kestrel Cola, Halcyon Mobile and others). A skyline of distant towers stands past the ring road in every direction.
+- **Colour and light.** A colour grade folded into tone mapping (no extra pass) adds saturation and contrast. The white haze is pushed out to the skyline, the sky is a deeper blue and the sun is warmer and stronger. British shops and flats mix painted render (cream, sage, sky, coral, mustard, teal) with brick. A photographed concrete texture adds stains and grain to every facade.
+- **Trees and plants.** Street trees have leafy cut-out crowns instead of solid balls. Bushes are soft: a car pushes through them and they flatten, then spring back. Some bushes have a ring of flowers. Tree trunks, walls and buildings stay solid.
+- **Endless loop.** Each outbound road crosses the ring road into a tunnel through a grassy hill. Half way through, you are carried to the middle of the matching tunnel on the far side of town, facing the same way, and drive back in. The far end of each tunnel glows like daylight, so the hand-over is not visible. Coastal has its loop east to west only, because the sea is to the south.
+- **Hospital.** Town General Hospital stands outside the north-east bend of the ring road, with an A&E entrance, ambulance bays, two parked ambulances with chequered livery, a car park and a rooftop helipad.
+- **People.** Some adult residents walk a dog on a lead, and some women are visibly pregnant. These are looks only, chosen by resident id. Where residents go still comes from the trained policy.
+- **Rooms.** Rooms gain framed pictures, windows onto the street, potted plants and, in cafés, restaurants and pubs, a chalk menu board. All of it is decoration, so routes and seats are unchanged.
+
+| View | British | Coventry | Coastal |
+| --- | --- | --- | --- |
+| Downtown street | [British](visuals/british-after-downtown.jpg) | [Coventry](visuals/coventry-after-downtown.jpg) | [Coastal](visuals/coastal-after-downtown.jpg) |
+| Loop tunnel | [British](visuals/british-after-tunnel.jpg) | [Coventry](visuals/coventry-after-tunnel.jpg) | [Coastal](visuals/coastal-after-tunnel.jpg) |
+| Hospital | [British](visuals/british-after-hospital.jpg) | [Coventry](visuals/coventry-after-hospital.jpg) | [Coastal](visuals/coastal-after-hospital.jpg) |
+| Dog walker | [British](visuals/british-after-dog.jpg) | [Coventry](visuals/coventry-after-dog.jpg) | [Coastal](visuals/coastal-after-dog.jpg) |
+| Pregnant resident | [British](visuals/british-after-pregnant.jpg) | [Coventry](visuals/coventry-after-pregnant.jpg) | [Coastal](visuals/coastal-after-pregnant.jpg) |
+
+The fixed street, aerial, edge, night and café cameras above also show the overhaul. `frontend/tests/loopTunnels.test.js` checks every tunnel hand-over in the three layouts.
+
+### Frame rate after the overhaul
+
+Same laptop (Intel UHD Graphics, Direct3D 11), medium preset, 70 residents, 45 moving and 30 parked vehicles. Each run was taken back to back with headless Chrome at 1244 × 608, with resident training running in the background. Absolute numbers are therefore not comparable with the older benchmark under Default performance, only with each other.
+
+| Revision | Mean fps | 95th-percentile frame time | Draw calls | Triangles |
+| --- | ---: | ---: | ---: | ---: |
+| Before the overhaul (`b85772a`) | 34.9 | 34.9 ms | 157 | 0.95 million |
+| After the overhaul | 33.5–34.8 | 35.0 ms | 196 | 0.97 million |
+
+### What still differs from commercial open-world games
+
+Commercial games of this kind get their look from artist-made, photo-textured buildings and vehicles, baked lighting and console-class GPUs. This town is generated in code from the layout and runs in a browser on integrated graphics. Gaps that remain:
+
+- Building facades are painted canvas textures with some photo weathering, not photographed materials. Walls are flat planes with painted depth rather than modelled recesses.
+- Cars are the CC0 Quaternius set and HumanSim's own procedural meshes. They have wheels, lamps and plates, but not the detailed glossy models of a commercial game.
+- Shadows reach about 45 m from the player, and there are no real-time reflections in glass, only a blurred sky.
+- Off-road, the hills still end about 340 m past the town; the loop works along the roads.
+- The night street view still has an over-strong lamp glow.
+- The fixed Coventry street camera sits inside a mapped building.
 
 ## Default performance
 
