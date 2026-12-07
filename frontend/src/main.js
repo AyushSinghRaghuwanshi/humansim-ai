@@ -527,6 +527,7 @@ async function start() {
   if ((smoke || preview) && (await traffic.visuals?.distantReady) === false) {
     throw new Error('The comparison could not load the distant vehicle models.');
   }
+  if (smoke || preview) await traffic.visuals?.mintReady;
   if (preview) hud.start.classList.add('hidden');
   // ?capture: expose a few objects so scripts/capture.mjs can place the camera for doc screenshots.
   if (benchParams.has('capture')) window.__shots = { view, player, inspector, director, demo, traffic, settings, layout, heightAt: city.heightAt };

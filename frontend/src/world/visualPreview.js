@@ -105,6 +105,17 @@ export function visualPreview({ layout, camera, dayNight, city, player, interior
       stand.z += Math.cos(car.heading) * 4.6 + Math.sin(car.heading) * 2.6;
       shots.push(['car', stand, car.position.clone().setY(car.position.y + 0.7), 16]);
     }
+    // A car parked at the kerb near the centre, drawn with its realistic model (mintCars.js).
+    // Falls back to any parked car where none near has one, so the view always exists.
+    const nearest = (cars) => cars.sort((a, b) => a.position.distanceTo(centre) - b.position.distanceTo(centre))[0];
+    const parked = nearest(traffic.cars.filter((c) => c.kerbParked && traffic.visuals?.slots.get(c)?.mint))
+      ?? nearest(traffic.cars.filter((c) => c.parked)) ?? car;
+    if (parked) {
+      const stand = parked.position.clone().setY(parked.position.y + 1.5);
+      stand.x += Math.sin(parked.heading) * 4.4 - Math.cos(parked.heading) * 3.2;
+      stand.z += Math.cos(parked.heading) * 4.4 + Math.sin(parked.heading) * 3.2;
+      shots.push(['parked', stand, parked.position.clone().setY(parked.position.y + 0.65), 16]);
+    }
   }
   if (label === 'after') {
     // Downtown: from the street below the tallest office block, looking up past its tower.

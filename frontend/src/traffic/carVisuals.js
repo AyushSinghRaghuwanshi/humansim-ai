@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildVehicleModel, buildWheel, buildDoor, buildDoorGlass, paintedMaterial } from './vehicleModels.js';
 import { blobShadowTexture, lightPoolTexture } from '../world/textures.js';
+import { mintModelFor, loadMintCar } from './mintCars.js';
 
 // Draws every vehicle with instanced meshes: per type one mesh for the bodywork (paint and
 // trim in one, see paintedMaterial) and one for the glass; shared meshes for all wheels, all
@@ -18,6 +19,7 @@ const NEAR = 45;
 const WHEELS_VISIBLE = [35, 55, 80]; // by vehicle detail
 const POOLS_VISIBLE = 90;
 const DISTANT_TYPES = ['sedan', 'hatchback', 'suv', 'sports'];
+const MINT_RANGE = [0, 38, 55]; // by vehicle detail: how near a parked car shows its realistic model
 
 const LAMP = {
   headOff: new THREE.Color('#e4ecf0').multiplyScalar(0.9), // clear lens over a chrome reflector
@@ -113,13 +115,36 @@ export class CarVisuals {
       entry.glass = add(new THREE.InstancedMesh(model.glass, glass, entry.count), false);
     }
 
+    // Realistic models for parked cars near the camera (see mintCars.js). A car that can show
+    // one wears that model's colour on every mesh, so nothing changes colour as it swaps.
+    this.mintRange = MINT_RANGE[detail] ?? 38;
+    this.mint = new Map(); // file -> {mesh, count}
+    const mintFor = (car) => (this.mintRange ? mintModelFor(car.type, car.colour) : null);
+    for (const car of cars) {
+      const model = mintFor(car);
+      if (!model) continue;
+      if (!this.mint.has(model.file)) this.mint.set(model.file, { count: 0, length: car.spec?.length ?? 4.6 });
+      this.mint.get(model.file).count++;
+    }
+    this.mintReady = Promise.all([...this.mint].map(async ([file, record]) => {
+      try {
+        const { geometry, material } = await loadMintCar(file, record.length);
+        record.mesh = add(new THREE.InstancedMesh(geometry, material, record.count), castShadow);
+        record.mesh.count = 0;
+      } catch (error) {
+        console.warn(`Car model ${file} could not be loaded.`, error);
+      }
+    }));
+
     let lampCount = 0;
     this.slots = new Map(); // car -> where its instances live
     for (const [index, car] of cars.entries()) {
       const entry = this.types.get(car.type);
+      const mint = mintFor(car);
       const slot = { entry, index, lampStart: lampCount, clock: Infinity, hidden: false, key: '',
-        parkedAtStart: car.parked,
-        pose: new THREE.Matrix4(), wheels: Array.from({ length: 4 }, () => new THREE.Matrix4()), colour: new THREE.Color(car.colour) };
+        parkedAtStart: car.parked, mint: mint ? this.mint.get(mint.file) : null,
+        pose: new THREE.Matrix4(), wheels: Array.from({ length: 4 }, () => new THREE.Matrix4()),
+        colour: new THREE.Color(mint ? mint.paint : car.colour) };
       lampCount += entry.model.lamps.length;
       this.slots.set(car, slot);
     }
@@ -199,23 +224,28 @@ export class CarVisuals {
       }
       slot.clock += dt;
       if (car.doorSwing) openDoors++;
-      const showWheels = distance <= this.wheelsVisible;
-      const distant = Boolean(entry.distant && !showWheels && car.driver !== 'player' && !car.doorSwing);
+      const nearWheels = distance <= this.wheelsVisible;
+      const distant = Boolean(entry.distant && !nearWheels && car.driver !== 'player' && !car.doorSwing);
       // Cars that start empty can use the sculpted shell throughout a player drive. Occupied
       // cars keep their matching transparent cabin, driver seat and animated door.
-      const close = Boolean(entry.close && !distant && slot.parkedAtStart && !car.occupant && !car.doorSwing);
+      // A car standing at the kerb with nobody in it shows its realistic model, wheels and all.
+      const mint = Boolean(slot.mint?.mesh && !distant && distance <= this.mintRange && car.kerbParked
+        && !car.occupant && !car.doorSwing && car.driver !== 'player' && Math.abs(car.speed) < 0.05);
+      const close = Boolean(!mint && entry.close && !distant && slot.parkedAtStart && !car.occupant && !car.doorSwing);
+      const showWheels = nearWheels && !mint;
       const spinRadius = close ? entry.closeWheels[0].radius : model.wheelRadius;
       car.wheelSpin = (car.wheelSpin + car.speed * dt / spinRadius) % (Math.PI * 2);
       // Distant vehicles refresh at the preset's animation rate; parked ones only on change.
-      if (distance > NEAR && slot.clock < this.refresh && !slot.hidden && slot.distant === distant && slot.close === close && slot.showWheels === showWheels) continue;
+      if (distance > NEAR && slot.clock < this.refresh && !slot.hidden && slot.distant === distant && slot.close === close && slot.mint_ === mint && slot.showWheels === showWheels) continue;
       const lights = this.lightState(car, lightsOn, blink, flash);
-      const key = car.kerbParked && !car.jolt ? `${car.position.x},${car.position.z},${car.heading},${lights.key},${showWheels},${distant},${close}` : null;
+      const key = car.kerbParked && !car.jolt ? `${car.position.x},${car.position.z},${car.heading},${lights.key},${showWheels},${distant},${close},${mint}` : null;
       if (key !== null && key === slot.key) continue;
       slot.key = key ?? '';
       slot.clock = 0;
       slot.hidden = false;
       slot.distant = distant;
       slot.close = close;
+      slot.mint_ = mint;
       slot.showWheels = showWheels;
       lampsDirty = true;
 
@@ -249,7 +279,9 @@ export class CarVisuals {
       this.local.scale.set(1, 1, 1);
 
       const lamps = close ? entry.closeLights : model.lamps;
-      lamps.forEach((lamp, k) => {
+      // The realistic models have their lamps modelled in; a parked car's are off anyway.
+      if (mint) lamps.forEach((lamp, k) => this.lamps.setMatrixAt(slot.lampStart + k, ZERO));
+      else lamps.forEach((lamp, k) => {
         this.lamps.setMatrixAt(slot.lampStart + k, this.temp.multiplyMatrices(matrix, lamp.matrix));
         this.lamps.setColorAt(slot.lampStart + k, this.lampColour(lamp.kind, lights));
       });
@@ -282,7 +314,7 @@ export class CarVisuals {
         this.local.scale.set(1, door.height, door.length);
         this.local.updateMatrix();
         this.door.setMatrixAt(n, this.matrix.multiplyMatrices(base, this.local.matrix));
-        this.door.setColorAt(n, this.colour.set(car.colour));
+        this.door.setColorAt(n, this.slots.get(car).colour);
         this.local.position.set(door.hinge.x - door.glassInset, spec.belt, door.hinge.z);
         this.local.scale.set(1, door.glassHeight, door.length * 0.92);
         this.local.updateMatrix();
@@ -314,16 +346,17 @@ export class CarVisuals {
       if (distant) distant.count = 0;
       if (close) close.count = 0;
     }
+    for (const { mesh } of this.mint.values()) if (mesh) mesh.count = 0;
     for (const [car, slot] of this.slots) {
       if (slot.hidden) continue;
       const { body, glass, distant, close } = slot.entry;
-      const mesh = slot.distant ? distant : slot.close ? close : body;
+      const mesh = slot.mint_ ? slot.mint.mesh : slot.distant ? distant : slot.close ? close : body;
       const index = mesh.count++;
       mesh.setMatrixAt(index, slot.pose);
-      mesh.setColorAt(index, slot.colour);
-      if (!slot.distant && !slot.close) glass.setMatrixAt(glass.count++, slot.pose);
-      if (slot.showWheels) {
-        for (const wheel of slot.wheels) this.wheels.setMatrixAt(this.wheels.count++, wheel);
+      if (!slot.mint_) mesh.setColorAt(index, slot.colour);
+      if (!slot.distant && !slot.close && !slot.mint_) glass.setMatrixAt(glass.count++, slot.pose);
+      if (slot.showWheels || slot.mint_) {
+        if (slot.showWheels) for (const wheel of slot.wheels) this.wheels.setMatrixAt(this.wheels.count++, wheel);
         this.local.position.set(car.position.x, car.position.y + 0.017, car.position.z);
         this.local.rotation.set(0, car.heading, 0);
         this.local.scale.set(car.spec.width + 1.1, 1, car.spec.length + 1.1);
@@ -338,6 +371,7 @@ export class CarVisuals {
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       }
     }
+    for (const { mesh } of this.mint.values()) if (mesh?.count) mesh.instanceMatrix.needsUpdate = true;
     this.wheels.instanceMatrix.needsUpdate = true;
     this.contactShadows.instanceMatrix.needsUpdate = true;
   }
