@@ -14,7 +14,18 @@ async function load(modelRoot) {
     mjs: new URL('ort-wasm-simd-threaded.jsep.mjs', runtime).href,
     wasm: new URL('ort-wasm-simd-threaded.jsep.wasm', runtime).href,
   };
-  const name = new URL('whisper-tiny.en/', modelRoot).pathname;
+  // base.en hears people much better than tiny.en; tiny.en is the fallback when base.en isn't
+  // installed (scripts/setup-whisper.ps1).
+  const installed = async (model) => {
+    try {
+      const response = await fetch(new URL(`${model}/config.json`, modelRoot));
+      return response.ok && (response.headers.get('content-type') ?? '').includes('json');
+    } catch {
+      return false;
+    }
+  };
+  const chosen = (await installed('whisper-base.en')) ? 'whisper-base.en' : 'whisper-tiny.en';
+  const name = new URL(`${chosen}/`, modelRoot).pathname;
   const options = { device: 'wasm', dtype: 'q8', local_files_only: true };
   const [model, tokenizer, processor] = await Promise.all([
     WhisperForConditionalGeneration.from_pretrained(name, options),
@@ -29,7 +40,7 @@ self.onmessage = async ({ data: { audio, modelRoot } }) => {
     loading ??= load(modelRoot);
     const recogniser = await loading;
     if (!audio) return;
-    // tiny.en is English-only. Passing a language prompt would require a multilingual model.
+    // The .en models are English-only. Passing a language prompt would require a multilingual model.
     const result = await recogniser(audio, { return_timestamps: false });
     self.postMessage({ text: result.text.trim() });
   } catch (error) {

@@ -108,9 +108,10 @@ pause menu or add `?model=family` to try the family policy.
 
 At a door, **E** enters an open building and leaves it again from the interior door.
 For local voice chat, install frontend dependencies and run
-`powershell -ExecutionPolicy Bypass -File scripts/setup-whisper.ps1` from the repository root.
-Press **L** to enable local Ollama replies and reflections. Hold **R** near a resident, speak,
-and release. Transcription runs in the browser. After granting microphone permission, release the key and
+`powershell -ExecutionPolicy Bypass -File scripts/setup-whisper.ps1` from the repository root
+(Whisper base.en, about 79 MB; add `-Model tiny.en` for the smaller, less accurate model).
+Hold **R** near a resident, speak, and release, or press **Enter** to type to them instead.
+Transcription runs in the browser. After granting microphone permission, release the key and
 hold it again to start a recording.
 
 ### Controls
