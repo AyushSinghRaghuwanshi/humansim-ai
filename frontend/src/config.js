@@ -36,6 +36,7 @@ export const RESIDENT_MODELS = {
   // British-town family actors, 7 December 2026 (docs/RESULTS_TRIPS.md, docs/OVERNIGHT_RESULTS_V3.md).
   familyBest: { file: 'residents-ppo-family-best.json', label: 'Family MAPPO: trips carry on + child wellbeing (best so far)', family: true, minimumSchema: 6 },
   familyPickups: { file: 'residents-ppo-family-pickups.json', label: 'Family MAPPO: trips carry on, short training (does school runs)', family: true, minimumSchema: 6 },
+  familyCollect: { file: 'residents-ppo-family-collect.json', label: 'Family MAPPO: collects children from school (confirmed, 3 seeds)', family: true, minimumSchema: 6 },
   familyOvernight: { file: 'residents-ppo-family-overnight.json', label: 'Family MAPPO: overnight run, before trips (overeats)', family: true, minimumSchema: 6 },
 };
 const DISPATCH = ['coordinated', 'nearest', 'broadcast'];

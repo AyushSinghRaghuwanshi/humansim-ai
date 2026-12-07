@@ -174,3 +174,32 @@ the criterion did not anticipate. The masked actor does not eat at all (0.0 meal
 evidence that family features are irrelevant. Learned children wait 0.73 fewer hours
 than masked children (p = 0.015). The three-seed run was not started automatically
 because the criterion failed as written.
+
+## Three-seed confirmation of the collect rule (7 December 2026)
+
+Training seeds 7, 11 and 13 each ran to 18 million decisions with `--commit-trips --collect-children`
+and `HUMANSIM_CHILD_LEVEL=0.02`. The seed 7 actor is the trial above; seeds 11 and 13 are new.
+H35–H37 were registered after seeing seed 7. Seeds 11 and 13 are the out-of-sample test.
+Paired over episode seeds 10201–10210 after averaging British layouts 42 and 77 and the three training seeds.
+
+| Measure | Learned | Masked | Rules | Learned − rules [95% CI], p | Learned − masked [95% CI], p |
+|---|---:|---:|---:|---|---|
+| School pickups | 7.20 | 7.20 | 5.10 | +2.10 [+1.10, +3.20], 0.008 | 0.00 (ceiling) |
+| Waiting at school h | 2.63 | 3.38 | 5.22 | −2.59 [−3.45, −1.66], 0.008 | −0.75 [−1.31, −0.30], 0.016 |
+| Child wellbeing | 0.88 | 0.91 | 0.36 | +0.53 [+0.50, +0.55], 0.003 | −0.02 [−0.04, −0.01], 0.025 |
+| Child alone h | 21.2 | 8.8 | 34.7 | −13.5 [−19.1, −9.7], 0.005 | +12.5 [+9.7, +15.2], 0.004 |
+| Partner minutes | 1458 | 2356 | 1113 | +345 [+244, +454], 0.002 | −898 [−1052, −748], 0.002 |
+| Meals per resident-day | 4.75 | 0.02 | 4.53 | +0.22 [−0.24, +0.78], 0.47 | — |
+| Time very hungry | 15% | 90% | 19% | −3 pts [−5, −1], 0.009 | — |
+
+- **H35 supported:** more pickups than the rules.
+- **H36 supported:** less waiting than the rules.
+- **H37 supported:** less waiting than masked.
+- **H29 supported again:** child wellbeing well above the rules.
+- **H30 reversed:** partner time is lower than masked, because the masked actor never leaves
+  to eat. It starves (90% of the time very hungry), so it spends the day at home.
+  Against the rules, partner time is higher.
+
+All three seeds agree. Each makes 7.2 pickups, with 2.3–2.4 h of waiting and 4.4–5.2 meals a day.
+The seed 11 actor (fewest waiting hours, least hunger) is in the game as `?model=familyCollect`.
+Raw results: `experiments/results/collect-3seed-evaluation-{7,11,13}.json`.
