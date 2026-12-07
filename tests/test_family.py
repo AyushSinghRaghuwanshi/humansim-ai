@@ -134,3 +134,14 @@ def test_marriage_without_procedural_plans_leaves_plans_and_surnames_unchanged()
     assert couple.status == "married"
     assert all(r.plan is None for r in env.world.residents)
     assert [person.surname for person in family.people] == names
+
+
+def test_a_child_waiting_at_school_after_pickup_time_gets_upset_faster_than_at_home():
+    town = HoursTown(count=12, horizon=4)
+    town.reset(seed=3, options={"hour": 6})
+    decisions = town.world.family_decisions
+    child = SimpleNamespace(id=999, age=7)
+    town.world.minute = 2 * 1440 + 16 * 60
+    assert decisions.care_rate(child, ()) == -0.004
+    town.world.minute = 2 * 1440 + 12 * 60
+    assert decisions.care_rate(child, ()) == 0

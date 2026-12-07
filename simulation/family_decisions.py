@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from enum import IntEnum
 from math import exp, floor
 from pathlib import Path
@@ -29,6 +30,9 @@ HOURS_SCHEMA = {"version": EXPANDED["version"], "reward_revision": EXPANDED["rew
                 "actions": list(ACTIONS6), "features": list(FEATURES6)}
 NEEDS_REWARD = SCHEMA["needs_reward"]
 FAMILY_NEEDS_REVISION = NEEDS_REWARD["revision"]
+# How much the body's needs count against the family's. HUMANSIM_PHYSICAL_SCALE overrides it
+# for weighting pilots; the chosen value is stored in familySchema.json.
+PHYSICAL_SCALE = float(os.environ.get("HUMANSIM_PHYSICAL_SCALE", NEEDS_REWARD.get("scale", 1)))
 
 
 class Needs(NamedTuple):
@@ -42,8 +46,8 @@ class Needs(NamedTuple):
 
 
 def physical_wellbeing(resident):
-    return (NEEDS_REWARD["health"] * resident.health + NEEDS_REWARD["energy"] * resident.energy
-            - NEEDS_REWARD["hunger"] * resident.hunger - NEEDS_REWARD["fatigue"] * resident.fatigue)
+    return PHYSICAL_SCALE * (NEEDS_REWARD["health"] * resident.health + NEEDS_REWARD["energy"] * resident.energy
+                             - NEEDS_REWARD["hunger"] * resident.hunger - NEEDS_REWARD["fatigue"] * resident.fatigue)
 
 
 class FamilyAction(IntEnum):
@@ -67,6 +71,8 @@ CONTACT = 4
 DECISION_WINDOW = 60
 PICKUP = 15.25
 END_OF_SCHOOL = 18
+# A child left waiting at school after pickup time gets upset much faster than one at home.
+WAITING_AT_SCHOOL = -0.004
 STAGES = {"dating": ("living together", 2), "living together": ("engaged", 3), "engaged": ("married", 2)}
 
 
@@ -170,7 +176,7 @@ class FamilyDecisions:
             if self.at_school(child):
                 return 0
             if self.pickup_due(child):
-                return -0.001
+                return WAITING_AT_SCHOOL
         return -0.001 if self.alone(child) else -0.00035
 
     def stage(self, couple):

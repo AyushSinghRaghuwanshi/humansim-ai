@@ -35,6 +35,8 @@ const CONTACT = 4;
 const DECISION_WINDOW = 60;
 const PICKUP = 15.25;
 const END_OF_SCHOOL = 18;
+// A child left waiting at school after pickup time gets upset much faster than one at home.
+const WAITING_AT_SCHOOL = -0.004;
 const STAGES = {
   dating: ['living together', 2],
   'living together': ['engaged', 3],
@@ -46,8 +48,8 @@ const obligation = /^(family tea|date night|school run|picking up)/;
 
 function physicalWellbeing(resident) {
   const weights = schema.needs_reward;
-  return weights.health * resident.health + weights.energy * resident.energy
-    - weights.hunger * resident.hunger - weights.fatigue * resident.fatigue;
+  return (weights.scale ?? 1) * (weights.health * resident.health + weights.energy * resident.energy
+    - weights.hunger * resident.hunger - weights.fatigue * resident.fatigue);
 }
 
 export class FamilyDecisions {
@@ -157,7 +159,7 @@ export class FamilyDecisions {
     if (attended) return 0.012;
     if (schoolSupervision && child.age >= 4 && child.age <= 11) {
       if (this.hour >= 8.75 && this.hour < PICKUP) return 0;
-      if (this.pickupDue(child)) return -0.001;
+      if (this.pickupDue(child)) return WAITING_AT_SCHOOL;
     }
     return this.alone(child) ? -0.001 : -0.00035;
   }

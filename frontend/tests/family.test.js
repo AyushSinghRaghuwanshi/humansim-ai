@@ -120,6 +120,16 @@ test('hunger, fatigue, energy and health contribute to family reward as in Pytho
   }
 });
 
+test('a child left waiting at school after pickup time gets upset faster than one at home, as in Python', () => {
+  const { family, world } = town(2);
+  const decisions = new FamilyDecisions(world, family);
+  world.minute = 2 * 1440 + 16 * 60;
+  const child = { id: 999, age: 7 };
+  assert.equal(decisions.careRate(child, false, true), -0.004);
+  world.minute = 2 * 1440 + 12 * 60;
+  assert.equal(decisions.careRate(child, false, true), 0);
+});
+
 test('households: partners who live together share a home, names follow gender, couples are compatible', () => {
   const { world, family } = town();
   assert.ok(family.couples.size > 0);

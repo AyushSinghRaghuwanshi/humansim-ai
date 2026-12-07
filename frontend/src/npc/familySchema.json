@@ -2,7 +2,8 @@
   "version": 5,
   "reward_revision": 11,
   "needs_reward": {
-    "revision": 2,
+    "revision": 3,
+    "scale": 1,
     "hunger": 2,
     "fatigue": 0.5,
     "energy": 0.5,

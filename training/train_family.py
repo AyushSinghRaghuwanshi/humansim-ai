@@ -11,7 +11,7 @@ import numpy as np
 import torch
 
 from environments.social_town import ChoiceTown, CommunityTown, FamilyTown, HoursTown
-from simulation.family_decisions import FAMILY_NEEDS_REVISION
+from simulation.family_decisions import FAMILY_NEEDS_REVISION, PHYSICAL_SCALE
 from training.curriculum import POPULATIONS, STAGES, TRAIN_LAYOUTS, layout_path
 from training.mappo import actor_from_json, collect, critic, ppo_update
 from training.train_social import export, imitate, make_actor
@@ -79,7 +79,8 @@ def main():
             parser.error("the warm-start actor does not match the training schema")
     run = args.run_dir / f"{prefix}-{args.seed}"
     common = {"seed": args.seed, "team_weight": 0.25}
-    needs_metadata = {"family_needs_revision": FAMILY_NEEDS_REVISION} if args.needs_reward else {}
+    needs_metadata = ({"family_needs_revision": FAMILY_NEEDS_REVISION, "physical_scale": PHYSICAL_SCALE}
+                      if args.needs_reward else {})
     warm_start = str(args.warm_start) if args.warm_start else None
     if not args.from_scratch and args.warm_start is None:
         baseline = town_type(count=12, horizon=horizon)
