@@ -307,3 +307,29 @@ body.demo #start { display: none; }
 #player-dialogue .chat-status { color: #a6d3f0; font-size: 0.85em; }
 #player-dialogue .chat-player { color: #e6e1ce; }
 #player-dialogue div:empty { display: none; }
+#say-box {
+  position: fixed;
+  bottom: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(34rem, 85vw);
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.55rem;
+  background: #14212aeb;
+  color: #a6d3f0;
+  font-size: 0.85em;
+  z-index: 9;
+}
+#say-box input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.3rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #3d6a86;
+  border-radius: 0.35rem;
+  background: #0b1419;
+  color: #fff;
+  font: inherit;
+  font-size: 1.1em;
+}

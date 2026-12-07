@@ -33,6 +33,10 @@
       <div class="chat-player"></div>
       <div class="chat-resident"></div>
     </div>
+    <form id="say-box" hidden autocomplete="off">
+      <label for="say-input">Say to <span></span></label>
+      <input id="say-input" maxlength="160" placeholder="Type, then Enter. Esc to cancel." />
+    </form>
 
     <div id="knocked-out" class="hidden"><span>Knocked out</span></div>
     <div id="busted" class="hidden"><span>Busted</span></div>
@@ -48,6 +52,7 @@
         <dt>Mouse</dt><dd>look around · wheel zoom · <b>C</b> look behind</dd>
         <dt>Left click / F</dt><dd>punch</dd>
         <dt>E</dt><dd>talk · enter a building · start a job at a <b>pink marker</b> · enter or exit a car</dd>
+        <dt>Enter</dt><dd>type something to a nearby resident</dd>
         <dt>Hold R</dt><dd>ask a nearby resident a question by voice</dd>
         <dt>O</dt><dd>residents' voices on or off</dd>
         <dt>G</dt><dd>get in / out of a car · <b>W S</b> drive · <b>A D</b> steer · <b>Space</b> handbrake</dd>

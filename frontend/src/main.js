@@ -274,6 +274,7 @@ async function start() {
       && npc.visible && ['wander', 'companion'].includes(npc.state)
       && Math.hypot(npc.position.x - player.position.x, npc.position.z - player.position.z) < 4);
   const cancelTalk = () => {
+    if (typingTo) closeSayBox();
     pushToTalk.cancel();
     if (!turns.current) return;
     turns.cancel();
@@ -388,6 +389,44 @@ async function start() {
     hud.showPlayerDialogue('', { heard: said, reply: `${npc.name}: ${reply.line}`, seconds: 5 });
   };
   const talkTo = (npc) => converse(npc, null, chatTrace?.(npc.name, 'greeting'), beginTalk(npc));
+  // Typing to a resident (Enter): the resident stops and waits while you type.
+  const sayBox = document.getElementById('say-box');
+  const sayInput = document.getElementById('say-input');
+  let typingTo = null;
+  const closeSayBox = () => {
+    sayBox.hidden = true;
+    sayInput.blur();
+    const npc = typingTo;
+    typingTo = null;
+    return npc;
+  };
+  const openSayBox = (npc) => {
+    const turn = beginTalk(npc);
+    typingTo = { npc, turn };
+    input.keys.clear(); // stop walking while typing
+    sayBox.querySelector('span').textContent = npc.name;
+    sayInput.value = '';
+    sayBox.hidden = false;
+    hud.showPlayerDialogue(`${npc.name} is listening…`);
+    setTimeout(() => sayInput.focus(), 0);
+  };
+  // Keys typed here are words, not game controls.
+  sayInput.addEventListener('keydown', (event) => event.stopPropagation());
+  sayInput.addEventListener('keyup', (event) => event.stopPropagation());
+  sayBox.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const said = sayInput.value.trim();
+    const typing = closeSayBox();
+    if (!typing) return;
+    if (!said) { cancelTalk(); return; }
+    converse(typing.npc, said, chatTrace?.(typing.npc.name, 'typed'), typing.turn);
+  });
+  sayInput.addEventListener('keydown', (event) => {
+    if (event.code !== 'Escape') return;
+    event.preventDefault();
+    if (closeSayBox()) cancelTalk();
+  });
+  sayInput.addEventListener('blur', () => { if (typingTo && !sayBox.hidden) setTimeout(() => { if (typingTo) sayInput.focus(); }, 0); });
   const pushToTalk = new PushToTalk({
     trace: chatTrace,
     onStatus(text, turn) {
@@ -422,7 +461,7 @@ async function start() {
         converse(actor, `I'd like ${offer.item} for $${offer.price}, please.`, chatTrace?.(actor.name, 'counter order'), beginTalk(actor), offer);
         return;
       }
-      if (!['KeyH', 'KeyL', 'KeyO', 'KeyR', 'KeyT'].includes(e.code)) return;
+      if (!['KeyH', 'KeyL', 'KeyO', 'KeyR', 'KeyT', 'Enter'].includes(e.code)) return;
     }
     switch (e.code) {
       case 'KeyI':
@@ -469,6 +508,18 @@ async function start() {
       case 'KeyG':
         driving.toggle();
         break;
+      case 'Enter':
+      case 'NumpadEnter': {
+        if (typingTo) break;
+        if (!settings.localModel) {
+          hud.showNotice('Press L to enable local resident dialogue.');
+          break;
+        }
+        const npc = nearbyTalker();
+        if ((npc?.residentEnabled || npc?.indoor) && inEarshot(npc)) openSayBox(npc);
+        else hud.showNotice('Move closer to a resident to say something.');
+        break;
+      }
       case 'KeyR': {
         if (!settings.localModel) {
           hud.showNotice('Press L to enable local resident dialogue.');
@@ -501,7 +552,8 @@ async function start() {
           break;
         }
         director.greet(npc);
-        if (!npc.residentEnabled) {
+        // Someone who can't hold a conversation right now (wary after a fight, say) still answers.
+        if (!npc.residentEnabled || !inEarshot(npc)) {
           if (npc.state === 'wander') npc.chat();
           hud.showDialogue(npc.name, npc.greeting(fights.stars), 'scripted');
           break;
@@ -703,7 +755,7 @@ async function start() {
     const near = playing ? nearbyTalker() : null;
     const doorPrompt = playing && !driving.driving && !player.down && !player.arrested ? interiors.prompt() : null;
     hud.setPrompt(jobPrompt ?? doorPrompt ?? (near && playing
-      ? `E  talk to ${near.name}${near.residentEnabled ? '  ·  Hold R to speak' : ''}` : carPrompt));
+      ? `E  talk to ${near.name}${near.residentEnabled ? '  ·  Enter to type  ·  Hold R to speak' : ''}` : carPrompt));
     inspector.update(dt);
     hud.setHealth(player.health);
     hud.setStars(fights.stars);

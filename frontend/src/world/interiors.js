@@ -234,7 +234,7 @@ export class Interiors {
       if (this.atExit) return 'E  leave building';
       const actor = this.nearbyTalker();
       const offer = this.offer(this.nearbyTalker(true));
-      return [actor && `E  talk to ${actor.name} · Hold R to speak`, offer && `F  order ${offer.item} · $${offer.price}`].filter(Boolean).join('  ·  ') || null;
+      return [actor && `E  talk to ${actor.name} · Enter to type · Hold R to speak`, offer && `F  order ${offer.item} · $${offer.price}`].filter(Boolean).join('  ·  ') || null;
     }
     const building = this.nearby();
     if (!building) return null;

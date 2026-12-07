@@ -237,22 +237,8 @@ export function pickVoice(voices, gender, id = 0) {
   return british[id % (british.length || 1)] ?? english[id % (english.length || 1)] ?? null;
 }
 
-// Residents speaking aloud (O turns it off). With the natural voice installed this returns a
-// promise that resolves when the first words are heard.
-// queue: wait for the current line instead of cutting it off (conversations between residents).
-export function speak(text, resident, { gender = null, queue = false, localOnly = false, onStart, onEnd, signal } = {}) {
-  if (signal?.aborted) return false;
-  let stop;
-  const finish = (error) => {
-    if (stop) signal?.removeEventListener('abort', stop);
-    onEnd?.(error);
-  };
-  // Natural local voice when the voice server is installed (see naturalVoice.js).
-  if (naturalVoice.ready) {
-    stop = () => naturalVoice.stop();
-    signal?.addEventListener('abort', stop, { once: true });
-    return naturalVoice.speak(text, resident, { gender, urgent: !queue, onStart, onEnd: finish });
-  }
+// The browser's own voices: instant, but flatter than the natural voice.
+function browserSpeak(text, resident, { gender, queue, localOnly, onStart, finish, signal }) {
   const synth = globalThis.speechSynthesis;
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return false;
   const utterance = new SpeechSynthesisUtterance(text);
@@ -265,9 +251,60 @@ export function speak(text, resident, { gender = null, queue = false, localOnly 
   utterance.onstart = () => onStart?.('Browser speech');
   utterance.onend = () => finish();
   utterance.onerror = (event) => finish(event.error);
-  stop = () => synth.cancel();
+  const stop = () => synth.cancel();
   signal?.addEventListener('abort', stop, { once: true });
   if (!queue) synth.cancel();
   synth.speak(utterance);
-  return true;
+  return stop;
+}
+
+// How long the player waits for the natural voice before a resident answers in the browser's
+// voice instead. On a slow or battery-saving computer the natural voice can take 10-25 s a
+// sentence; after it is too slow once, the browser's voice is used for a while.
+const NATURAL_WAIT_MS = 3500;
+const SLOW_PAUSE_MS = 5 * 60_000;
+let naturalSlowUntil = 0;
+
+// Residents speaking aloud (O turns it off). With the natural voice installed this returns a
+// promise that resolves when the first words are heard.
+// queue: wait for the current line instead of cutting it off (conversations between residents).
+export function speak(text, resident, { gender = null, queue = false, localOnly = false, onStart, onEnd, signal } = {}) {
+  if (signal?.aborted) return false;
+  let stops = [];
+  let ended = false;
+  const finish = (error) => {
+    if (ended) return;
+    ended = true;
+    for (const stop of stops) signal?.removeEventListener('abort', stop);
+    onEnd?.(error);
+  };
+  const browser = (options = {}) => {
+    const stop = browserSpeak(text, resident, { gender, queue, localOnly, onStart, finish, signal, ...options });
+    if (stop) stops.push(stop);
+    return Boolean(stop);
+  };
+  const hasBrowserVoice = () => Boolean(globalThis.speechSynthesis?.getVoices()
+    .some((v) => v.lang?.startsWith('en') && (!localOnly || v.localService)));
+  // Natural local voice when the voice server is installed (see naturalVoice.js).
+  if (naturalVoice.ready && (performance.now() >= naturalSlowUntil || !hasBrowserVoice())) {
+    let switched = false;
+    let heard = false;
+    const stopNatural = () => naturalVoice.stop();
+    stops.push(stopNatural);
+    signal?.addEventListener('abort', stopNatural, { once: true });
+    // Only the player's own conversation switches voice; overheard chatter just waits.
+    const timer = queue || !hasBrowserVoice() ? null : setTimeout(() => {
+      if (heard || ended || signal?.aborted) return;
+      switched = true;
+      naturalSlowUntil = performance.now() + SLOW_PAUSE_MS;
+      naturalVoice.stop();
+      if (!browser()) finish('No local audio');
+    }, NATURAL_WAIT_MS);
+    return naturalVoice.speak(text, resident, {
+      gender, urgent: !queue,
+      onStart(engine) { heard = true; clearTimeout(timer); onStart?.(engine); },
+      onEnd(error) { clearTimeout(timer); if (!switched) finish(error); },
+    });
+  }
+  return browser();
 }
