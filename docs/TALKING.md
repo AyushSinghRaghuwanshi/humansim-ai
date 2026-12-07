@@ -13,7 +13,14 @@ The opt-in **Voice timing** panel saves a local JSON file with key release, micr
 
 Whisper tiny.en, Ollama with `qwen2.5:3b`, and the local voice endpoint were present on this machine. A real speaker at the microphone was unavailable for measurement. The 1.5-second target and recognition accuracy remain unverified. Mocked tests cover rejection and retry, cancellation, clipping, audio preparation and the streamed line arriving ahead of the model’s action.
 
-For the paired run, serve the instrumented baseline and the revised branch in turn with the same browser, microphone, model, resident, location and prompts. Preserve the first turn in each run so warm and cold starts can be assessed. Use five greetings and small-talk prompts, five questions about residents’ lives, five requests about walking or waiting, and five follow-ups. Save the timing log for each revision, then compare per-stage medians and 90th percentiles, wrong or missed transcripts, retries and replies with no audio. Redact personal speech before sharing either log.
+For the paired run, serve the instrumented baseline and the revised branch in turn with the same browser, microphone, model, resident, location and prompts. Preserve the first turn in each run so warm and cold starts can be assessed. Save the timing log for each revision, then compare per-stage medians and 90th percentiles, wrong or missed transcripts, retries and replies with no audio. Redact personal speech before sharing either log.
+
+| Turns | Say this in order |
+| --- | --- |
+| 1–5 | “Hello.” · “How’s your day going?” · “What’s your name?” · “It’s quiet here today.” · “Are you in a hurry?” |
+| 6–10 | “What do you do for work?” · “Have you got any children?” · “Are you seeing anyone?” · “What are you doing right now?” · “Is it raining?” |
+| 11–15 | “Fancy a walk with me?” · “Shall we head down this street?” · “Can you wait here for a minute?” · “Are you coming with me?” · “I’ll see you later.” |
+| 16–20 | “What did you say your name was?” · “Do you know whether the café is open?” · “How did you hear about that?” · “Will you be here tomorrow?” · “Can you tell me something about yourself?” |
 
 ## Local pipeline
 
