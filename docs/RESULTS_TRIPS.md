@@ -127,3 +127,25 @@ foreach ($trainingSeed in 7, 11, 13) {
 }
 .\.venv\Scripts\python.exe -m evaluation.evaluate_communities --runs experiments/runs/communities --coventry frontend/public/city/city_layout_coventry.json
 ```
+
+## Child wellbeing level charge trial (seed 7, 18M decisions)
+
+Registered in docs/HYPOTHESES_V2.md before training. Commit cb0f737, `--commit-trips`,
+scale 0.25, `HUMANSIM_CHILD_LEVEL=0.02`. Same layouts, world seeds and evaluator.
+
+| Controller | Pickups | Child wellbeing | Child alone h | Partner min | Meals/day | Very hungry |
+|---|---:|---:|---:|---:|---:|---:|
+| learned | 0.05 | 0.93 | 16.4 | 1777 | 5.5 | 13% |
+| masked | 2.90 | 0.94 | 8.9 | 1302 | 0.6 | 66% |
+| archived rules | 2.15 | 0.42 | 37.4 | 1127 | 4.5 | 19% |
+
+The trial fails its go criterion (at least 1.0 pickups and above masked): 0.05 pickups,
+-2.85 against masked [-4.15, -1.50], p = 0.015. The three-seed run was not started.
+Meals (5.5 a day) and partner time (+650 minutes against the rules) are the best so far.
+The masked actor's pickups come with near-starvation (0.6 meals a day), so they are
+incidental rather than care.
+
+Child wellbeing averages 0.93 without any pickups, so the level charge rarely bites.
+After 18:00 a child no longer counts as waiting at school and recovers at home whether
+or not anyone collected them. Not collecting a child therefore costs at most 165 minutes
+at the waiting rate. The reward fix cannot work while the world caps that cost.
