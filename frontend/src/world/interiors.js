@@ -3,6 +3,7 @@ import { Person } from '../characters/people.js';
 import { seededRandom } from './random.js';
 import { CollisionWorld } from './collision.js';
 import { formatHours } from './openingHours.js';
+import { blobShadowTexture } from './textures.js';
 
 const WIDTH = 9;
 const DEPTH = 10;
@@ -15,38 +16,133 @@ export function roomFurniture(kind) {
   const pieces = [];
   const box = (x, z, width, depth, height, colour, collision = true, bottom = 0) =>
     pieces.push({ x, z, width, depth, height, colour, collision, bottom });
-  const table = (x, z) => {
-    box(x, z, 1.2, 0.8, 0.79, '#87604c');
-    for (const side of [-1, 1]) box(x, z + side * 0.88, 0.46, 0.46, 0.48, '#405b61');
+  const chair = (x, z, side, colour = '#426259') => {
+    box(x, z, 0.44, 0.45, 0.07, colour, true, 0.43);
+    box(x, z + side * 0.2, 0.41, 0.045, 0.38, colour, false, 0.46);
+    for (const dx of [-0.16, 0.16]) for (const dz of [-0.16, 0.16]) {
+      box(x + dx, z + dz, 0.045, 0.045, 0.44, '#3b332e', false);
+    }
   };
-  const desk = (x, z) => {
-    box(x, z, 1.55, 0.72, 0.82, '#ad8866');
-    box(x, z - 0.22, 0.44, 0.13, 0.33, '#2c3b43', false, 0.82);
+  const table = (x, z, colour = '#a47750') => {
+    box(x, z, 1.2, 0.8, 0.055, colour, true, 0.73);
+    for (const dx of [-0.49, 0.49]) for (const dz of [-0.29, 0.29]) {
+      box(x + dx, z + dz, 0.06, 0.06, 0.74, '#5c4131', false);
+    }
+    for (const side of [-1, 1]) chair(x, z + side * 0.76, side);
+  };
+  const desk = (x, z, school) => {
+    box(x, z, 1.55, 0.72, 0.08, '#b69671', true, 0.72);
+    for (const dx of [-0.63, 0.63]) box(x + dx, z, 0.08, 0.6, 0.72, '#586166', false);
+    chair(x, z + 0.7, 1, school ? '#436d85' : '#424750');
+    box(x, z - 0.18, 0.45, school ? 0.3 : 0.08, school ? 0.03 : 0.32, school ? '#356b81' : '#262d34', false, 0.8);
   };
   if (kind === 'shop' || kind === 'market') {
     for (const x of [-3, -1, 1]) {
-      box(x, -0.9, 0.75, 2.4, 1.4, '#a6adab');
-      for (let i = 0; i < 4; i++) box(x, -1.75 + 0.55 * i, 0.37, 0.36, 0.28,
-        ['#bd634c', '#5c8772', '#e0c079', '#8e9bb7'][i], false, 1.4);
+      box(x - 0.36, -0.9, 0.06, 2.4, 1.57, '#7a827e');
+      for (let tier = 0; tier < 4; tier++) {
+        const shelf = 0.12 + 0.42 * tier;
+        box(x, -0.9, 0.75, 2.4, 0.055, '#a5aeaa', true, shelf);
+        for (let item = 0; item < 6; item++) {
+          box(x, -1.86 + 0.38 * item, 0.33, 0.18 + 0.06 * (item % 3), 0.16 + 0.06 * (item % 3),
+            ['#be6750', '#668267', '#d5af66', '#748caa'][(item + tier) % 4], false, shelf + 0.055);
+        }
+      }
     }
     box(3, -2.7, 1.3, 2.0, 1.05, '#936e52');
     box(3, -2.35, 0.42, 0.3, 0.25, '#343c42', false, 1.05);
   } else if (['cafe', 'restaurant', 'pub'].includes(kind)) {
-    for (const x of [-2.4, 2.4]) for (const z of [-1.9, 1.1]) table(x, z);
-    box(0, -4, 5.4, 0.7, 1.1, kind === 'pub' ? '#59382a' : '#866551');
-    for (let x = -1.7; x < 2; x += 0.7) box(x, -4.08, 0.22, 0.2, 0.34, '#769057', false, 1.1);
+    const pub = kind === 'pub';
+    for (const x of [-2.5, 2.5]) for (const z of [-1.5, 1.35]) {
+      table(x, z, pub ? '#6b4936' : '#9b6d47');
+      box(x, z + 0.12, 0.18, 0.13, 0.027, '#ddd2b7', false, 0.785);
+    }
+    box(0, -3.6, 5.4, 0.72, 1.02, pub ? '#58382b' : '#31594c');
+    box(0, -3.6, 5.55, 0.83, 0.08, '#815237', false, 1.02);
+    for (let x = -2.5; x <= 2.5; x += 0.18) box(x, -3.235, 0.055, 0.025, 0.88, '#ac8969', false, 0.08);
+    for (const y of [1.25, 1.74, 2.23]) {
+      box(-1.55, -4.68, 2.3, 0.32, 0.075, '#755039', false, y);
+      for (let i = 0; i < 10; i++) {
+        box(-2.54 + i * 0.21, -4.65, pub ? 0.11 : 0.14, 0.14, pub ? 0.3 : 0.14,
+          ['#e4d8ba', '#73895e', '#bba082'][i % 3], false, y + 0.075);
+      }
+    }
+    if (pub) {
+      for (const x of [-1.4, 0, 1.4]) {
+        box(x, -2.68, 0.42, 0.42, 0.07, '#772f34', true, 0.73);
+        box(x, -2.68, 0.085, 0.085, 0.73, '#5c5150', false);
+        box(x, -3.6, 0.08, 0.08, 0.34, '#c4a164', false, 1.1);
+      }
+    } else {
+      box(-0.62, -3.64, 0.99, 0.53, 0.38, '#c5c7c5', false, 1.1);
+      box(-0.62, -3.355, 0.87, 0.04, 0.16, '#3b3938', false, 1.22);
+      box(1.45, -3.63, 0.85, 0.5, 0.34, '#5b7776', false, 1.1);
+    }
   } else if (kind === 'home' || kind === 'apartment') {
     box(-2.5, -2.7, 2.1, 2, 0.55, '#c4b59f');
     box(-2.5, -3.45, 1.75, 0.4, 0.2, '#ece4d5', false, 0.55);
     box(-2.6, 0.6, 2.1, 0.92, 0.64, '#65796b');
+    box(-2.6, 0.2, 2.12, 0.2, 0.54, '#586f61', false, 0.51);
+    for (const dx of [-0.67, 0, 0.67]) box(-2.6 + dx, 0.66, 0.62, 0.72, 0.15, '#809181', false, 0.53);
     box(2.8, -2.5, 1.2, 2.2, 0.91, '#ddd4bd');
+    box(2.8, -2.5, 1.29, 2.29, 0.055, '#656764', false, 0.91);
+    box(2.94, -2.76, 0.58, 0.56, 0.025, '#333437', false, 0.965);
     table(2.7, 1.65);
     box(0, -3.6, 0.21, 1.8, 2.8, '#d5c4b1');
   } else {
-    for (const x of [-2.2, 2.2]) for (const z of [-2.65, -0.25]) desk(x, z);
-    box(0, -4.3, 3.6, 0.43, 1.6, '#7c6657');
+    const school = kind === 'school';
+    for (const x of [-2.2, 2.2]) for (const z of [-2.65, -0.25]) desk(x, z, school);
+    if (school) {
+      box(0, -4.84, 3.6, 0.08, 1.45, '#69716f', false, 1.22);
+      box(0, -4.78, 3.45, 0.025, 1.3, '#e5e4d8', false, 1.30);
+      box(0, -4.72, 3.5, 0.12, 0.05, '#a0a4a1', false, 1.27);
+    } else box(0, -4.3, 3.6, 0.43, 1.6, '#7c6657');
   }
   return pieces;
+}
+
+function floorSurface(kind) {
+  const wood = ['home', 'apartment', 'cafe', 'restaurant', 'pub'].includes(kind);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const rand = seededRandom(578);
+  const rows = wood ? 12 : 4;
+  const columns = wood ? 3 : 4;
+  for (let row = 0; row < rows; row++) for (let col = -1; col < columns; col++) {
+    const x = (col + (wood && row % 2 ? 0.5 : 0)) * 256 / columns;
+    const y = row * 256 / rows;
+    const shade = Math.round(rand() * 22);
+    ctx.fillStyle = wood ? `rgb(${137 + shade},${104 + shade},${76 + shade})` : `rgb(${141 + shade},${138 + shade},${129 + shade})`;
+    ctx.fillRect(x, y, 256 / columns, 256 / rows);
+    ctx.strokeStyle = wood ? '#685547' : '#6a6b66';
+    ctx.strokeRect(x, y, 256 / columns, 256 / rows);
+  }
+  if (wood) {
+    ctx.fillStyle = '#55443128';
+    for (let n = 0; n < 1400; n++) ctx.fillRect(rand() * 256, rand() * 256, 3 + rand() * 22, 1);
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(3, 3);
+  const geometry = new THREE.PlaneGeometry(WIDTH, DEPTH).rotateX(-Math.PI / 2);
+  return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map, roughness: wood ? 0.76 : 0.91 }));
+}
+
+function contactShadows(furniture) {
+  const footprints = furniture.filter((piece) => piece.collision);
+  const geometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const map = blobShadowTexture();
+  const material = new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.3, depthWrite: false });
+  const shadows = new THREE.InstancedMesh(geometry, material, footprints.length);
+  const transform = new THREE.Object3D();
+  footprints.forEach((piece, i) => {
+    transform.position.set(piece.x, 0.006 + i * 0.00003, piece.z);
+    transform.scale.set(piece.width + 0.32, 1, piece.depth + 0.32);
+    transform.updateMatrix();
+    shadows.setMatrixAt(i, transform.matrix);
+  });
+  return shadows;
 }
 
 export class Interiors {
@@ -111,11 +207,12 @@ export class Interiors {
   enter(building, node) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#333135');
-    scene.add(new THREE.HemisphereLight('#f0e7dc', '#655957', 2.4));
-    const light = new THREE.DirectionalLight('#fff1cb', 1.6);
-    light.position.set(2, 4, 2);
-    scene.add(light);
+    scene.add(new THREE.HemisphereLight('#fff2de', '#8f7e6e', 1.7));
+    const floor = floorSurface(building.kind);
+    scene.add(floor);
     const furniture = roomFurniture(building.kind);
+    const shadows = contactShadows(furniture);
+    scene.add(shadows);
     const walls = [
       { x: 0, z: -halfD, width: WIDTH, depth: 0.2 },
       { x: 0, z: halfD, width: WIDTH, depth: 0.2 },
@@ -123,11 +220,25 @@ export class Interiors {
       { x: halfW, z: 0, width: 0.2, depth: DEPTH },
     ].map((wall) => ({ ...wall, height: 3.45, colour: '#cebda9', collision: true, bottom: 0 }));
     const decor = [
-      { x: 0, z: 0, width: WIDTH, depth: DEPTH, height: 0.16, bottom: -0.16, colour: '#806b60' },
       { x: 0, z: 0, width: WIDTH, depth: DEPTH, height: 0.16, bottom: 3.4, colour: '#ded0c2' },
       { x: 0, z: halfD - 0.15, width: 1.15, depth: 0.08, height: 2.3, bottom: 0, colour: '#355649' },
       { x: 0, z: halfD - 0.2, width: 0.55, depth: 0.07, height: 0.17, bottom: 2.5, colour: '#e2e6ad' },
     ];
+    const hospitality = ['cafe', 'pub', 'restaurant'].includes(building.kind);
+    for (const wall of walls) {
+      const inside = { ...wall, x: wall.x * 0.97, z: wall.z * 0.97 };
+      const colour = hospitality ? '#466657' : '#aca291';
+      decor.push({ ...inside, height: hospitality ? 1.03 : 0.12, colour, collision: false });
+      if (hospitality) decor.push({ ...inside, height: 0.065, bottom: 1.03, colour: '#855f44', collision: false });
+    }
+    for (const [x, z] of [[-2.2, -2], [2.2, -2], [-2.2, 2], [2.2, 2]]) {
+      decor.push({ x, z, width: 0.045, depth: 0.045, height: 0.35, bottom: 3.07, colour: '#434140' });
+      decor.push({ x, z, width: 0.47, depth: 0.47, height: 0.12, bottom: 2.95, colour: '#454749' });
+      decor.push({ x, z, width: 0.39, depth: 0.39, height: 0.04, bottom: 2.92, colour: '#ffe5b1' });
+      const lamp = new THREE.PointLight(hospitality ? '#ffd3a0' : '#fff0db', 17, 7.5, 2);
+      lamp.position.set(x, 2.84, z);
+      scene.add(lamp);
+    }
     const pieces = [...walls, ...furniture, ...decor];
     const geometry = new THREE.BoxGeometry(1, 1, 1);
     const material = new THREE.MeshStandardMaterial({ roughness: 0.8 });
@@ -143,7 +254,7 @@ export class Interiors {
     scene.add(room);
     const box = (p) => ({ x0: p.x - p.width / 2, x1: p.x + p.width / 2, z0: p.z - p.depth / 2, z1: p.z + p.depth / 2 });
     const collision = new CollisionWorld({ boxes: pieces.filter((p) => p.collision).map(box), circles: [] }, DEPTH);
-    const blockers = [...walls, decor[1]].map((p) => {
+    const blockers = [...walls, decor[0]].map((p) => {
       const { x0, x1, z0, z1 } = box(p);
       return new THREE.Box3(new THREE.Vector3(x0, p.bottom, z0), new THREE.Vector3(x1, p.bottom + p.height, z1));
     });
@@ -159,7 +270,7 @@ export class Interiors {
       scene.add(body.object3d);
     }
     const viewState = this.view.setEnvironment(blockers, () => 0);
-    this.mode = { scene, room, geometry, material, collision, viewState, outside: this.player.position.clone(),
+    this.mode = { scene, room, geometry, material, floor, shadows, collision, viewState, outside: this.player.position.clone(),
       heading: this.player.heading, yaw: this.view.yaw, pitch: this.view.pitch, building };
     this.player.position.set(0, 0, EXIT - 0.35);
     this.player.heading = Math.PI;
@@ -182,6 +293,13 @@ export class Interiors {
     mode.geometry.dispose();
     mode.material.dispose();
     mode.room.dispose();
+    mode.floor.geometry.dispose();
+    mode.floor.material.map.dispose();
+    mode.floor.material.dispose();
+    mode.shadows.geometry.dispose();
+    mode.shadows.material.map.dispose();
+    mode.shadows.material.dispose();
+    mode.shadows.dispose();
     this.mode = null;
   }
 }
