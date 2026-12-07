@@ -448,3 +448,20 @@ Trial: seed 7, 18M decisions, `--commit-trips --collect-children`, scale 0.25,
 `HUMANSIM_CHILD_LEVEL=0.02`, same evaluation. Proceed to seeds 7, 11 and 13 only if
 learned pickups are at least 1.0 per episode and above the masked actor. Report child
 waiting hours, H27, H29, H30, meals and hunger alongside.
+
+## Three-seed confirmation with children waiting until collected (registered before seeds 11 and 13)
+
+Written after the seed 7 trial (docs/RESULTS_TRIPS.md). Its learned and masked actors
+both made 7.20 pickups, so a pickup contrast against the masked actor has no room to
+differ. This confirmation therefore tests the outcomes below, chosen after seeing seed 7
+and labelled accordingly. Seeds 11 and 13 train with the seed 7 trial settings (commit
+2b5cf68, `--commit-trips --collect-children`, scale 0.25, `HUMANSIM_CHILD_LEVEL=0.02`,
+18M decisions). Seed 7 reuses the trial actor. Pooled tests average layouts and the
+three training seeds within each world seed, as in the three-seed extension.
+
+- **H35.** Learned residents make more school pickups than the archived rules.
+- **H36.** Children of learned residents wait fewer hours at school than with the archived rules.
+- **H37.** Children of learned residents wait fewer hours at school than with the masked actor.
+- H29 (child wellbeing against the rules) and H30 (partner minutes against masked) are
+  re-tested. Meals per resident day and time very hungry are reported for every
+  controller. Pickups against masked are reported descriptively.
