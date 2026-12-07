@@ -9,6 +9,7 @@ import { RelationshipChoices } from '../src/npc/relationshipChoices.js';
 import { ACT } from '../src/npc/society.js';
 import { run } from '../../evaluation/simulate_family.mjs';
 import { tripTimes } from '../src/traffic/travelTimes.js';
+import schema from '../src/npc/familySchema.json' with { type: 'json' };
 
 const layout = JSON.parse(readFileSync(new URL('../public/city/city_layout.json', import.meta.url)));
 const fixture = JSON.parse(readFileSync(new URL('../../tests/fixtures/family_fixture.json', import.meta.url)));
@@ -117,6 +118,24 @@ test('hunger, fatigue, energy and health contribute to family reward as in Pytho
     const before = decisions.needs();
     for (const [field, delta] of Object.entries(changes)) resident[field] += delta;
     assert.deepEqual(decisions.needsReward(before).map((value) => Number(value.toFixed(8))), reward);
+  }
+});
+
+test('a child below full wellbeing costs each decision with a level charge, as in Python', () => {
+  const { family, world } = town(20);
+  const decisions = new FamilyDecisions(world, family);
+  const parent = world.residents.find((r) => family.kidsOf(r.id).length);
+  for (const child of family.kidsOf(parent.id)) child.wellbeing = 0.5;
+  const before = decisions.needs();
+  const saved = schema.needs_reward.child_level;
+  try {
+    schema.needs_reward.child_level = 0;
+    const plain = decisions.needsReward(before)[parent.id];
+    schema.needs_reward.child_level = 0.02;
+    const charged = decisions.needsReward(before)[parent.id];
+    assert.ok(Math.abs(charged - plain - 0.02 * (0.5 - 1)) < 1e-12);
+  } finally {
+    schema.needs_reward.child_level = saved;
   }
 });
 

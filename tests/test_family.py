@@ -146,3 +146,20 @@ def test_a_child_waiting_at_school_after_pickup_time_gets_upset_faster_than_at_h
     assert decisions.care_rate(child, ()) == -0.004
     town.world.minute = 2 * 1440 + 12 * 60
     assert decisions.care_rate(child, ()) == 0
+
+
+def test_a_child_below_full_wellbeing_costs_each_decision_with_a_level_charge(monkeypatch):
+    import simulation.family_decisions as decisions
+
+    town = HoursTown(count=20, horizon=1, needs_reward=True, plans=False, closures=False, events=())
+    town.reset(seed=7, options={"hour": 14})
+    world = town.world
+    parent = next(r for r in world.residents if world.family_decisions.family.kids_of(r.id))
+    for child in world.family_decisions.family.kids_of(parent.id):
+        child.wellbeing = 0.5
+    before = world.family_needs()
+    monkeypatch.setattr(decisions, "CHILD_LEVEL", 0)
+    plain = world.family_needs_reward(before)[parent.id]
+    monkeypatch.setattr(decisions, "CHILD_LEVEL", 0.02)
+    charged = world.family_needs_reward(before)[parent.id]
+    assert abs((charged - plain) - 0.02 * (0.5 - 1)) < 1e-12

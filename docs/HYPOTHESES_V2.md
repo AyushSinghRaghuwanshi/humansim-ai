@@ -422,3 +422,16 @@ makes at least one school pickup on the held-out episodes.
   without trip commitment (zero in every seed), reported descriptively.
 - H27, H29 and H30 are re-tested unchanged. Meals per resident day and time very hungry
   are reported. Pooled tests use the world seed as the unit, as above.
+
+## Child wellbeing level charge (registered before the trial)
+
+The three-seed run with trips that carry on lost the school run between 3M and 18M
+decisions (docs/RESULTS_TRIPS.md). The child term rewards changes in wellbeing, which
+sum to the final value, so a recovered dip costs almost nothing. `HUMANSIM_CHILD_LEVEL`
+adds, per decision, `child_level x (mean child wellbeing - 1)`. A child at 0.5 for three
+hours then costs 0.45 at level 0.02, against roughly zero before.
+
+Trial: seed 7, 18M decisions, `--commit-trips`, scale 0.25, level 0.02, same evaluation.
+The comparison is the seed 7 actor without the charge (0.05 pickups; masked 0.10).
+Proceed to three seeds only if learned pickups are at least 1.0 per episode and above
+the masked actor. Report H27, H29, H30, meals and hunger alongside.

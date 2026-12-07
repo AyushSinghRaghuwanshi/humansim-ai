@@ -85,13 +85,17 @@ export class FamilyDecisions {
       const partnership = before.partner != null && before.partner === after.partner
         ? after.satisfaction - before.satisfaction : 0;
       let childDelta = 0;
+      let childLevel = 0;
       let continuingChildren = 0;
       for (const [id, wellbeing] of after.children) {
         if (!before.children.has(id)) continue;
         childDelta += wellbeing - before.children.get(id);
+        childLevel += wellbeing;
         continuingChildren++;
       }
-      const childWellbeing = continuingChildren ? childDelta / continuingChildren : 0;
+      // As family_decisions.py: changes, plus a charge for how far the children are below full wellbeing.
+      const childWellbeing = continuingChildren
+        ? (childDelta + (schema.needs_reward.child_level ?? 0) * (childLevel - continuingChildren)) / continuingChildren : 0;
       return before.loneliness - after.loneliness + (before.stress - after.stress) + (before.guilt - after.guilt)
         + partnership + childWellbeing + (after.physical - before.physical);
     });

@@ -33,6 +33,10 @@ FAMILY_NEEDS_REVISION = NEEDS_REWARD["revision"]
 # How much the body's needs count against the family's. HUMANSIM_PHYSICAL_SCALE overrides it
 # for weighting pilots; the chosen value is stored in familySchema.json.
 PHYSICAL_SCALE = float(os.environ.get("HUMANSIM_PHYSICAL_SCALE", NEEDS_REWARD.get("scale", 1)))
+# Changes in a child's wellbeing sum to its final value, so a dip recovered later costs
+# almost nothing. CHILD_LEVEL also charges each decision for how far the children are below
+# full wellbeing. HUMANSIM_CHILD_LEVEL overrides it for pilots.
+CHILD_LEVEL = float(os.environ.get("HUMANSIM_CHILD_LEVEL", NEEDS_REWARD.get("child_level", 0)))
 
 
 class Needs(NamedTuple):
@@ -445,6 +449,8 @@ class FamilySimulation(SocialSimulation):
             children = before.children.keys() & after.children.keys()
             wellbeing = (sum(after.children[ident] - before.children[ident] for ident in children) / len(children)
                          if children else 0)
+            if children:
+                wellbeing += CHILD_LEVEL * (sum(after.children[ident] for ident in children) / len(children) - 1)
             physical = after.physical - before.physical
             changes.append(loneliness + stress + guilt + partnership + wellbeing + physical)
         return changes
