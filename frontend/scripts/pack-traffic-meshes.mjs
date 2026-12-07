@@ -71,4 +71,4 @@ for (const [type, [name, paint]] of Object.entries(source)) {
 }
 
 const packed = await new GLTFExporter().parseAsync(scene, { binary: true });
-await writeFile(new URL('../public/assets/vehicles/traffic.glb.gz', import.meta.url), gzipSync(new Uint8Array(packed), { level: 9 }));
+await writeFile(new URL('../public/assets/vehicles/traffic.glbpack', import.meta.url), gzipSync(new Uint8Array(packed), { level: 9 }));

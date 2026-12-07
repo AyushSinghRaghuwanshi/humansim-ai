@@ -50,7 +50,9 @@ function paintMaterials(reflections) {
 }
 
 async function loadDistantBodies() {
-  const response = await fetch(`${import.meta.env.BASE_URL}assets/vehicles/traffic.glb.gz`);
+  // The asset is already compressed. The custom suffix keeps static servers from adding a
+  // gzip Content-Encoding header and decompressing it before it reaches the loader.
+  const response = await fetch(`${import.meta.env.BASE_URL}assets/vehicles/traffic.glbpack`);
   if (!response.ok || !response.body) throw new Error(`Traffic models returned HTTP ${response.status}`);
   const bytes = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   return (await new GLTFLoader().parseAsync(bytes, '')).scene.children;
