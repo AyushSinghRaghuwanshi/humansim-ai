@@ -74,6 +74,9 @@ Same laptop (Intel UHD Graphics, Direct3D 11), medium preset, 70 residents, 45 m
 | --- | ---: | ---: | ---: | ---: |
 | Before the overhaul (`b85772a`) | 34.9 | 34.9 ms | 157 | 0.95 million |
 | After the overhaul | 33.5–34.8 | 35.0 ms | 196 | 0.97 million |
+| After leafy trees and the lighting pass (`0c7025a`) | 42.5 | 27.9 ms | 196 | 0.80 million |
+
+The leaf-card crowns use fewer triangles than the old solid crowns. Runs vary by a few fps with the background training load.
 
 ### What still differs from commercial open-world games
 
