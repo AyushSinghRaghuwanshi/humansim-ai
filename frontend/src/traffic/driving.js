@@ -33,8 +33,8 @@ export function joltCar(car, pitch, roll) {
 }
 
 export class Driving {
-  constructor({ player, traffic, npcs, fights, collision, heightAt, hud, sounds, impacts = null }) {
-    Object.assign(this, { player, traffic, npcs, fights, collision, heightAt, hud, sounds, impacts });
+  constructor({ player, traffic, npcs, fights, collision, heightAt, roadHeightAt = () => 0, hud, sounds, impacts = null }) {
+    Object.assign(this, { player, traffic, npcs, fights, collision, heightAt, roadHeightAt, hud, sounds, impacts });
     this.car = null;
     this.steer = 0;
     this.keys = player.keys;
@@ -297,7 +297,7 @@ export class Driving {
     car.speed = v;
     car.braking = handbrake || (reverse && v >= 0);
     car.frontSteer = this.steer;
-    car.position.y = 0;
+    car.position.y = this.roadHeightAt(car.position.x, car.position.z);
 
     this.hitPeople(car, v);
     this.player.position.set(car.position.x, this.heightAt(car.position.x, car.position.z), car.position.z);

@@ -1,18 +1,19 @@
 import * as THREE from 'three';
 import { seededRandom } from './random.js';
 import { photoMaterial } from './textures.js';
+import { townRingRoad } from './ringRoad.js';
 
-// The landscape beyond the simulation has no collision shapes, routes or residents.
 export function addScenery(layout, root, quality) {
   const half = layout.half_extent;
   const coast = layout.theme !== 'british';
+  const roads = townRingRoad(layout);
   const rand = seededRandom(84013);
   const reach = 340;
   const elevation = (x, z) => {
     const outside = Math.max(Math.abs(x), Math.abs(z)) - half;
-    const fade = THREE.MathUtils.smoothstep(outside, 12, 65);
+    const fade = THREE.MathUtils.smoothstep(outside, 27, 113);
     const hills = 6 + 4 * Math.sin(x * 0.015 + z * 0.009) + 5 * Math.cos(z * 0.034 - x * 0.013);
-    const shore = coast ? THREE.MathUtils.smoothstep(z - half, 16, 66 + 25 * Math.cos(x * 0.024)) : 0;
+    const shore = coast ? THREE.MathUtils.smoothstep(z - half, 57, 118 + 22 * Math.cos(x * 0.024)) : 0;
     return -0.027 + fade * (hills * (1 - shore) - 5 * shore);
   };
 
@@ -51,6 +52,7 @@ export function addScenery(layout, root, quality) {
   root.add(ground);
   // Match the terrain's triangles when placing the road, including the crests and dips.
   const surface = (x, z) => {
+    if (Math.max(Math.abs(x), Math.abs(z)) >= half + reach) return -0.4;
     const i = coords.findIndex((v) => v > x) - 1;
     const j = coords.findIndex((v) => v > z) - 1;
     const u = (x - coords[i]) / (coords[i + 1] - coords[i]);
@@ -60,44 +62,42 @@ export function addScenery(layout, root, quality) {
       : at(1, 1) * (u + v - 1) + at(1, 0) * (1 - v) + at(0, 1) * (1 - u);
   };
 
-  const streets = outerStreets(layout);
   const roadPoints = [];
   const pale = [];
   const houses = [];
-  const frontage = 4;
-  const strip = (list, point, start, end, width, lift) => {
+  const strip = (list, point, start, end, width, lift, offset = 0) => {
     const edge = (distance, side) => {
       const p = point(distance), before = point(distance - 0.2), after = point(distance + 0.2);
       const dx = after.x - before.x, dz = after.z - before.z;
-      const scale = side * width / (2 * Math.hypot(dx, dz));
+      const scale = (offset + side * width / 2) / Math.hypot(dx, dz);
       const x = p.x + dz * scale, z = p.z - dx * scale;
       return [x, surface(x, z) + lift, z];
     };
     const a = edge(start, -1), b = edge(start, 1), c = edge(end, -1), d = edge(end, 1);
     list.push(...a, ...b, ...c, ...c, ...b, ...d);
   };
-  for (const { axis, cross, side, width } of streets) {
-    const toPromenade = coast && axis === 'z' && side > 0;
-    const length = toPromenade ? 36 : 98;
-    const curve = (rand() - 0.5) * 28;
-    const point = (distance) => {
-      const along = side * (half + distance);
-      const across = cross + curve * THREE.MathUtils.smoothstep(distance, 18, 89);
-      return axis === 'z' ? { x: across, z: along } : { x: along, z: across };
-    };
-    for (let d = -0.55; d < length; d += 2) strip(roadPoints, point, d, Math.min(d + 2, length), width, 0.095);
-    for (let d = 0; d < length - 4; d += 7) strip(pale, point, d + 0.6, d + 3.4, 0.12, 0.12);
-    for (let d = 17; d < length - 15; d += 11 + rand() * 4) for (const s of [-1, 1]) {
-      const p = point(d);
-      const setback = s * (width / 2 + frontage + rand() * 4);
+  const byJunction = ({ x, z }, margin) => roads.links.some(({ junction, width }) =>
+    Math.hypot(x - junction.x, z - junction.z) < width / 2 + margin);
+  for (const { pointAt, length, width, loop } of [roads.ring, ...roads.links]) {
+    for (let d = loop ? 0 : -0.55; d < length; d += 2) {
+      const end = Math.min(d + 2, length);
+      strip(roadPoints, pointAt, d, end, width, loop ? 0.09 : 0.08);
+      if (loop && !byJunction(pointAt(d + 1), 2.5)) {
+        for (const side of [-1, 1]) strip(pale, pointAt, d, end, 0.09, 0.12, side * (width / 2 - 0.28));
+      }
+    }
+    for (let d = 0; d < length - 5; d += 7) {
+      if (!loop || !byJunction(pointAt(d + 2), 2.5)) strip(pale, pointAt, d + 0.6, d + 3.4, 0.12, 0.12);
+    }
+  }
+  for (const { pointAt, length, width, axis } of roads.links) {
+    for (let d = 19; d < length - 18; d += 11 + rand() * 4) for (const s of [-1, 1]) {
+      const p = pointAt(d);
+      const setback = s * (width / 2 + 6 + rand() * 4);
       if (axis === 'z') p.x += setback;
       else p.z += setback;
       houses.push({ ...p, yaw: axis === 'z' ? Math.PI / 2 : 0, height: 3.8 + rand() * 3.2, width: 6 + rand() * 3 });
     }
-  }
-  if (coast) {
-    const promenade = (distance) => ({ x: distance, z: half + 36 });
-    for (let x = -half - 24; x < half + 24; x += 2) strip(roadPoints, promenade, x, x + 2, 6.5, 0.095);
   }
   const asphalt = photoMaterial('asphalt_02', { tile: 5, color: '#c9c9c9' });
   asphalt.side = THREE.DoubleSide;
@@ -109,7 +109,9 @@ export function addScenery(layout, root, quality) {
     for (let i = 0; i < positions.length; i += 3) uv.push(positions[i], positions[i + 2]);
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geometry.computeVertexNormals();
-    root.add(new THREE.Mesh(geometry, material));
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.receiveShadow = quality.shadows;
+    root.add(mesh);
   }
 
   const transform = new THREE.Object3D();
@@ -131,8 +133,13 @@ export function addScenery(layout, root, quality) {
   const roof = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5);
   const roofs = batch(roof, houses.length);
   const windows = batch(new THREE.BoxGeometry(1, 1, 1), houses.length * 8);
+  const boxes = [], blockers = [];
   houses.forEach(({ x, z, yaw, height, width }, i) => {
     const y = surface(x, z);
+    const rotated = yaw !== 0;
+    const w = rotated ? 3 : width / 2, d = rotated ? width / 2 : 3;
+    boxes.push({ x0: x - w, z0: z - d, x1: x + w, z1: z + d });
+    blockers.push(new THREE.Box3(new THREE.Vector3(x - w, y, z - d), new THREE.Vector3(x + w, y + height + 2, z + d)));
     place(walls, i, x, y + height / 2 - 0.15, z, width, height + 0.3, 6, yaw, ['#a68470', '#b7a18a', '#aa9680'][i % 3]);
     place(roofs, i, x, y + height, z, width + 0.5, 1.9, 6.45, yaw, ['#4f5355', '#68544b', '#575d58'][i % 3]);
     let pane = 0;
@@ -151,10 +158,11 @@ export function addScenery(layout, root, quality) {
       const x = side < 2 ? across * (side ? 1 : -1) : along;
       const z = side < 2 ? along : across * (side === 3 ? 1 : -1);
       const y = elevation(x, z);
-      if (y < -0.2 || streets.some((road) => {
+      if (y < -0.2 || Math.abs(Math.max(Math.abs(x), Math.abs(z)) - roads.edge) < 15 || byJunction({ x, z }, 25)
+        || roads.links.some((road) => {
         const d = road.axis === 'z' ? z : x;
         const cross = road.axis === 'z' ? x : z;
-        return Math.sign(d) === road.side && Math.abs(d) < half + 105 && Math.abs(cross - road.cross) < 15;
+        return Math.sign(d) === road.side && Math.abs(d) < roads.edge + 13 && Math.abs(cross - road.across) < 18;
       })) continue;
       trees.push({ x, y, z, height: 3.2 + rand() * 8, yaw: rand() * Math.PI });
     }
@@ -166,22 +174,48 @@ export function addScenery(layout, root, quality) {
     place(crowns, i, x, y + height * 0.72, z, height * 0.35, height * 0.46, height * 0.34, yaw,
       ['#466143', '#536d49', '#5e754d', '#687b4f'][i % 4]);
   });
+  addRingSigns(roads.links, root, surface);
+
+  const heightAt = (x, z) => Math.max(-0.4, surface(x, z) + 0.08);
+  return { roads, heightAt, blockers, colliders: { boxes, circles: trees.map(({ x, z }) => ({ x, z, r: 0.24 })) } };
 }
 
-function outerStreets(layout) {
-  const half = layout.half_extent;
-  if (!layout.source) return layout.roads.flatMap(({ axis, center, width }) =>
-    [-1, 1].map((side) => ({ axis, cross: center, side, width })));
-  const roads = [];
-  for (const road of [...layout.roads].sort((a, b) => b.width - a.width)) {
-    for (const p of [road.path?.[0], road.path?.at(-1)]) {
-      if (!p || Math.max(Math.abs(p.x), Math.abs(p.z)) < half - 14) continue;
-      const axis = Math.abs(p.x) > Math.abs(p.z) ? 'x' : 'z';
-      const side = Math.sign(p[axis]);
-      const cross = axis === 'x' ? p.z : p.x;
-      if (roads.some((route) => route.axis === axis && route.side === side && Math.abs(route.cross - cross) < 70)) continue;
-      roads.push({ axis, side, cross, width: road.width });
-    }
-  }
-  return roads;
+function addRingSigns(links, root, surface) {
+  if (!links.length) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = 352;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#17443b';
+  ctx.fillRect(0, 0, 352, 128);
+  ctx.strokeStyle = '#c9d8cd';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(7, 7, 338, 114);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 40px sans-serif';
+  ctx.fillText('Ring road', 176, 57);
+  ctx.fillText('←       →', 176, 105);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const panels = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.8, 1.02),
+    new THREE.MeshStandardMaterial({ map, roughness: 0.7 }), links.length);
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 2.65, 0.09),
+    new THREE.MeshStandardMaterial({ color: '#737d79', roughness: 0.7 }), links.length);
+  const transform = new THREE.Object3D();
+  links.forEach(({ length, width, pointAt }, i) => {
+    const p = pointAt(length - 11), next = pointAt(length - 10);
+    const angle = Math.atan2(p.x - next.x, p.z - next.z);
+    const setback = width / 2 + 2;
+    const x = p.x + Math.cos(angle) * setback, z = p.z - Math.sin(angle) * setback;
+    const base = surface(x, z);
+    transform.position.set(x, base + 1.325, z);
+    transform.rotation.y = angle;
+    transform.updateMatrix();
+    posts.setMatrixAt(i, transform.matrix);
+    transform.position.set(x + Math.sin(angle) * 0.052, base + 2.75, z + Math.cos(angle) * 0.052);
+    transform.updateMatrix();
+    panels.setMatrixAt(i, transform.matrix);
+  });
+  root.add(posts, panels);
 }

@@ -1,5 +1,46 @@
 import * as THREE from 'three';
 
+export function checkRingDrive({ layout, city, player, driving, traffic }) {
+  const probe = new THREE.Vector3();
+  const clear = ({ x, z }) => {
+    probe.set(x, 0, z);
+    driving.collision.resolve(probe, 1.1);
+    return Math.hypot(probe.x - x, probe.z - z) < 0.02 && Number.isFinite(city.roadHeightAt(x, z));
+  };
+  for (let distance = 0; distance < city.roads.ring.length; distance += 2) {
+    if (!clear(city.roads.ring.pointAt(distance))) throw new Error(`The ring is blocked at ${distance} metres.`);
+  }
+
+  const { half_extent: half } = layout;
+  const approach = city.roads.links.map((link) => {
+    const start = link.length - (city.roads.edge - half) - 4.5;
+    const a = link.pointAt(start), b = link.pointAt(start + 1);
+    const heading = Math.atan2(b.x - a.x, b.z - a.z);
+    const route = Array.from({ length: 24 }, (_, i) => ({
+      x: a.x + i * Math.sin(heading), z: a.z + i * Math.cos(heading),
+    }));
+    return { a, heading, route };
+  }).find(({ route }) => route.every(clear));
+  const car = traffic.cars.find((c) => c.parked && traffic.visuals?.types.get(c.type)?.close) ?? traffic.cars.find((c) => c.parked);
+  if (!approach || !car) throw new Error('The ring drive needs an open approach and a parked car.');
+  const { a, heading } = approach;
+  car.position.set(a.x, city.roadHeightAt(a.x, a.z), a.z);
+  car.heading = heading;
+  player.position.copy(car.position);
+  driving.toggle();
+  if (driving.car !== car) throw new Error('Could not enter the test car.');
+  car.speed = 15;
+  const damage = car.damage ?? 0;
+  player.keys.add('KeyW');
+  for (let i = 0; i < 54; i++) driving.update(1 / 60);
+  player.keys.delete('KeyW');
+  if (Math.max(Math.abs(car.position.x), Math.abs(car.position.z)) < half + 5 || car.speed < 15 || (car.damage ?? 0) !== damage) {
+    throw new Error('The car did not cross the old boundary at speed.');
+  }
+  driving.getOut();
+  if (player.position.distanceTo(car.position) > 3) throw new Error('Exiting the car moved the player away from the ring approach.');
+}
+
 // Called by the dev-only smoke route in a disposable browser profile.
 export function checkInterior(interiors) {
   const building = interiors.town.layout.buildings.find((b) => b.kind === 'cafe' && b.accessible);

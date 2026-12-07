@@ -3,9 +3,10 @@
 // each check only looks at things nearby.
 
 export class CollisionWorld {
-  constructor(colliders, halfExtent, cellSize = 16) {
+  constructor(colliders, halfExtent, cellSize = 16, { bounded = true } = {}) {
     this.half = halfExtent;
     this.cell = cellSize;
+    this.bounded = bounded;
     this.cols = Math.ceil((halfExtent * 2) / cellSize);
     this.grid = new Map();
     for (const box of colliders.boxes) this._insert({ type: 'box', ...box }, box.x0, box.x1, box.z0, box.z1);
@@ -71,9 +72,11 @@ export class CollisionWorld {
       }
       for (const c of dynamicCircles) this._pushCircle(pos, radius, c);
     }
-    const lim = this.half - radius - 0.5;
-    pos.x = Math.max(-lim, Math.min(lim, pos.x));
-    pos.z = Math.max(-lim, Math.min(lim, pos.z));
+    if (this.bounded) {
+      const lim = this.half - radius - 0.5;
+      pos.x = Math.max(-lim, Math.min(lim, pos.x));
+      pos.z = Math.max(-lim, Math.min(lim, pos.z));
+    }
   }
 
   _pushCircle(pos, radius, c) {

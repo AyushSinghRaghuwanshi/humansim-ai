@@ -84,11 +84,6 @@ export class Player {
       cameraRelativeMovement(wanted, cameraYaw, forward, strafe, speed);
     }
     const pos = this.object3d.position;
-    if (collision.walkingEdge) {
-      const limit = collision.half - RADIUS - 0.5;
-      if (wanted.x * pos.x > 0) wanted.x *= THREE.MathUtils.smoothstep(limit - Math.abs(pos.x), 0, 5);
-      if (wanted.z * pos.z > 0) wanted.z *= THREE.MathUtils.smoothstep(limit - Math.abs(pos.z), 0, 5);
-    }
     advanceVelocity(pos, this.velocity, wanted, dt);
     collision.resolve(pos, RADIUS, otherPeople);
     pos.y = THREE.MathUtils.lerp(pos.y, heightAt(pos.x, pos.z), 1 - Math.exp(-18 * dt));

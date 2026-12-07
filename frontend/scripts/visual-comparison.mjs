@@ -7,9 +7,9 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const [label, town = 'british'] = process.argv.slice(2);
-const smoke = label === 'smoke' || label === 'interior';
-if (!['before', 'after', 'smoke', 'interior'].includes(label) || !['british', 'coventry', 'coastal'].includes(town)) {
-  throw new Error('Usage: node frontend/scripts/visual-comparison.mjs before|after|smoke|interior [british|coventry|coastal]');
+const smoke = ['smoke', 'interior', 'ring'].includes(label);
+if ((!smoke && !['before', 'after'].includes(label)) || !['british', 'coventry', 'coastal'].includes(town)) {
+  throw new Error('Usage: node frontend/scripts/visual-comparison.mjs before|after|smoke|interior|ring [british|coventry|coastal]');
 }
 const browser = process.env.CHROME ?? [
   'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium',

@@ -37,6 +37,7 @@ import { SignalVisuals } from './traffic/signalVisuals.js';
 import { DemoTour } from './ui/demoTour.js';
 import { Benchmark } from './ui/benchmark.js';
 import { Driving } from './traffic/driving.js';
+import { mappedParking } from './traffic/mappedParking.js';
 import { PostFx } from './world/postfx.js';
 import { StreetLights } from './world/streetLights.js';
 import { Wallet } from './economy/wallet.js';
@@ -44,7 +45,7 @@ import { Pickups } from './economy/pickups.js';
 import { Police } from './police/police.js';
 import { Missions } from './missions/missions.js';
 import { BonnetSmoke, Breakables, Shake, Sparks } from './world/impacts.js';
-import { checkInterior, visualPreview } from './world/visualPreview.js';
+import { checkInterior, checkRingDrive, visualPreview } from './world/visualPreview.js';
 
 const PLAYER_OUTFIT = 'Male_Adult_01';
 const TIME_SPEEDS = [1, 10, 60];
@@ -87,7 +88,7 @@ async function start() {
 
   const city = buildCity(layout, scene, quality);
   const collision = new CollisionWorld(city.colliders, layout.half_extent);
-  collision.walkingEdge = true;
+  const playerCollision = new CollisionWorld(city.playerColliders, layout.half_extent, 16, { bounded: false });
   const dayNight = new DayNight(scene, renderer, quality);
   const nav = new NavGraph(layout);
   // Benches people can sit on; the seat is a hand's width in front of the bench's middle.
@@ -167,6 +168,7 @@ async function start() {
       signalPolicy: settings.signalPolicy === 'learned' ? 'actuated' : settings.signalPolicy,
       parked: mappedTown ? 0 : settings.parkedCount,
       emergencies: !mappedTown,
+      playerParking: mappedTown ? mappedParking(layout, opening.node, playerCollision) : null,
       quality,
     });
   town.signals = traffic.signals;
@@ -211,11 +213,12 @@ async function start() {
   const pauseMenu = new PauseMenu(settings, { resume: () => input.capture(), applyLive: applyLiveSettings, reload: reloadSettings, scenario: startScenario });
   applyLiveSettings();
   const fights = new Fights(player, npcs, hud, sounds);
-  const minimap = new Minimap(document.querySelector('#minimap canvas'), layout, document.querySelector('#minimap .north'));
+  const minimap = new Minimap(document.querySelector('#minimap canvas'), layout, document.querySelector('#minimap .north'), city.roads);
   // Crash feel: sparks, camera shake, jolted cars, lamp posts that fall over (world/impacts.js).
   const impacts = { sparks: new Sparks(scene), shake: new Shake(), breakables: new Breakables(scene, city.lamps, layout.sidewalk_height) };
   const bonnetSmoke = new BonnetSmoke(scene);
-  const driving = new Driving({ player, traffic, npcs, fights, collision, heightAt: city.heightAt, hud, sounds, impacts });
+  const driving = new Driving({ player, traffic, npcs, fights, collision: playerCollision,
+    heightAt: city.heightAt, roadHeightAt: city.roadHeightAt, hud, sounds, impacts });
   const wallet = new Wallet(hud);
   const interiors = new Interiors({ town, director, player, view, hud, wallet, childWalkers, fade: document.getElementById('interior-fade') });
   const streetLights = new StreetLights(scene, layout, quality.streetLights);
@@ -514,6 +517,7 @@ async function start() {
   const benchParams = new URLSearchParams(location.search);
   const smoke = import.meta.env.DEV && benchParams.has('smoke');
   const smokeInterior = smoke && benchParams.get('smoke') === 'interior';
+  const smokeRing = smoke && benchParams.get('smoke') === 'ring';
   const bench = benchParams.has('bench') ? new Benchmark({ settings, director, renderer, params: benchParams }) : null;
   const benchFocus = bench ? player.position.clone() : null;
   const preview = visualPreview({ layout, camera, dayNight, city, player, interiors, streetLights, traffic });
@@ -572,6 +576,7 @@ async function start() {
     return;
   }
   if (smokeInterior) checkInterior(interiors);
+  if (smokeRing) checkRingDrive({ layout, city, player, driving, traffic });
   renderer.setAnimationLoop((now) => {
     renderer.info.reset();
     const elapsed = lastFrame == null ? 0 : (now - lastFrame) / 1000;
@@ -604,7 +609,7 @@ async function start() {
     let jobPrompt = null;
     view.lookBack = input.keys.has('KeyC');
     if (playing && !driving.driving) {
-      player.update(dt, view.facingYaw, collision, city.heightAt, [...npcs.colliders(), ...traffic.colliders()],
+      player.update(dt, view.facingYaw, playerCollision, city.heightAt, [...npcs.colliders(), ...traffic.colliders()],
         !inspector.following && !interiors.transition);
     }
     const carPrompt = playing ? driving.update(dt) : null;

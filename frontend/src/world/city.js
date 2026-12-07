@@ -223,7 +223,7 @@ export function buildCity(layout, scene, quality) {
   scene.add(root);
 
   addGround(layout, root);
-  addScenery(layout, root, quality);
+  const scenery = addScenery(layout, root, quality);
   if (layout.source) addMappedStreets(layout, root);
   else {
     addRoadMarkings(layout, root);
@@ -233,21 +233,25 @@ export function buildCity(layout, scene, quality) {
   const props = buildProps(layout, root, quality);
 
   const kerbHeight = layout.sidewalk_height;
+  const roadHeightAt = (x, z) => Math.max(Math.abs(x), Math.abs(z)) > layout.half_extent ? scenery.heightAt(x, z) : 0;
   const heightAt = (x, z) => {
     for (const b of layout.blocks) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) return kerbHeight;
-    return 0;
+    return roadHeightAt(x, z);
   };
 
   return {
     root,
     heightAt,
+    roadHeightAt,
+    roads: scenery.roads,
     updateVisualDetail: buildings.updateDetail,
     nightMaterials: buildings.nightMaterials,
-    cameraBlockers: buildings.blockers.concat(props.circles.map(({ x, z, r, height }) => new THREE.Box3(
+    cameraBlockers: buildings.blockers.concat(scenery.blockers, props.circles.map(({ x, z, r, height }) => new THREE.Box3(
       new THREE.Vector3(x - r, 0, z - r),
       new THREE.Vector3(x + r, kerbHeight + height, z + r),
     ))),
     colliders: { boxes: buildings.boxes, circles: props.circles },
+    playerColliders: { boxes: buildings.boxes.concat(scenery.colliders.boxes), circles: props.circles.concat(scenery.colliders.circles) },
     bulbMaterial: props.bulbs,
     poolMaterial: props.pools,
     lamps: props.lamps,

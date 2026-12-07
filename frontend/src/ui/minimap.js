@@ -1,6 +1,7 @@
 // Round minimap in the corner. The town is painted once onto a big offscreen canvas;
 // each frame we just draw the right bit of it, turned so the camera's view points up,
 // plus a dot for everyone nearby.
+import { ringRoadPaths } from '../world/ringRoad.js';
 
 const PX_PER_M = 3;
 const MARGIN = 60; // metres of beach and sea around the town
@@ -31,12 +32,13 @@ export function districtAt(layout, x, z) {
 }
 
 export class Minimap {
-  constructor(canvas, layout, northLabel) {
+  constructor(canvas, layout, northLabel, outerRoads = null) {
     this.canvas = canvas;
     this.north = northLabel;
     this.ctx = canvas.getContext('2d');
     this.layout = layout;
-    this.extent = layout.half_extent + MARGIN;
+    this.outerRoads = outerRoads;
+    this.extent = (outerRoads?.edge ?? layout.half_extent) + MARGIN;
     this.base = this.paintTown();
   }
 
@@ -57,7 +59,8 @@ export class Minimap {
     const half = layout.half_extent;
     g.fillStyle = '#0e3550';
     g.fillRect(0, 0, size, size);
-    rect(-half - 40, -half - 40, half + 40, half + 40, '#d9c48f'); // beach
+    const land = this.outerRoads ? this.outerRoads.edge + 26 : half + 40;
+    rect(-land, -land, land, land, layout.theme === 'british' ? '#39534a' : '#d9c48f');
     rect(-half, -half, half, half, layout.source ? '#3a3f55' : '#8d93a6');
     for (const b of layout.blocks) {
       rect(b.x0, b.z0, b.x1, b.z1, '#3a3f55'); // pavement
@@ -75,6 +78,17 @@ export class Minimap {
         g.beginPath();
         g.moveTo(this.toPx(road.path[0].x), this.toPx(road.path[0].z));
         for (const point of road.path.slice(1)) g.lineTo(this.toPx(point.x), this.toPx(point.z));
+        g.stroke();
+      }
+    }
+    if (this.outerRoads) {
+      g.strokeStyle = '#a0a7b7';
+      g.lineJoin = 'round';
+      for (const { width, points } of ringRoadPaths(this.outerRoads)) {
+        g.lineWidth = width * PX_PER_M;
+        g.beginPath();
+        g.moveTo(this.toPx(points[0].x), this.toPx(points[0].z));
+        for (const point of points.slice(1)) g.lineTo(this.toPx(point.x), this.toPx(point.z));
         g.stroke();
       }
     }
