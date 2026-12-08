@@ -10,10 +10,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 export const MINT_MODELS = [
   { file: 'beige-sedan-car', types: ['sedan'], paint: '#d8d2c4' },
   { file: 'gold-sedan-car', types: ['sedan'], paint: '#a07c50' },
-  { file: 'black-sedan-car', types: ['sedan'], paint: '#2a2d31' },
+  { file: 'black-sedan-car', types: ['sedan', 'luxury'], paint: '#2a2d31' },
   { file: 'blue-hatchback-car', types: ['hatchback'], paint: '#3d64a8' },
-  { file: 'black-suv', types: ['suv'], paint: '#3a3d41' },
-  { file: 'blue-electric-suv', types: ['suv'], paint: '#5a9fd6' },
+  // Pickups have no model of their own; a full-size SUV stretched to their length stands in.
+  { file: 'black-suv', types: ['suv', 'pickup'], paint: '#3a3d41' },
+  { file: 'blue-electric-suv', types: ['suv', 'pickup'], paint: '#5a9fd6' },
   { file: 'red-sports-car', types: ['sports'], paint: '#d03c3c' },
   { file: 'black-city-taxi', types: ['taxi'], paint: '#2c2e31' },
   { file: 'white-taxi-sedan', types: ['taxi'], paint: '#ecebe6' },

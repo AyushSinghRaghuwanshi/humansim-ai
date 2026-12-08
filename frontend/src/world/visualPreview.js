@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { roomTheme } from './roomStyles.js';
 
 export function checkRingDrive({ layout, city, player, driving, traffic }) {
   const probe = new THREE.Vector3();
@@ -159,7 +160,25 @@ export function visualPreview({ layout, camera, dayNight, city, player, interior
     const mother = companions.mothers.find((m) => m.object3d.parent);
     if (mother) shots.push(['pregnant', null, null, 10, mother, () => spot(mother, 6)]);
   }
-  shots.push(['cafe', new THREE.Vector3(0.3, 1.65, 3.8), new THREE.Vector3(-1, 1.25, -3.1), 15]);
+  const roomEye = new THREE.Vector3(0.3, 1.65, 3.8), roomTarget = new THREE.Vector3(-1, 1.25, -3.1);
+  shots.push(['cafe', roomEye, roomTarget, 15]);
+  if (label === 'after') {
+    // More rooms, to show each kind of place has its own interior, and that two cafés differ.
+    const open = layout.buildings.filter((b) => b.accessible);
+    const of = (kind) => open.filter((b) => b.kind === kind);
+    const themed = (themes) => themes.map((t) => of('shop').find((b) => roomTheme('shop', b.name) === t)).find(Boolean);
+    const rooms = [
+      ['cafe2', of('cafe').find((b) => b !== cafe) ?? cafe],
+      ['pub', of('pub')[0] ?? of('restaurant')[1] ?? of('restaurant')[0]],
+      ['restaurant', of('restaurant')[0]],
+      ['shop', themed(['books', 'records', 'pharmacy', 'clothes']) ?? of('shop')[0]],
+      ['shop2', themed(['clothes', 'florist', 'hardware', 'bakery', 'electronics']) ?? of('shop')[1]],
+      ['market', of('market')[0]],
+      ['school', of('community_centre')[0] ?? of('office')[0]],
+      ['home', of('home')[0] ?? of('apartment')[0]],
+    ];
+    for (const [name, building] of rooms) if (building) shots.push([`room-${name}`, roomEye, roomTarget, 15, null, null, building]);
+  }
   const status = document.createElement('output');
   status.style.cssText = 'position:fixed;bottom:0;left:0;z-index:100;background:#182530;color:white;padding:6px';
   status.textContent = 'Preparing visual comparison';
@@ -167,14 +186,18 @@ export function visualPreview({ layout, camera, dayNight, city, player, interior
   return async (renderer, renderExterior) => {
     const town = layout.source ? 'coventry' : new URLSearchParams(location.search).get('town') ?? 'british';
     await new Promise((resolve) => setTimeout(resolve, 2500));
-    for (const [index, [name, shotEye, shotTarget, hour, subject, pose]] of shots.entries()) {
+    for (const [index, [name, shotEye, shotTarget, hour, subject, pose, building]] of shots.entries()) {
       const [eye, target] = pose ? pose() : [shotEye, shotTarget];
       if (subject) {
         // Show the resident even if the policy has them indoors, and let their dog catch up.
         subject.object3d.visible = true;
         for (let i = 0; i < 30; i++) companions.update(0.05);
       }
-      if (name === 'cafe' && !interiors.mode) {
+      if (building) {
+        if (interiors.mode) interiors.exit();
+        interiors.enter(building, interiors.byBuilding.get(building.id)?.node);
+        player.object3d.visible = false;
+      } else if (name === 'cafe' && !interiors.mode) {
         interiors.enter(cafe, interiors.byBuilding.get(cafe.id)?.node);
         player.object3d.visible = false;
       }

@@ -195,12 +195,55 @@ export function sandTexture() {
   return texture(c);
 }
 
-// Yellow centre line, one dash per 6 m of road.
-export function roadMarkingTexture() {
+// Centre line, one dash per 6 m of road: yellow in the American town, white in British ones.
+export function roadMarkingTexture(colour = '#f2d35b') {
   const [c, ctx] = canvas(32, 256);
-  ctx.fillStyle = '#f2d35b';
+  ctx.fillStyle = colour;
   ctx.fillRect(10, 0, 12, 150);
   return texture(c);
+}
+
+// The white zig-zag lines either side of a British zebra crossing: 8 zigs over the strip.
+export function zigzagTexture() {
+  const [c, ctx] = canvas(32, 256);
+  ctx.strokeStyle = 'rgba(240,240,234,0.95)';
+  ctx.lineWidth = 5;
+  ctx.lineJoin = 'miter';
+  ctx.beginPath();
+  for (let i = 0; i <= 8; i++) ctx.lineTo(i % 2 ? 26 : 6, i * 32);
+  ctx.stroke();
+  return texture(c, { repeat: false });
+}
+
+// A cast-iron manhole cover with a chequered top and a worn rim.
+export function manholeTexture() {
+  const [c, ctx] = canvas(64, 64);
+  ctx.fillStyle = '#4a4844';
+  ctx.beginPath(); ctx.arc(32, 32, 31, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2c2b29';
+  ctx.beginPath(); ctx.arc(32, 32, 27, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = '#3d3b38';
+  for (let x = 0; x < 64; x += 6) for (let y = 0; y < 64; y += 6) if ((x + y) % 12 === 0) ctx.fillRect(x, y, 4, 4);
+  ctx.restore();
+  return texture(c, { repeat: false });
+}
+
+// A patch of newer, darker tarmac where the road was dug up and filled, with a sealed seam.
+export function roadPatchTexture() {
+  const [c, ctx] = canvas(128, 128);
+  ctx.fillStyle = 'rgba(28,29,30,0.5)';
+  ctx.fillRect(3, 3, 122, 122);
+  ctx.strokeStyle = 'rgba(12,12,12,0.6)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(3, 3, 122, 122);
+  const rand = seededRandom(707);
+  for (let n = 0; n < 900; n++) {
+    ctx.fillStyle = rand() < 0.5 ? 'rgba(90,90,88,0.35)' : 'rgba(10,10,10,0.35)';
+    ctx.fillRect(4 + rand() * 120, 4 + rand() * 120, 1.5, 1.5);
+  }
+  return texture(c, { repeat: false });
 }
 
 export function crosswalkTexture() {

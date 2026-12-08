@@ -22,6 +22,7 @@ if (town !== 'british') url.searchParams.set('town', town);
 const views = ['street', 'aerial', 'edge', 'night', 'cafe'];
 // Extra cameras for the current renderer; 'car' is only taken where a close-detail car is parked.
 if (label === 'after') views.push('downtown', 'tunnel', 'hospital', 'dog', 'pregnant', 'car', 'parked');
+if (label === 'after') views.push(...['cafe2', 'pub', 'restaurant', 'shop', 'shop2', 'market', 'school', 'home'].map((room) => `room-${room}`));
 const files = views.map((name) =>
   new URL(`../../docs/visuals/${town}-${label}-${name}.jpg`, import.meta.url));
 const started = Date.now();

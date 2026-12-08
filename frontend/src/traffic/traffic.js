@@ -766,7 +766,7 @@ export class Traffic {
       const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
       const r = car.halfWidth + 0.05;
       const reach = car.length / 2 - r;
-      const n = reach > 1.6 ? 3 : 2;
+      const n = Math.max(2, Math.ceil((2 * reach) / r) + 1); // spaced at most a radius apart: no gap to slip through
       for (let i = 0; i < n; i++) {
         const along = -reach + (2 * reach * i) / (n - 1);
         out.push({ x: car.position.x + fx * along, z: car.position.z + fz * along, r });

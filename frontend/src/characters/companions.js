@@ -96,61 +96,57 @@ class Dog {
   }
 }
 
-// The colour of the clothes at a point on the body: the texture under the nearest vertex in
-// the rest pose. Null if the texture cannot be read.
-function clothingAt(figure, point) {
-  let best = null, bestD = Infinity;
-  const v = new THREE.Vector3();
-  figure?.traverse((o) => {
-    if (!o.isSkinnedMesh || !o.material?.map?.image || !o.geometry.attributes.uv) return;
-    const pos = o.geometry.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i);
-      o.localToWorld(v);
-      const d = v.distanceToSquared(point);
-      if (d < bestD) { bestD = d; best = { mesh: o, i }; }
-    }
-  });
-  if (!best) return null;
-  try {
-    const { map } = best.mesh.material;
-    const uv = new THREE.Vector2().fromBufferAttribute(best.mesh.geometry.attributes.uv, best.i);
-    map.transformUv(uv);
-    const img = map.image;
-    const c = document.createElement('canvas');
-    c.width = c.height = 1;
-    const ctx = c.getContext('2d');
-    ctx.drawImage(img, uv.x * img.width, uv.y * img.height, 1, 1, 0, 0, 1, 1);
-    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-    return new THREE.Color(`rgb(${r},${g},${b})`);
-  } catch {
-    return null;
-  }
-}
-
-// A rounded bump under the top, fixed to the spine so it leans with the body.
-function addBump(person, rand) {
-  const spine = person.body?.bones?.spine;
-  if (!spine) return false;
+// A pregnancy bump shaped into the woman's own body mesh: the front of the torso is pushed
+// forward in a smooth dome, so the bump wears her own top with its texture and lighting.
+// The geometry is shared between clones of an outfit, so a mother gets her own copy.
+function addBump(person) {
+  const figure = person.body?.figure;
+  if (!figure) return false;
   const root = person.object3d;
   root.updateWorldMatrix(true, true);
-  const height = person.body.height ?? 1;
-  const world = new THREE.Vector3(0, 1.08 * height, 0.055 * height).applyMatrix4(root.matrixWorld);
-  const local = spine.worldToLocal(world.clone());
-  const top = clothingAt(person.body.figure, world) ?? ['#5d7fb5', '#c86b7b', '#6aa58f', '#8c6bb0'][Math.floor(rand() * 4)];
-  const bump = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshStandardMaterial({ color: top, roughness: 0.92 }));
-  bump.position.copy(local);
-  const spineWorld = new THREE.Quaternion();
-  spine.getWorldQuaternion(spineWorld);
-  const rootWorld = new THREE.Quaternion();
-  root.getWorldQuaternion(rootWorld);
-  bump.quaternion.copy(spineWorld.invert().multiply(rootWorld));
-  const spineScale = new THREE.Vector3();
-  spine.getWorldScale(spineScale);
-  bump.scale.set(0.145, 0.15, 0.135).multiplyScalar(height).divide(spineScale);
-  bump.castShadow = true;
-  spine.add(bump);
-  return true;
+  const h = person.body.height ?? 1;
+  const cy = 0.97 * h, depth = 0.115 * h, sy = 0.15 * h, sx = 0.15 * h;
+  const rootInv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const rootQ = root.getWorldQuaternion(new THREE.Quaternion());
+  const rootQInv = rootQ.clone().invert();
+  const v = new THREE.Vector3(), n = new THREE.Vector3();
+  let changed = false;
+  figure.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    const toRoot = new THREE.Matrix4().multiplyMatrices(rootInv, o.matrixWorld);
+    const fromRoot = new THREE.Matrix4().copy(toRoot).invert();
+    const meshQ = o.getWorldQuaternion(new THREE.Quaternion());
+    const toRootQ = rootQInv.clone().multiply(meshQ);
+    const fromRootQ = toRootQ.clone().invert();
+    const geometry = o.geometry.clone();
+    const pos = geometry.attributes.position;
+    const nor = geometry.attributes.normal;
+    let touched = false;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(toRoot);
+      const dy = (v.y - cy) / sy, dx = v.x / sx;
+      const front = THREE.MathUtils.smoothstep(v.z, -0.01 * h, 0.07 * h);
+      const fall = Math.exp(-dy * dy - dx * dx);
+      const w = fall * front;
+      if (w < 0.002) continue;
+      v.z += depth * w;
+      pos.setXYZ(i, ...v.applyMatrix4(fromRoot).toArray());
+      if (nor) {
+        // Tilt the normal by the slope of the dome so it is lit as a curved surface.
+        n.fromBufferAttribute(nor, i).applyQuaternion(toRootQ);
+        const gx = depth * front * fall * (-2 * dx / sx), gy = depth * front * fall * (-2 * dy / sy);
+        n.x -= gx * Math.max(n.z, 0); n.y -= gy * Math.max(n.z, 0);
+        n.normalize().applyQuaternion(fromRootQ);
+        nor.setXYZ(i, n.x, n.y, n.z);
+      }
+      touched = true;
+    }
+    if (!touched) { geometry.dispose(); return; }
+    geometry.computeBoundingSphere();
+    o.geometry = geometry;
+    changed = true;
+  });
+  return changed;
 }
 
 export class Companions {
@@ -169,7 +165,7 @@ export class Companions {
         scene.add(dog.object3d, dog.leash);
         this.dogs.push(dog);
       }
-      if (/Female_Adult/.test(person.outfit) && person.id % 5 === 1 && addBump(person, rand)) this.mothers.push(person);
+      if (/Female_Adult/.test(person.outfit) && person.id % 5 === 1 && addBump(person)) this.mothers.push(person);
     }
   }
 

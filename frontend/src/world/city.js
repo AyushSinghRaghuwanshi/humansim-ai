@@ -218,9 +218,18 @@ function addRoadMarkings(layout, root) {
   }
   stretches.push([from, half]);
 
+  const british = layout.theme === 'british';
   const lines = [];
   const edges = [];
   const drains = [];
+  const covers = [];
+  const patches = [];
+  const rand = TX.seededRandom(4409);
+  const flat = (w, l, axis, x, z, y) => {
+    const g = new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2);
+    if (axis === 'x') g.rotateY(Math.PI / 2);
+    return g.translate(x, y, z);
+  };
   for (const road of layout.roads) {
     for (const [a, b] of stretches) {
       const len = b - a;
@@ -232,9 +241,23 @@ function addRoadMarkings(layout, root) {
       g.translate(road.axis === 'z' ? road.center : mid, 0.012, road.axis === 'z' ? mid : road.center);
       lines.push(g);
       if (len < 6) continue;
+      // Manhole covers in the lanes and patches of newer tarmac, so the road is not one even sheet.
+      const at = (across, along) => (road.axis === 'z' ? [road.center + across, along] : [along, road.center + across]);
+      for (let along = a + 9 + rand() * 10; along < b - 6; along += 22 + rand() * 26) {
+        const [x, z] = at((rand() < 0.5 ? -1 : 1) * road.width * (0.18 + rand() * 0.1), along);
+        covers.push(flat(0.72, 0.72, road.axis, x, z, 0.0115));
+      }
+      for (let along = a + 6 + rand() * 20; along < b - 8; along += 30 + rand() * 45) {
+        const w = 1.2 + rand() * 2.2, l = 1.5 + rand() * 4;
+        const [x, z] = at((rand() - 0.5) * (road.width - w - 1.5), along);
+        patches.push(flat(w, l, road.axis, x, z, 0.0105));
+      }
+      // British roads keep the edge line back from the zebra zig-zags.
+      const clear = british ? 12 : 2;
+      if (len <= clear * 2 + 2) continue;
       for (const side of [-1, 1]) {
         const shoulder = road.center + side * (road.width / 2 - 0.47);
-        const stripe = new THREE.PlaneGeometry(0.075, len - 4).rotateX(-Math.PI / 2);
+        const stripe = new THREE.PlaneGeometry(0.075, len - clear * 2).rotateX(-Math.PI / 2);
         if (road.axis === 'x') stripe.rotateY(Math.PI / 2);
         stripe.translate(road.axis === 'z' ? shoulder : mid, 0.013, road.axis === 'z' ? mid : shoulder);
         edges.push(stripe);
@@ -250,6 +273,7 @@ function addRoadMarkings(layout, root) {
   }
 
   const zebras = [];
+  const zigzags = [];
   for (const cx of centres) {
     for (const cz of centres) {
       for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
@@ -264,10 +288,21 @@ function addRoadMarkings(layout, root) {
         const before = halfRoad + 3.5;
         stop.translate(cx + dx * before + dz * stopWidth / 2, 0.014, cz + dz * before - dx * stopWidth / 2);
         edges.push(stop);
+        if (british) {
+          // Zig-zags along both kerbs on the approach to the crossing.
+          const middle = halfRoad + 3.2 + 4;
+          for (const side of [-1, 1]) {
+            const lateral = side * (halfRoad - 0.5);
+            zigzags.push(flat(0.32, 8, dx ? 'x' : 'z', cx + dx * middle + dz * lateral, cz + dz * middle + dx * lateral, 0.0135));
+          }
+        }
       }
     }
   }
-  root.add(new THREE.Mesh(mergeGeometries(lines), decal(TX.roadMarkingTexture())));
+  if (patches.length) root.add(new THREE.Mesh(mergeGeometries(patches), decal(TX.roadPatchTexture())));
+  if (covers.length) root.add(new THREE.Mesh(mergeGeometries(covers), decal(TX.manholeTexture())));
+  root.add(new THREE.Mesh(mergeGeometries(lines), decal(TX.roadMarkingTexture(british ? '#f0efe8' : '#f2d35b'))));
+  if (zigzags.length) root.add(new THREE.Mesh(mergeGeometries(zigzags), decal(TX.zigzagTexture())));
   root.add(new THREE.Mesh(mergeGeometries(zebras), decal(TX.crosswalkTexture())));
   if (edges.length) root.add(new THREE.Mesh(mergeGeometries(edges), new THREE.MeshStandardMaterial({ color: '#bcb9aa', roughness: 0.88 })));
   if (drains.length) root.add(new THREE.Mesh(mergeGeometries(drains), decal(TX.drainTexture())));

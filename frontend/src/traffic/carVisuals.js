@@ -118,15 +118,18 @@ export class CarVisuals {
     // Realistic models for cars near the camera (see mintCars.js). A car that can show
     // one wears that model's colour on every mesh, so nothing changes colour as it swaps.
     this.mintRange = MINT_RANGE[detail] ?? 38;
-    this.mint = new Map(); // file -> {mesh, count}
+    this.mint = new Map(); // file and type -> {file, mesh, count}: one mesh per length it is drawn at
     const mintFor = (car) => (this.mintRange ? mintModelFor(car.type, car.colour) : null);
+    const mintKey = (car, model) => `${model.file}|${car.type}`;
     for (const car of cars) {
       const model = mintFor(car);
       if (!model) continue;
-      if (!this.mint.has(model.file)) this.mint.set(model.file, { count: 0, length: car.spec?.length ?? 4.6 });
-      this.mint.get(model.file).count++;
+      const key = mintKey(car, model);
+      if (!this.mint.has(key)) this.mint.set(key, { file: model.file, count: 0, length: car.spec?.length ?? 4.6 });
+      this.mint.get(key).count++;
     }
-    this.mintReady = Promise.all([...this.mint].map(async ([file, record]) => {
+    this.mintReady = Promise.all([...this.mint.values()].map(async (record) => {
+      const { file } = record;
       try {
         const { geometry, material, wheels } = await loadMintCar(file, record.length);
         record.wheels = wheels; // null: its wheels could not be cut out, so it only shows parked
@@ -143,7 +146,7 @@ export class CarVisuals {
       const entry = this.types.get(car.type);
       const mint = mintFor(car);
       const slot = { entry, index, lampStart: lampCount, clock: Infinity, hidden: false, key: '',
-        parkedAtStart: car.parked, mint: mint ? this.mint.get(mint.file) : null,
+        parkedAtStart: car.parked, mint: mint ? this.mint.get(mintKey(car, mint)) : null,
         pose: new THREE.Matrix4(), wheels: Array.from({ length: 4 }, () => new THREE.Matrix4()),
         colour: new THREE.Color(mint ? mint.paint : car.colour) };
       lampCount += entry.model.lamps.length;
