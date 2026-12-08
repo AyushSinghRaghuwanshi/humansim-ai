@@ -3,10 +3,10 @@ import { seededRandom } from './random.js';
 import { CollisionWorld } from './collision.js';
 import { formatHours } from './openingHours.js';
 import { blobShadowTexture } from './textures.js';
-import { PLAYER_MAX_HEALTH } from '../combat/rules.js';
 import { RoomPeople } from './roomPeople.js';
 import { VenueService } from './venueService.js';
 import { roomDressing } from './roomDressing.js';
+import { handProp } from '../characters/handProps.js';
 
 const WIDTH = 9;
 const DEPTH = 10;
@@ -149,8 +149,8 @@ function contactShadows(furniture) {
 }
 
 export class Interiors {
-  constructor({ town, director, player, view, hud, fade, wallet, childWalkers }) {
-    Object.assign(this, { town, director, player, view, hud, fade, wallet, childWalkers });
+  constructor({ town, director, player, view, hud, fade, wallet, childWalkers, hands = null }) {
+    Object.assign(this, { town, director, player, view, hud, fade, wallet, childWalkers, hands });
     this.byBuilding = new Map(town.layout.destinations.map((d) => [d.building, d]));
     this.services = new Map();
     this.mode = null;
@@ -190,43 +190,73 @@ export class Interiors {
       ? this.mode.service.offer(this.director.world) : null;
   }
 
-  conversation(actor, order) {
+  // What a conversation with someone here knows: the place, and for staff what is on sale.
+  conversation(actor) {
     const { service, building } = this.mode;
-    const offer = actor.staff ? service.offer(this.director.world) : null;
-    return { place: building.name, staff: actor.staff ? actor.name : null, offer,
-      mayServe: Boolean(order && offer && offer.item === order.item && offer.price === order.price) };
+    return { place: building.name, staff: actor.staff ? actor.name : null,
+      menu: actor.staff ? service.menu(this.director.world) : [], cash: this.wallet.cash };
   }
 
-  startOrder(actor, offer) {
-    const current = this.offer(actor);
-    if (!current || current.item !== offer.item || current.price !== offer.price) return false;
-    this.mode.order = { actor, seconds: 0.75 };
+  // Whether the player can buy `id` here now (open, in stock, enough cash), without buying it.
+  quote(id) {
+    return this.mode?.service.quote(this.director.world, id, this.wallet.cash) ?? { ok: false, reason: 'closed' };
+  }
+
+  // The member of staff fetches the item, brings it back and hands it over; it is paid for then.
+  startOrder(actor, item) {
+    if (!actor?.staff || this.mode.order || !this.canTalk(actor, 3.6) || !this.quote(item.id).ok) return false;
+    this.mode.order = { actor, item: this.quote(item.id).item, stage: 'fetch', seconds: 0 };
     this.mode.people.prepare(actor);
-    this.hud.showNotice(`${actor.name} is preparing ${offer.item}.`);
+    this.hud.showNotice(`${actor.name} goes to get ${item.name}.`);
     return true;
+  }
+
+  cancelOrder(text) {
+    this.mode.order.actor.body.dropProp();
+    this.mode.order = null;
+    this.hud.showNotice(text);
   }
 
   update(dt) {
     const { mode } = this;
     mode.people.update(dt, this.player);
-    if (!mode.order) return;
-    const { actor } = mode.order;
-    if (!this.canTalk(actor, 3.6) || !mode.service.isOpen(this.director.world)) {
-      mode.order = null;
-      this.hud.showNotice('Order cancelled.');
+    const order = mode.order;
+    if (!order) return;
+    const { actor, item } = order;
+    // The shopkeeper may go out of earshot to fetch it; the order stands while the player waits
+    // near the counter.
+    const { counter } = mode.people;
+    const waiting = Math.hypot(this.player.position.x - counter.x, this.player.position.z - counter.z) < 4.5;
+    const here = mode.people.actors.get(actor.resident.id) === actor && !actor.leaving;
+    if (!here || !waiting || this.transition || !mode.service.isOpen(this.director.world)) {
+      this.cancelOrder('Order cancelled.');
       return;
     }
-    if (actor.route.length) return;
-    mode.order.seconds -= dt;
-    if (mode.order.seconds > 0) return;
-    mode.order = null;
-    const sale = mode.service.deliver(this.director.world, this.wallet);
+    if (order.stage === 'fetch') {
+      // Picked up at the back (the walk back to the counter has begun).
+      if (actor.preparing) return;
+      actor.body.holdProp(handProp(item.prop));
+      order.stage = 'return';
+    }
+    if (order.stage === 'return') {
+      if (actor.route.length) return;
+      const x = this.player.position.x - actor.position.x, z = this.player.position.z - actor.position.z;
+      actor.body.object3d.rotation.y = Math.atan2(x, z);
+      actor.body.play('give');
+      order.stage = 'hand';
+      order.seconds = actor.body.moveLength('give') * 0.45;
+    }
+    order.seconds -= dt;
+    if (order.seconds > 0) return;
+    const sale = mode.service.deliver(this.director.world, this.wallet, item.id);
     if (!sale) {
-      this.hud.showNotice('The order could not be filled.');
+      this.cancelOrder('The order could not be filled.');
       return;
     }
-    this.player.health = Math.min(PLAYER_MAX_HEALTH, this.player.health + sale.comfort);
-    this.hud.showNotice(`Received ${sale.item} for $${sale.price}.`);
+    mode.order = null;
+    const prop = actor.body.dropProp();
+    if (this.hands) this.hands.receive(sale, prop);
+    this.hud.showNotice(`${actor.name} hands you ${sale.name}. You paid $${sale.price}.`);
   }
 
   prompt() {
@@ -234,7 +264,7 @@ export class Interiors {
       if (this.atExit) return 'E  leave building';
       const actor = this.nearbyTalker();
       const offer = this.offer(this.nearbyTalker(true));
-      return [actor && `E  talk to ${actor.name} · Enter to type · Hold R to speak`, offer && `F  order ${offer.item} · $${offer.price}`].filter(Boolean).join('  ·  ') || null;
+      return [actor && `E  talk to ${actor.name} · Enter to type · Hold R to speak`, offer && `F  order ${offer.name} · $${offer.price}`].filter(Boolean).join('  ·  ') || null;
     }
     const building = this.nearby();
     if (!building) return null;

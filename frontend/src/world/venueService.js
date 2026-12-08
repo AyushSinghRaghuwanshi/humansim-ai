@@ -1,11 +1,12 @@
 import { seededRandom } from './random.js';
+import { catalogue } from '../economy/shopCatalogue.js';
 
 const JOBS = {
-  cafe: { role: 'barista', item: 'a cup of tea', price: 3, stock: 16, comfort: 5 },
-  pub: { role: 'bartender', item: 'a lemonade', price: 4, stock: 14, comfort: 5 },
-  restaurant: { role: 'server', item: 'a hot meal', price: 8, stock: 12, comfort: 15 },
-  market: { role: 'market clerk', item: 'a piece of fruit', price: 2, stock: 24, comfort: 4 },
-  shop: { role: 'shop assistant', item: 'a snack', price: 3, stock: 20, comfort: 6 },
+  cafe: { role: 'barista' },
+  pub: { role: 'bartender' },
+  restaurant: { role: 'server' },
+  market: { role: 'market clerk' },
+  shop: { role: 'shop assistant' },
   school: { role: 'teacher' },
 };
 
@@ -17,6 +18,8 @@ export class VenueService {
     this.building = building;
     this.node = node;
     this.job = JOBS[kind];
+    this.items = this.job ? catalogue(kind, building.name) : [];
+    this.stock = new Map();
     if (!this.job) return;
     const code = Array.from(`${building.id}:${building.name}`).reduce((hash, letter) => (Math.imul(hash, 31) + letter.charCodeAt(0)) >>> 0, 7);
     const rand = seededRandom(code);
@@ -38,22 +41,36 @@ export class VenueService {
     const day = Math.floor(minute / 1440);
     if (this.day === day) return;
     this.day = day;
-    this.stock = this.job?.stock ?? 0;
+    this.stock = new Map(this.items.map((item) => [item.id, item.stock]));
   }
 
-  offer(world) {
+  // Everything on sale now, with how many are left.
+  menu(world) {
     this.restock(world.minute);
-    if (!this.job?.item || !this.stock || !this.isOpen(world)) return null;
-    const { item, price } = this.job;
-    return { item, price, stock: this.stock };
+    if (!this.items.length || !this.isOpen(world)) return [];
+    return this.items.map((item) => ({ ...item, item: item.name, stock: this.stock.get(item.id) ?? 0 }));
   }
 
-  deliver(world, wallet) {
-    const offer = this.offer(world);
-    if (!offer) return null;
-    if (wallet.cash < offer.price) return null;
-    wallet.spend(offer.price);
-    this.stock--;
-    return { ...offer, comfort: this.job.comfort };
+  // The main thing they sell (the counter prompt orders this).
+  offer(world) {
+    return this.menu(world).find((item) => item.stock > 0) ?? null;
+  }
+
+  // Whether a sale of `id` to someone holding `cash` can go ahead, without making it.
+  quote(world, id, cash) {
+    const item = this.menu(world).find((entry) => entry.id === id);
+    if (!item) return { ok: false, reason: this.isOpen(world) ? 'not sold here' : 'closed' };
+    if (item.stock <= 0) return { ok: false, reason: 'sold out', item };
+    if (cash < item.price) return { ok: false, reason: 'cannot afford', item, cash };
+    return { ok: true, item };
+  }
+
+  // The sale itself: paid for and taken from stock, or null if it can't go ahead.
+  deliver(world, wallet, id = this.offer(world)?.id) {
+    const { ok, item } = this.quote(world, id, wallet.cash);
+    if (!ok) return null;
+    wallet.spend(item.price);
+    this.stock.set(id, item.stock - 1);
+    return item;
   }
 }

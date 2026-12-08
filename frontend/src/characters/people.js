@@ -177,7 +177,10 @@ import { bodyLanguage, chooseFall, fallCurve, movementProfile } from './motion.j
 import { seededRandom } from '../world/random.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
-const MOVE_LENGTH = { punch: 0.62, pull: 0.9, flinch: 0.5, fall: 0.7, stand: 0.6, cuffed: 1, cuffing: 1.2 };
+const MOVE_LENGTH = { punch: 0.62, pull: 0.9, flinch: 0.5, fall: 0.7, stand: 0.6, cuffed: 1, cuffing: 1.2,
+  handshake: 2.2, wave: 1.8, hug: 2.6, give: 1.3, drink: 4, eat: 4 };
+// Up to full strength over the first `edge` of a move, held, and back down over the last.
+const held = (t, edge = 0.15) => ease(Math.min(t / edge, (1 - t) / edge, 1));
 const FADE = 0.15;
 
 export class Person {
@@ -242,6 +245,31 @@ export class Person {
 
   setTalking(on) {
     this.talking = on;
+  }
+
+  // Something carried in the right hand (a cup, a book): it follows the hand until let go.
+  holdProp(prop) {
+    this.dropProp();
+    this.prop = prop;
+    this.object3d.add(prop);
+    this.placeProp();
+  }
+
+  dropProp() {
+    const { prop } = this;
+    if (!prop) return null;
+    prop.removeFromParent();
+    this.prop = null;
+    return prop;
+  }
+
+  placeProp() {
+    if (!this.prop) return;
+    const hand = this.bones.rHand.getWorldPosition(_v1);
+    const along = _v2.copy(hand).sub(this.bones.rFore.getWorldPosition(new THREE.Vector3())).normalize();
+    hand.addScaledVector(along, 0.07);
+    this.object3d.updateWorldMatrix(true, false);
+    this.prop.position.copy(this.object3d.worldToLocal(hand));
   }
 
   moveLength(move, speed = 1) {
@@ -393,6 +421,7 @@ export class Person {
       this.pose(shot.move, t);
       if (t >= 1 && !shot.hold) this.shot = null;
     }
+    this.placeProp();
 
     if (this.fall) this.animateFall(dt);
   }
@@ -555,6 +584,40 @@ export class Person {
       aim(b.lFore, b.lHand, dir(-0.75, -0.2, -0.6), k);
       aim(b.rFore, b.rHand, dir(0.75, -0.2, -0.6), k);
       lean(b.head, side, 0.2 * k);
+    } else if (move === 'wave') {
+      // Right hand raised beside the head, waving side to side.
+      const k = held(t);
+      aim(b.rUpper, b.rFore, dir(-0.75, 0.3, 0.25), k);
+      aim(b.rFore, b.rHand, dir(-0.2 + 0.4 * Math.sin(t * Math.PI * 8), 1, 0.15), k);
+    } else if (move === 'handshake') {
+      // Right hand forward at waist height, pumped up and down a few times.
+      const k = held(t, 0.2);
+      const pump = Math.sin(Math.max(0, t - 0.25) * Math.PI * 10) * bump(t, 0.25, 0.4, 0.8) * 0.25;
+      aim(b.rUpper, b.rFore, dir(-0.12, -0.8, 0.6), k);
+      aim(b.rFore, b.rHand, dir(0.18, pump, 1), k);
+      lean(b.spine, side, 0.08 * k);
+    } else if (move === 'hug') {
+      // Both arms round the other person, leaning in.
+      const k = held(t, 0.2);
+      aim(b.lUpper, b.lFore, dir(0.4, -0.15, 0.9), k);
+      aim(b.rUpper, b.rFore, dir(-0.4, -0.1, 0.9), k);
+      aim(b.lFore, b.lHand, dir(-0.95, 0, 0.3), k);
+      aim(b.rFore, b.rHand, dir(0.95, 0.05, 0.3), k);
+      lean(b.spine, side, 0.14 * k);
+    } else if (move === 'give') {
+      // Holding something out in front with the right hand.
+      const k = held(t, 0.3);
+      aim(b.rUpper, b.rFore, dir(-0.15, -0.45, 0.88), k);
+      aim(b.rFore, b.rHand, dir(0.05, 0.05, 1), k);
+      lean(b.spine, side, 0.06 * k);
+    } else if (move === 'drink' || move === 'eat') {
+      // The right hand held at the chest, brought up to the mouth for each sip or bite.
+      const k = held(t, 0.08);
+      const times = move === 'drink' ? 2 : 3;
+      const up = bump((t * times) % 1, 0.15, 0.45, 0.8);
+      aim(b.rUpper, b.rFore, dir(-0.2, -0.85 + 0.4 * up, 0.42 + 0.2 * up), k);
+      aim(b.rFore, b.rHand, dir(0.35 + 0.2 * up, 0.25 + 0.75 * up, 0.9 - 0.6 * up), k);
+      lean(b.head, side, (move === 'drink' ? -0.25 : 0.05) * up * k);
     } else if (move === 'cuffing') {
       // Both hands reaching forward and down to the other person's wrists.
       const k = ease(Math.min(t * 4, 1));

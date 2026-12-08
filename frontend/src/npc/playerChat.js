@@ -15,6 +15,9 @@ const HISTORY = 10;
 // What the resident takes the player to mean, before deciding what to do about it.
 export const HEARD = ['invitation to walk together', 'asking you to wait', 'greeting', 'question', 'asking for something or saying what they want', 'goodbye', 'friendly chat', 'rude or unkind'];
 const INVITATION = 'invitation to walk together';
+const ASKING = 'asking for something or saying what they want';
+// Words that promise to fetch or hand something over (only said when a sale is going ahead).
+const PROMISE = /\b(?:i'?ll|i will|let me|i can|i'?m going to)\s+(?:just\s+)?(?:get|fetch|grab|bring|make|pour|wrap|pop)\b|\bcoming (?:right )?(?:up|right)\b|\bhere (?:you (?:go|are)|it is)\b|\bhold on\b/i;
 export const ACTIONS = {
   stay: 'keep talking here',
   walk_with_them: 'go along with them (only if you are willing)',
@@ -33,10 +36,10 @@ export const actionsFor = (walking, venue, heard = null) => {
     if (!heard) return all;
     return Object.fromEntries(Object.entries(all).filter(([id]) => id !== 'walk_with_them' || heard === INVITATION));
   }
-  const actions = { stay: 'finish speaking here', resume: 'return to what you were doing' };
-  if (venue.mayServe) actions.serve = `accept their order for ${venue.offer.item} at $${venue.offer.price}`;
-  return actions;
+  return { stay: 'finish speaking here', resume: 'return to what you were doing' };
 };
+// Gestures a resident can make with the player, if they want to.
+export const GESTURES = ['handshake', 'wave', 'hug'];
 
 const STORE = 'humansim.playerChats.v1';
 const ASSISTANT = /\b(assist you|how (?:can|may) i help|help you with|as an ai|language model|i'?m here to help|feel free to)\b/i;
@@ -84,18 +87,33 @@ const timeOfDay = (hour) => (hour < 5 ? 'the middle of the night' : hour < 12 ? 
 
 // The reply's fields, in the order the model writes them. "about" comes first: saying in its own
 // words what the player asked keeps a small model on that question instead of whatever it read last.
-export const chatFields = (facts, actions = ACTIONS) => ({
+// Staff also write "order" (what the player is buying, if anything) before the line, so the sale
+// can be checked at the till before they say whether it is going ahead.
+export const chatFields = (facts, actions = ACTIONS, menu = null) => ({
   about: { type: 'string' },
   heard: { enum: HEARD },
   fact: { enum: [null, ...facts.map((f) => f.id)] },
+  ...(menu ? { order: { enum: [null, ...menu.map((item) => item.id)] } } : {}),
   line: { type: 'string' },
+  gesture: { enum: [null, ...GESTURES] },
   next: { enum: Object.keys(actions) },
   feeling: { enum: ['warmer', 'same', 'cooler'] },
 });
 
+// What the shopkeeper is to say about a sale the till has already settled.
+export function saleNote(sale) {
+  if (!sale) return null;
+  const { item, ok, reason, cash } = sale;
+  if (ok) return `They are buying ${item.name} for $${item.price}. You will go and get it and hand it to them now: say so.`;
+  if (reason === 'cannot afford') return `They want ${item.name}, which costs $${item.price}, but they only have $${cash ?? 0}, which is not enough. Tell them kindly that it is $${item.price} and they do not have enough money for it.`;
+  if (reason === 'sold out') return `They want ${item.name} but you have sold out. Tell them so.`;
+  if (reason === 'closed') return 'You are closed and cannot sell anything right now. Tell them so.';
+  return 'They asked for something you do not sell here. Tell them so.';
+}
+
 const article = (word) => (/^[aeiou]/i.test(word) ? 'an' : 'a');
 
-export function buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking = false, rejected, venue, decided = null }) {
+export function buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking = false, rejected, venue, decided = null, sale = null }) {
   const name = venue?.staff ?? family.name(resident.id);
   const job = resident.occupation?.toLowerCase();
   // Who they are and the rules come first; the conversation, and last of all the player's words,
@@ -119,20 +137,23 @@ export function buildChatPrompt({ resident, family, facts, history, said, doing,
     '- If they ask something of you (to come along, to wait), say plainly whether you will. Nobody has to.',
     '- Never talk like an assistant or customer service. No emojis, no actions in asterisks. Do not greet them again or repeat yourself.',
   ];
+  const selling = venue?.staff && venue.menu?.length && !sale;
   if (venue?.staff) {
-    if (venue.offer) lines.push(`The available item is ${venue.offer.item} for $${venue.offer.price}. You have ${venue.offer.stock} left.`);
-    lines.push(venue.mayServe ? 'They have placed an order for that item. You may accept or decline it.'
-      : 'Only answer questions or chat. The player places orders through the counter prompt.');
+    lines.push(venue.menu?.length ? `You work here. What you sell (id, what, price, how many left): ${venue.menu.map((item) => `[${item.id}] ${item.name}, $${item.price}, ${item.stock} left`).join('; ')}.`
+      : 'You are not selling anything right now.');
+    lines.push('- Never say you will fetch, get or bring them something unless you are told below that the sale is going ahead.');
   }
-  lines.push(
-    'Reply as JSON with these fields, in this order:',
-    '1. "about": in a few words of your own, what they just asked or want from you.',
-    `2. "heard": what they mean: ${HEARD.map((h) => `"${h}"`).join(", ")}. Any suggestion to go somewhere or do something together (a walk, a coffee, coming along) is "${INVITATION}"; asking you to stay put or wait for them is "asking you to wait".`,
-    '3. "fact": the id of the fact your answer uses (keep its names exactly), or null.',
-    '4. "line": what you say out loud, answering what is in "about".',
-    `5. "next": what you do now, as you just said you would: ${Object.entries(actionsFor(walking, venue)).map(([id, what]) => `"${id}" (${what})`).join(', ')}.`,
-    '6. "feeling": how this leaves you feeling about them, "warmer", "same" or "cooler" (never said out loud).',
-  );
+  const fields = [
+    '"about": in a few words of your own, what they just asked or want from you.',
+    `"heard": what they mean: ${HEARD.map((h) => `"${h}"`).join(", ")}. Any suggestion to go somewhere together (a walk, a coffee, coming along) is "${INVITATION}"; asking you to stay put or wait for them is "asking you to wait"; asking to shake hands, hug or wave is "friendly chat".`,
+    '"fact": the id of the fact your answer uses (keep its names exactly), or null.',
+    ...(selling ? ['"order": if they are asking to buy one of the things you sell now, its id; otherwise null (asking what something costs is not buying it).'] : []),
+    '"line": what you say out loud, answering what is in "about".',
+    `"gesture": ${GESTURES.map((g) => `"${g}"`).join(', ')} only if they ask you to shake hands, hug or wave and you are happy to; otherwise null. Set it only if your line agreed to it.`,
+    `"next": what you do now, as you just said you would: ${Object.entries(actionsFor(walking, venue)).map(([id, what]) => `"${id}" (${what})`).join(', ')}.`,
+    '"feeling": how this leaves you feeling about them, "warmer", "same" or "cooler" (never said out loud).',
+  ];
+  lines.push('Reply as JSON with these fields, in this order:', ...fields.map((field, i) => `${i + 1}. ${field}`));
   if (rejected) lines.push(`Your last answer was not usable because ${rejected}. Answer again.`);
   // The resident's own (learned) answer to an invitation, already made: the words follow it.
   if (decided === true) lines.push('They are asking you to come along with them, and you have decided to go: say yes.');
@@ -142,6 +163,8 @@ export function buildChatPrompt({ resident, family, facts, history, said, doing,
     for (const turn of history) lines.push(`${turn.from === 'player' ? 'Them' : 'You'}: ${turn.text}`);
   }
   lines.push(said ? `They just said: ${JSON.stringify(said)}` : 'They have just walked up to you and said hello.');
+  // A sale already settled at the till: the words follow it (last, where it is not missed).
+  if (sale) lines.push(saleNote(sale));
   return lines.join('\n');
 }
 
@@ -161,7 +184,7 @@ export function buildActionPrompt({ name, said, line, heard, walking, venue }) {
 
 const same = (a, b) => a.toLowerCase().replace(/[^a-z ]/g, '').trim() === b.toLowerCase().replace(/[^a-z ]/g, '').trim();
 
-export function checkChatLine(line, { names, allowed, fact = null, said = null, last = null }) {
+export function checkChatLine(line, { names, allowed, fact = null, said = null, last = null, noSale = false }) {
   if (typeof line !== 'string' || !line.trim()) return 'it was empty';
   const text = line.trim();
   if (said && same(text, said)) return 'you repeated their words back instead of answering';
@@ -177,6 +200,7 @@ export function checkChatLine(line, { names, allowed, fact = null, said = null, 
   if (EMOJI.test(text)) return 'it had emojis';
   if (/\*[^*]+\*/.test(text)) return 'it had actions in asterisks';
   if (ASSISTANT.test(text)) return 'it sounded like an assistant, not a person';
+  if (noSale && PROMISE.test(text)) return 'you said you would get or hand them something, but nothing has been sold';
   if (!/[.!?]["'”’)]*$/.test(text)) return 'the sentence stopped before it was complete';
   for (const word of text.match(/\b[A-Z][a-z]+\b/g) ?? []) {
     if (names.has(word) && !allowed.has(word.toLowerCase())) return `${word} is not someone in your life`;
@@ -272,7 +296,10 @@ export class PlayerChat {
   // decideInvitation, when given, is asked as soon as the model hears an invitation to walk
   // together; it resolves to the resident's own decision (true, false, or null for none), and the
   // reply is then written to match it instead of the model deciding.
-  async reply(resident, said, { doing, hour, raining, walking = false, onLine = null, trace, signal, venue, decideInvitation = null }) {
+  // decideOrder(id), for staff, settles at the till whether the player can buy item `id` (it
+  // resolves to { ok, item, reason }); `ordered` is an item asked for at the counter (F), settled
+  // before the reply is written.
+  async reply(resident, said, { doing, hour, raining, walking = false, onLine = null, trace, signal, venue, decideInvitation = null, decideOrder = null, ordered = null }) {
     const { world, family } = this;
     const first = venue?.staff?.split(' ')[0] ?? family.first(resident.id);
     const facts = venue?.staff ? [
@@ -293,35 +320,44 @@ export class PlayerChat {
     // kept as a last resort, so a resident who had an answer is never left saying nothing.
     let nearMiss = null;
     let decided = null;
+    let sale = ordered && decideOrder ? await decideOrder(ordered) : null;
+    if (sale) trace?.('order_decided', sale.ok ? sale.item.id : sale.reason);
     for (let attempt = 0; attempt < 2 && !signal?.aborted; attempt++) {
       trace?.('model_attempt', attempt + 1);
       let reply;
       let spoken = null;
       const heardInvitation = new AbortController();
+      let wantsToBuy = null;
+      const menu = venue?.staff && decideOrder && !sale ? venue.menu : null;
+      const noSale = Boolean(venue?.staff) && !sale?.ok;
       try {
         const response = await this.fetcher('http://localhost:11434/api/generate', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           signal: AbortSignal.any([AbortSignal.timeout(attempt ? 9000 : 20_000), heardInvitation.signal, ...(signal ? [signal] : [])]),
           body: JSON.stringify({
             model: this.model, stream: true, think: false, keep_alive: '30m',
-            prompt: buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking, rejected, venue, decided }),
-            format: { type: 'object', properties: chatFields(facts, actionsFor(walking, venue)), required: Object.keys(chatFields(facts)) },
-            options: { temperature: attempt ? 0.4 : 0.75, num_predict: 140 },
+            prompt: buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking, rejected, venue, decided, sale }),
+            format: { type: 'object', properties: chatFields(facts, actionsFor(walking, venue), menu), required: Object.keys(chatFields(facts, ACTIONS, menu)) },
+            options: { temperature: attempt ? 0.4 : 0.75, num_predict: 180 },
           }),
         });
         if (!response.ok) throw new Error(`model replied ${response.status}`);
         const text = await this.read(response, (line, sofar) => {
-          if (signal?.aborted) return;
+          if (signal?.aborted || heardInvitation.signal.aborted) return;
           const field = sofar.slice(0, sofar.search(/"line"\s*:/)).match(/"fact"\s*:\s*(?:"([^"]*)"|(null)(?=\s*[,}]))/);
           if (!field) return; // The fact must precede the line for early validation.
           const factId = field[1] ?? null;
           const fact = facts.find((f) => f.id === factId) ?? null;
           if (factId !== null && !fact) return;
-          if (checkChatLine(line, { names, allowed, fact, said, last })) return;
+          if (checkChatLine(line, { names, allowed, fact, said, last, noSale })) return;
           spoken = clean(line);
           onLine?.(spoken);
         }, trace, (sofar) => {
-          if (!decideInvitation || decided !== null || spoken || heardInvitation.signal.aborted) return;
+          if (spoken || heardInvitation.signal.aborted) return;
+          // Something to buy: stop writing, settle it at the till, then say what happens.
+          const order = menu && sofar.match(/"heard"\s*:\s*"([^"]*)"/)?.[1] === ASKING && sofar.match(/"order"\s*:\s*"([^"]*)"/)?.[1];
+          if (order) { wantsToBuy = order; heardInvitation.abort(); return; }
+          if (!decideInvitation || decided !== null) return;
           if (sofar.match(/"heard"\s*:\s*"([^"]*)"/)?.[1] === INVITATION) heardInvitation.abort();
         });
         try { reply = JSON.parse(text); } catch (error) {
@@ -330,6 +366,12 @@ export class PlayerChat {
         }
       } catch (error) {
         if (signal?.aborted) return null;
+        if (heardInvitation.signal.aborted && wantsToBuy) {
+          sale = await decideOrder(wantsToBuy);
+          trace?.('order_decided', sale.ok ? sale.item.id : sale.reason);
+          attempt--;
+          continue;
+        }
         if (heardInvitation.signal.aborted) {
           // Stop writing: the resident decides first, then says it. This does not count as an attempt.
           trace?.('invitation_heard');
@@ -351,7 +393,7 @@ export class PlayerChat {
         if (!reply) { rejected = 'it was not valid JSON'; continue; }
         const fact = facts.find((f) => f.id === reply.fact) ?? null;
         rejected = reply.fact != null && !fact ? 'it chose a fact outside the supplied list'
-          : checkChatLine(reply.line, { names, allowed, fact, said, last });
+          : checkChatLine(reply.line, { names, allowed, fact, said, last, noSale });
         if (rejected) {
           trace?.('rejected_line', rejected);
           const usable = typeof reply.line === 'string' ? clean(reply.line) : '';
@@ -379,7 +421,8 @@ export class PlayerChat {
       this.remember(resident.id, 'resident', spoken);
       applyFeeling(resident, feeling);
       this.status = 'ready';
-      return { line: spoken, feeling, action, heard };
+      const gesture = GESTURES.includes(reply?.gesture) ? reply.gesture : null;
+      return { line: spoken, feeling, action, heard, gesture, order: sale?.ok ? sale.item : null };
     }
     if (signal?.aborted) return null;
     this.status = 'rejected output';

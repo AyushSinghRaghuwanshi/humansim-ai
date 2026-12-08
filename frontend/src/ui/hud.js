@@ -111,6 +111,18 @@ export class Hud {
     this.money.classList.add(delta > 0 ? 'gain' : 'loss');
   }
 
+  // How many things are in the player's pocket, under the money (P lists them).
+  setPocket(pocket) {
+    if (!this.pocket) {
+      this.pocket = document.createElement('div');
+      this.pocket.id = 'hud-pocket';
+      this.pocket.style.cssText = 'font-size:13px;opacity:0.85;margin-top:2px;';
+      this.money.after(this.pocket);
+    }
+    this.pocket.textContent = pocket.total ? `Pocket: ${pocket.total} item${pocket.total === 1 ? '' : 's'} (P)` : '';
+    this.pocket.title = pocket.describe();
+  }
+
   showBusted(on) {
     this.busted.classList.toggle('hidden', !on);
   }

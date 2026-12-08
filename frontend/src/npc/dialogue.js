@@ -237,8 +237,15 @@ export function pickVoice(voices, gender, id = 0) {
   return british[id % (british.length || 1)] ?? english[id % (english.length || 1)] ?? null;
 }
 
-// The browser's own voices: instant, but flatter than the natural voice.
-function browserSpeak(text, resident, { gender, queue, localOnly, onStart, finish, signal }) {
+// How long browser speech gets to start before it is tried once more, then given up on.
+export const BROWSER_START_MS = 2500;
+// Chrome drops an utterance spoken straight after cancel(); a short gap avoids it.
+const AFTER_CANCEL_MS = 80;
+
+// The browser's own voices: instant, but flatter than the natural voice. Chrome sometimes never
+// starts an utterance (no start, end or error event); a watchdog cancels and tries once more,
+// then calls onNoStart (or finishes with an error).
+function browserSpeak(text, resident, { gender, queue, localOnly, onStart, finish, signal, onNoStart = null }) {
   const synth = globalThis.speechSynthesis;
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return false;
   const utterance = new SpeechSynthesisUtterance(text);
@@ -248,20 +255,46 @@ function browserSpeak(text, resident, { gender, queue, localOnly, onStart, finis
   if (voice) { utterance.voice = voice; utterance.lang = voice.lang; } else utterance.lang = 'en-GB';
   utterance.pitch = 0.85 + resident.traits[2] * 0.3;
   utterance.rate = 0.9 + resident.traits[2] * 0.2 + resident.traits[4] * 0.08;
-  utterance.onstart = () => onStart?.('Browser speech');
-  utterance.onend = () => finish();
-  utterance.onerror = (event) => finish(event.error);
-  const stop = () => synth.cancel();
+  let started = false;
+  let stopped = false;
+  let tries = 0;
+  let watchdog = null;
+  let gap = null;
+  utterance.onstart = () => { started = true; clearTimeout(watchdog); onStart?.('Browser speech'); };
+  utterance.onend = () => { clearTimeout(watchdog); if (started) finish(); };
+  utterance.onerror = (event) => {
+    clearTimeout(watchdog);
+    // An utterance cancelled before it began is retried by the watchdog, not reported.
+    if (started || stopped || !['canceled', 'interrupted'].includes(event.error)) finish(event.error);
+  };
+  const stop = () => { stopped = true; clearTimeout(watchdog); clearTimeout(gap); synth.cancel(); };
   signal?.addEventListener('abort', stop, { once: true });
-  if (!queue) synth.cancel();
-  synth.speak(utterance);
+  const attempt = () => {
+    if (stopped) return;
+    tries++;
+    synth.resume?.(); // Chrome can be left paused, silently queueing everything
+    synth.speak(utterance);
+    // Queued lines (overheard chatter) wait their turn, so only the player's own lines are timed.
+    if (queue) return;
+    watchdog = setTimeout(() => {
+      if (started || stopped) return;
+      synth.cancel();
+      if (tries < 2) { gap = setTimeout(attempt, AFTER_CANCEL_MS); return; }
+      if (onNoStart) onNoStart(); else finish('Browser speech did not start');
+    }, BROWSER_START_MS);
+  };
+  if (!queue && (synth.speaking || synth.pending)) {
+    synth.cancel();
+    gap = setTimeout(attempt, AFTER_CANCEL_MS);
+  } else attempt();
   return stop;
 }
 
 // How long the player waits for the natural voice before a resident answers in the browser's
-// voice instead. On a slow or battery-saving computer the natural voice can take 10-25 s a
-// sentence; after it is too slow once, the browser's voice is used for a while.
-const NATURAL_WAIT_MS = 3500;
+// voice instead. The natural voice often takes 3-5 s for the first sentence while the local model
+// is busy too; on a slow or battery-saving computer it can take 10-25 s a sentence, and after it
+// is too slow once the browser's voice is used for a while.
+export const NATURAL_WAIT_MS = 5000;
 const SLOW_PAUSE_MS = 5 * 60_000;
 let naturalSlowUntil = 0;
 
@@ -278,22 +311,18 @@ export function speak(text, resident, { gender = null, queue = false, localOnly 
     for (const stop of stops) signal?.removeEventListener('abort', stop);
     onEnd?.(error);
   };
-  const browser = (options = {}) => {
-    const stop = browserSpeak(text, resident, { gender, queue, localOnly, onStart, finish, signal, ...options });
-    if (stop) stops.push(stop);
-    return Boolean(stop);
-  };
   const hasBrowserVoice = () => Boolean(globalThis.speechSynthesis?.getVoices()
     .some((v) => v.lang?.startsWith('en') && (!localOnly || v.localService)));
-  // Natural local voice when the voice server is installed (see naturalVoice.js).
-  if (naturalVoice.ready && (performance.now() >= naturalSlowUntil || !hasBrowserVoice())) {
+  // Natural local voice when the voice server is installed (see naturalVoice.js). With
+  // `fallback`, a player's line that is slow to start switches to the browser's voice.
+  const natural = (fallback) => {
     let switched = false;
     let heard = false;
     const stopNatural = () => naturalVoice.stop();
     stops.push(stopNatural);
     signal?.addEventListener('abort', stopNatural, { once: true });
     // Only the player's own conversation switches voice; overheard chatter just waits.
-    const timer = queue || !hasBrowserVoice() ? null : setTimeout(() => {
+    const timer = !fallback || queue || !hasBrowserVoice() ? null : setTimeout(() => {
       if (heard || ended || signal?.aborted) return;
       switched = true;
       naturalSlowUntil = performance.now() + SLOW_PAUSE_MS;
@@ -305,6 +334,18 @@ export function speak(text, resident, { gender = null, queue = false, localOnly 
       onStart(engine) { heard = true; clearTimeout(timer); onStart?.(engine); },
       onEnd(error) { clearTimeout(timer); if (!switched) finish(error); },
     });
-  }
+  };
+  // If the browser's voice never starts, it is not to be relied on: the natural voice (when
+  // there is one) says the line after all, late rather than never.
+  const browser = () => {
+    const onNoStart = naturalVoice.ready ? () => {
+      naturalSlowUntil = 0;
+      if (!ended && !signal?.aborted) natural(false);
+    } : null;
+    const stop = browserSpeak(text, resident, { gender, queue, localOnly, onStart, finish, signal, onNoStart });
+    if (stop) stops.push(stop);
+    return Boolean(stop);
+  };
+  if (naturalVoice.ready && (performance.now() >= naturalSlowUntil || !hasBrowserVoice())) return natural(true);
   return browser();
 }

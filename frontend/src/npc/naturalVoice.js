@@ -25,7 +25,9 @@ export const voiceFor = (id, gender) => {
   return pool[Math.abs(id) % pool.length];
 };
 
-class NaturalVoice {
+const RESUME_WAIT_MS = 1500;
+
+export class NaturalVoice {
   constructor() {
     this.ready = false;
     this.generation = 0;
@@ -78,30 +80,46 @@ class NaturalVoice {
     const startedPromise = new Promise((resolve) => { started = resolve; });
     this.playing = this.playing.then(async () => {
       let played = false;
+      let blocked = false;
       for (const next of audio) {
         const buffer = await next;
         if (generation !== this.generation) break;
         if (!buffer) continue;
+        if (!(await this.running())) { blocked = true; break; }
+        if (generation !== this.generation) break;
         const done = this.play(buffer);
         if (!played) onStart?.('Kokoro/eSpeak');
         played = true;
         started(true);
         await done;
       }
-      onEnd?.(played ? null : 'No local audio');
+      onEnd?.(played ? null : blocked ? 'Audio is blocked by the browser' : 'No local audio');
       started(false);
     });
     // Resolves when the first words are heard (true), or when there will be none (false).
     return startedPromise;
   }
 
+  // Whether sound can be heard. A context the browser keeps suspended plays nothing and never
+  // ends a sound, so it is given a moment to resume and otherwise given up on.
+  async running() {
+    const context = this.context();
+    if (context.state === 'running') return true;
+    await Promise.race([context.resume().catch(() => {}), new Promise((r) => setTimeout(r, RESUME_WAIT_MS))]);
+    return context.state === 'running';
+  }
+
+  // Resolves when the sound has finished; one whose end is never reported counts as finished a
+  // moment after its length.
   play(buffer) {
+    const context = this.context();
     return new Promise((resolve) => {
-      const context = this.context();
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(context.destination);
-      source.onended = () => { this.sources.delete(source); resolve(); };
+      const done = () => { clearTimeout(timer); this.sources.delete(source); resolve(true); };
+      const timer = setTimeout(done, buffer.duration * 1000 + 1500);
+      source.onended = done;
       this.sources.add(source);
       source.start();
     });

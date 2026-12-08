@@ -25,17 +25,6 @@ const setup = (fetcher) => {
 };
 const where = { doing: 'walking to work', hour: 9, raining: false };
 
-test('the staff actor can accept an explicit order but ordinary chat cannot buy anything', async () => {
-  const staff = { id: -21, age: 33, occupation: 'barista', relationships: {}, traits: Array(8).fill(0.5) };
-  const venue = { place: 'Station Café', staff: 'Jamie Clarke', offer: { item: 'tea', price: 3, stock: 4 } };
-  const { chat } = setup(replies({ fact: null, line: 'I can get you a cup of tea.' }, { action: 'serve' }));
-  const chatting = await chat.reply(staff, 'What is on the menu?', { ...where, venue });
-  assert.equal(chatting.action, null);
-  const order = setup(replies({ fact: null, line: 'I’ll prepare a cup of tea for you.' }, { action: 'serve' }));
-  const accepted = await order.chat.reply(staff, 'I would like tea for $3, please.', { ...where, venue: { ...venue, mayServe: true } });
-  assert.equal(accepted.action, 'serve');
-});
-
 test('a resident answers in their own words, remembers the exchange, and it moves how they feel about you', async () => {
   const { resident, chat } = setup(replies({ line: "Go on then, why not. What's your name?", fact: null, feeling: 'warmer' }));
   const before = resident.relationships.player?.friendship ?? 0;
@@ -219,4 +208,83 @@ test('what they do next comes with their words, and walking along needs an invit
   const b = setup(replies(odd, { action: 'stay' }));
   const answer = await b.chat.reply(b.resident, 'Got kids?', where);
   assert.equal(answer.action, 'stay', 'not invited, so they are asked again and do not tag along');
+});
+
+const staff = { id: -21, age: 33, occupation: 'barista', relationships: {}, traits: Array(8).fill(0.5) };
+const menu = [
+  { id: 'tea', name: 'a cup of tea', price: 3, stock: 4, use: 'drink', prop: 'cup' },
+  { id: 'cake', name: 'a slice of cake', price: 4, stock: 0, use: 'eat', prop: 'pastry' },
+];
+const cafe = { place: 'Station Café', staff: 'Jamie Clarke', menu, cash: 2 };
+const till = (cash) => async (id) => {
+  const item = menu.find((entry) => entry.id === id);
+  if (!item) return { ok: false, reason: 'not sold here' };
+  if (!item.stock) return { ok: false, reason: 'sold out', item };
+  return item.price > cash ? { ok: false, reason: 'cannot afford', item, cash } : { ok: true, item };
+};
+
+test('a shopkeeper settles a sale at the till before saying they will fetch it', async () => {
+  const prompts = [];
+  const first = JSON.stringify({ about: 'tea', heard: 'asking for something or saying what they want', fact: null, order: 'tea', gesture: null, line: 'Hold on, I will fetch it.', next: 'stay', feeling: 'same' });
+  const second = JSON.stringify({ about: 'tea', heard: 'asking for something or saying what they want', fact: null, gesture: null, line: 'Coming right up, I will get your tea.', next: 'stay', feeling: 'same' });
+  const calls = [abortable(first), abortable(second)];
+  const fetcher = async (url, init) => { prompts.push(JSON.parse(init.body)); return calls.shift()(url, init); };
+  const { chat } = setup(fetcher);
+  const reply = await chat.reply(staff, 'A tea, please.', { ...where, venue: cafe, decideOrder: till(10) });
+  assert.match(prompts[0].prompt, /\[tea\] a cup of tea, \$3, 4 left/);
+  assert.ok(prompts[0].format.properties.order, 'the first reply says what is being bought');
+  assert.match(prompts[1].prompt, /buying a cup of tea for \$3\. You will go and get it/);
+  assert.equal(prompts[1].format.properties.order, undefined, 'the sale is not asked about again');
+  assert.equal(reply.order.id, 'tea');
+  assert.equal(reply.line, 'Coming right up, I will get your tea.');
+});
+
+test('a sale the player cannot afford is refused in words, and nothing is fetched', async () => {
+  const prompts = [];
+  const first = JSON.stringify({ about: 'tea', heard: 'asking for something or saying what they want', fact: null, order: 'tea', gesture: null, line: 'Here you go.', next: 'stay', feeling: 'same' });
+  const second = JSON.stringify({ about: 'tea', heard: 'asking for something or saying what they want', fact: null, gesture: null, line: 'Sorry love, that is three pounds.', next: 'stay', feeling: 'same' });
+  const calls = [abortable(first), abortable(second)];
+  const fetcher = async (url, init) => { prompts.push(JSON.parse(init.body).prompt); return calls.shift()(url, init); };
+  const { chat } = setup(fetcher);
+  const reply = await chat.reply(staff, 'A tea, please.', { ...where, venue: cafe, decideOrder: till(2) });
+  assert.match(prompts[1], /they only have \$2, which is not enough/);
+  assert.equal(reply.order, null);
+});
+
+test('an order at the counter is settled before the reply, and chat alone buys nothing', async () => {
+  const prompts = [];
+  const answer = JSON.stringify({ about: 'cake', heard: 'asking for something or saying what they want', fact: null, gesture: null, line: 'Sorry, the cake has all gone.', next: 'stay', feeling: 'same' });
+  const { chat } = setup(async (url, init) => { prompts.push(JSON.parse(init.body)); return abortable(answer)(url, init); });
+  const reply = await chat.reply(staff, 'A slice of cake, please.', { ...where, venue: cafe, decideOrder: till(10), ordered: 'cake' });
+  assert.match(prompts[0].prompt, /you have sold out/);
+  assert.equal(prompts.length, 1);
+  assert.equal(reply.order, null);
+  const chatty = setup(replies({ about: 'menu', heard: 'question', fact: null, gesture: null, line: 'Tea and cake, mostly.', next: 'stay', feeling: 'same' }));
+  const menuReply = await chatty.chat.reply(staff, 'What do you sell?', { ...where, venue: cafe, decideOrder: till(10) });
+  assert.equal(menuReply.order, null);
+  assert.equal(menuReply.action, 'stay');
+});
+
+test('a resident can agree to a gesture, and only the known gestures are acted on', async () => {
+  const shake = setup(replies({ about: 'handshake', heard: 'friendly chat', fact: null, gesture: 'handshake', line: 'Go on then, put it there.', next: 'stay', feeling: 'warmer' }));
+  assert.equal((await shake.chat.reply(shake.resident, "Let's shake hands.", where)).gesture, 'handshake');
+  const odd = setup(replies({ about: 'dance', heard: 'friendly chat', fact: null, gesture: 'dance', line: 'Not a chance, sorry.', next: 'stay', feeling: 'same' }));
+  assert.equal((await odd.chat.reply(odd.resident, "Let's dance.", where)).gesture, null);
+});
+
+test('a shopkeeper who promises to fetch something nobody bought is asked again, and a price question is not a sale', async () => {
+  const promise = JSON.stringify({ about: 'coffee', heard: 'asking you to wait', fact: null, order: null, gesture: null, line: 'Coming right up, one coffee.', next: 'stay', feeling: 'same' });
+  const honest = JSON.stringify({ about: 'coffee', heard: 'question', fact: null, order: null, gesture: null, line: 'A coffee is three pounds.', next: 'stay', feeling: 'same' });
+  const calls = [abortable(promise), abortable(honest)];
+  let asked = 0;
+  const { chat } = setup(async (url, init) => calls.shift()(url, init));
+  const reply = await chat.reply(staff, 'A coffee please.', { ...where, venue: cafe, decideOrder: async (id) => { asked++; return till(10)(id); } });
+  assert.equal(reply.line, 'A coffee is three pounds.');
+  assert.equal(reply.order, null);
+  const price = JSON.stringify({ about: 'tea price', heard: 'question', fact: null, order: 'tea', gesture: null, line: 'A cup of tea is three pounds.', next: 'stay', feeling: 'same' });
+  const b = setup(async (url, init) => abortable(price)(url, init));
+  const answer = await b.chat.reply(staff, 'How much is the tea?', { ...where, venue: cafe, decideOrder: async (id) => { asked++; return till(10)(id); } });
+  assert.equal(asked, 0, 'the till is only asked when they are asking to buy');
+  assert.equal(answer.order, null);
+  assert.equal(answer.line, 'A cup of tea is three pounds.');
 });

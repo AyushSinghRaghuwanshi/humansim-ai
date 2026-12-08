@@ -43,6 +43,7 @@ import { mappedParking } from './traffic/mappedParking.js';
 import { PostFx } from './world/postfx.js';
 import { StreetLights } from './world/streetLights.js';
 import { Wallet } from './economy/wallet.js';
+import { PlayerHands, Pocket } from './economy/inventory.js';
 import { Pickups } from './economy/pickups.js';
 import { Police } from './police/police.js';
 import { Missions } from './missions/missions.js';
@@ -227,7 +228,10 @@ async function start() {
   const driving = new Driving({ player, traffic, npcs, fights, collision: playerCollision,
     heightAt: city.heightAt, roadHeightAt: city.roadHeightAt, hud, sounds, impacts });
   const wallet = new Wallet(hud);
-  const interiors = new Interiors({ town, director, player, view, hud, wallet, childWalkers, fade: document.getElementById('interior-fade') });
+  const pocket = new Pocket();
+  hud.setPocket(pocket);
+  const hands = new PlayerHands({ player, pocket, hud });
+  const interiors = new Interiors({ town, director, player, view, hud, wallet, childWalkers, hands, fade: document.getElementById('interior-fade') });
   const streetLights = new StreetLights(scene, layout, quality.streetLights);
   const pickups = new Pickups(scene, wallet, sounds, hud);
   town.dropCash = (where, amount) => pickups.drop(where, amount);
@@ -338,11 +342,12 @@ async function start() {
           }
           resolve();
         };
-        // Long enough for every sentence to be made and heard, even when the voice is slow.
+        // Long enough for every sentence to be made and heard, even when the voice is slow (on a
+        // busy laptop the natural voice can take 20 s or more for one sentence).
         const timer = setTimeout(() => {
           trace?.('audio_error', 'Playback timed out');
           voice.abort();
-        }, 10_000 + sentences(line).length * 9_000);
+        }, 15_000 + sentences(line).length * 25_000);
         signal.addEventListener('abort', finish, { once: true });
         const voiced = speak(line, r, {
           gender: npc.staff ? npc.person.gender : genderOf(r), localOnly: true, signal,
@@ -367,14 +372,17 @@ async function start() {
       });
     };
     const walking = npc.state === 'companion';
-    const venue = npc.indoor ? interiors.conversation(npc, order) : null;
+    const venue = npc.indoor ? interiors.conversation(npc) : null;
+    // Whether a sale can go ahead is a shop rule (open, in stock, enough cash), settled before the
+    // shopkeeper says anything about it.
+    const decideOrder = venue?.staff ? async (id) => interiors.quote(id) : null;
     // A schema 9 resident model answers a walk invitation itself (it was trained to); the
     // resident's words are then written to match its answer.
     const decideInvitation = !venue && !walking && director.meetups?.commit ? () => director.answerPlayer(r) : null;
     const reply = await withPlayerPriority(() => chat.reply(r, said, {
       doing: npc.staff ? `working as a ${r.occupation}` : npc.person?.doing ?? npc.doing,
       hour: dayNight.hours, raining: director.events.raining, walking, onLine, trace, signal: turn.signal, venue,
-      decideInvitation,
+      decideInvitation, decideOrder, ordered: order?.id ?? null,
     }));
     if (!active(turn)) return;
     if (!reply) {
@@ -383,6 +391,8 @@ async function start() {
       return;
     }
     await speechDone;
+    if (!active(turn)) return;
+    if (reply.gesture) await gesture(npc, reply.gesture, turn);
     if (!active(turn)) return;
     finishTalk(turn);
     const actions = {
@@ -404,9 +414,32 @@ async function start() {
       leave: () => (npc.walkAway(), 'walking off'),
     };
     if (venue) {
-      if (order && !(reply.action === 'serve' && interiors.startOrder(npc, order))) hud.showNotice('No order was placed.');
+      if (reply.order && !interiors.startOrder(npc, reply.order)) hud.showNotice('The order could not be placed.');
     } else if (reply.action) actions[reply.action]?.();
     hud.showPlayerDialogue('', { heard: said, reply: `${npc.name}: ${reply.line}`, seconds: 5 });
+  };
+  // A gesture the resident agreed to in conversation: they step in close if it needs it, both
+  // face each other and both make it.
+  const GESTURE_GAP = { handshake: 0.85, hug: 0.62 };
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const gesture = async (npc, kind, turn) => {
+    const gap = GESTURE_GAP[kind];
+    if (gap) {
+      const from = npc.position.clone();
+      const away = new THREE.Vector3(from.x - player.position.x, 0, from.z - player.position.z);
+      if (away.length() > 3) return;
+      const to = player.position.clone().add(away.setLength(gap));
+      to.y = from.y;
+      for (let step = 1; step <= 8 && active(turn); step++) {
+        npc.position.lerpVectors(from, to, step / 8);
+        await pause(40);
+      }
+    }
+    if (!active(turn)) return;
+    player.heading = Math.atan2(npc.position.x - player.position.x, npc.position.z - player.position.z);
+    npc.body.play(kind);
+    player.body.play(kind);
+    await pause(npc.body.moveLength(kind) * 1000);
   };
   const talkTo = (npc) => converse(npc, null, chatTrace?.(npc.name, 'greeting'), beginTalk(npc));
   // Typing to a resident (Enter): the resident stops and waits while you type.
@@ -477,13 +510,15 @@ async function start() {
         const actor = interiors.nearbyTalker(true);
         const offer = interiors.offer(actor);
         if (!offer) return;
-        if (wallet.cash < offer.price) { hud.showNotice('You do not have enough cash.'); return; }
-        converse(actor, `I'd like ${offer.item} for $${offer.price}, please.`, chatTrace?.(actor.name, 'counter order'), beginTalk(actor), offer);
+        converse(actor, `I'd like ${offer.name}, please.`, chatTrace?.(actor.name, 'counter order'), beginTalk(actor), offer);
         return;
       }
-      if (!['KeyH', 'KeyL', 'KeyO', 'KeyR', 'KeyT', 'Enter'].includes(e.code)) return;
+      if (!['KeyH', 'KeyL', 'KeyO', 'KeyP', 'KeyR', 'KeyT', 'Enter'].includes(e.code)) return;
     }
     switch (e.code) {
+      case 'KeyP':
+        hud.showNotice(pocket.describe());
+        break;
       case 'KeyI':
         inspector.toggle();
         break;
@@ -686,6 +721,7 @@ async function start() {
         npcs.update(dt, room.streetObserver, false, quality.fogFar, room.outside);
         childWalkers.update(dt, room.outside);
         interiors.update(dt);
+        hands.update(dt);
         player.update(dt, view.facingYaw, room.collision, () => 0, room.people.colliders(), !interiors.transition);
         hud.setClock(dayNight.clockString, dayNight.hours < 6 || dayNight.hours >= 20);
         hud.setHealth(player.health);
@@ -700,6 +736,7 @@ async function start() {
     let jobPrompt = null;
     view.lookBack = input.keys.has('KeyC');
     if (playing && !driving.driving) {
+      hands.update(dt);
       player.update(dt, view.facingYaw, playerCollision, city.heightAt, [...npcs.colliders(), ...traffic.colliders()],
         !inspector.following && !interiors.transition);
     }

@@ -42,9 +42,25 @@ export class RoomPeople {
     this.chairs = seats(kind);
     this.floor = standingSpots(kind);
     this.counter = counter(kind);
-    this.prep = CAFES.has(kind) ? { x: -0.7, z: this.counter.z }
-      : { x: this.counter.x, z: this.counter.z - 0.7 };
+    this.prep = this.shortWalk(CAFES.has(kind) ? { x: -0.7, z: this.counter.z }
+      : { x: this.counter.x, z: this.counter.z - 0.7 });
     this.actors = new Map();
+  }
+
+  // Where staff go to fetch things: the spot, or if it can only be reached the long way round (a
+  // long shop counter), the nearest place to it a few steps from the counter.
+  shortWalk(goal, steps = 9) {
+    const { routes } = this;
+    const start = routes.nearest(this.counter.x, this.counter.z);
+    if (routes.path(start, routes.nearest(goal.x, goal.z)).length <= steps) return goal;
+    let best = null, distance = Infinity;
+    for (const node of routes.nodes) {
+      const far = Math.hypot(node.x - goal.x, node.z - goal.z);
+      if (far >= distance || Math.hypot(node.x - this.counter.x, node.z - this.counter.z) > steps * 0.4) continue;
+      const path = routes.path(start, node.id);
+      if (path.length > 2 && path.length <= steps) { best = node; distance = far; }
+    }
+    return best ? { x: best.x, z: best.z } : goal;
   }
 
   sync(initial = false) {
