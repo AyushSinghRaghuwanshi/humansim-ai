@@ -57,3 +57,36 @@ seven days and 20 residents. Each row shows schema 8 minus the schema 7 control.
 The seed 11 actor (most lasting friendships and fewest isolated residents in the
 training layouts) is available in the game as `?model=community`.
 Raw results: `experiments/results/communities-evaluation.json`.
+
+## Schema 9 results (8 December 2026)
+
+Schema 9 (committed meetups, hunger level charge, repeat-place reward, player invitations) was
+trained from scratch with seeds 7, 11 and 13, about 2.0 million decisions each, and evaluated
+as registered (H38-H41 in `HYPOTHESES_V2.md`): 8 paired episodes, seven days, 20 residents.
+Each row shows schema 9 minus the schema 8 actors in the schema 8 town.
+
+| Day-seven measure | British 42 and 77 | p | Coventry (held out) | p |
+|---|---|---|---|---|
+| Repeat meetup attendees (H38) | +19.5 [19.1, 19.8] | 0.008 | +9.2 [8.3, 10.3] | 0.007 |
+| Time above 0.9 hunger (H39) | −0.29 [−0.35, −0.22] | 0.009 | −0.33 [−0.40, −0.26] | 0.009 |
+| Friendships lasting from day six (H40) | +11.6 [10.1, 13.0] | 0.007 | +7.3 [4.8, 9.7] | 0.006 |
+| Friendship edges | +11.4 [9.7, 12.9] | 0.007 | +8.6 [5.8, 11.1] | 0.010 |
+| Isolated residents | −1.0 [−1.2, −0.7] | 0.018 | −2.4 [−3.5, −1.2] | 0.013 |
+| Meetups attended | +205 (from 0) | 0.007 | +91 (from 0) | 0.008 |
+| Episode-average hunger | −0.24 [−0.30, −0.19] | 0.008 | −0.33 [−0.40, −0.27] | 0.008 |
+
+- **H38 supported.** Meetups now take place (about 206 attended per week against none) and
+  residents return to places they met before. This holds in unseen Coventry.
+- **H39 supported.** Time spent starving falls from 34% to 6%; in Coventry from 34% to 1%.
+- **H40 supported.** Lasting friendships rise rather than merely holding, in both settings.
+- **H41 not supported.** Residents accept the player's invitation 99.9% of the time, whether
+  hungry (99.7%, 1,199 answers) or fed (99.9%, 6,385 answers). The answer does not depend on
+  need, so it behaves as a near-fixed yes.
+- **Commitment alone** (schema 8 actors in the schema 9 town) gives some meetups (77 a week)
+  and friendships, but residents get hungrier (+0.10). The learned schema 9 actors are needed
+  for meetups and food together.
+
+Unlike schema 8, the gain carries over to Coventry, which was kept out of training.
+The seed 7 actor (most lasting friendships and repeat attendees) is shipped as
+`?model=community`; in the game it answers the player's walk invitations itself.
+Raw results: `experiments/results/communities-v9-evaluation.json`.

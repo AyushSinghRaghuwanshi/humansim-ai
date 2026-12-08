@@ -173,10 +173,11 @@ export class PlayerInvites {
     this.familiarity = new Map();
   }
 
+  // Returns whether the invitation was made (not to someone away or already walking along).
   invite(resident) {
-    if (!resident.unavailable && !this.walks.has(resident.id)) {
-      this.offers.set(resident.id, this.world.minute + spec.player_invite_minutes);
-    }
+    if (resident.unavailable || this.walks.has(resident.id)) return false;
+    this.offers.set(resident.id, this.world.minute + spec.player_invite_minutes);
+    return true;
   }
 
   offered(resident) { return this.offers.has(resident.id) && !resident.unavailable; }

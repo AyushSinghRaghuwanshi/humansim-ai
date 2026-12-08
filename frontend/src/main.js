@@ -143,6 +143,16 @@ async function start() {
   let loadedModel = settings.residentModel;
   await loadResidentModel(loadedModel);
   director.update(0, dayNight.hours);
+  // A walk invitation from the player is answered by the resident model itself when it was
+  // trained to answer one (schema 9); the chat model only words the reply.
+  const invited = new Map();
+  director.onPlayerAnswer = (r, accepted) => {
+    const npc = invited.get(r.id);
+    invited.delete(r.id);
+    if (!npc) return;
+    if (accepted && npc.walkWith()) hud.showNotice(`${npc.name} decided to walk with you.`);
+    else if (!accepted) hud.showNotice(`${npc.name} decided not to come along.`);
+  };
 
   const cafe = layout.destinations.find((d) => d.name.includes('Café')) ?? layout.destinations[0];
   const pedestrians = settings.residentController === 'legacy' ? []
@@ -385,6 +395,9 @@ async function start() {
     };
     if (venue) {
       if (order && !(reply.action === 'serve' && interiors.startOrder(npc, order))) hud.showNotice('No order was placed.');
+    } else if (reply.heard === 'invitation to walk together' && !walking && director.meetups?.commit
+      && director.meetups.player.invite(r)) {
+      invited.set(r.id, npc);
     } else if (reply.action) actions[reply.action]?.();
     hud.showPlayerDialogue('', { heard: said, reply: `${npc.name}: ${reply.line}`, seconds: 5 });
   };
