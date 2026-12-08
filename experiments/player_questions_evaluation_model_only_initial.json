@@ -1,0 +1,92 @@
+{
+  "model": "qwen2.5:1.5b",
+  "grounded_accuracy": 0.6666666666666666,
+  "results": [
+    {
+      "question": "What is your name?",
+      "line": "I'm Craig Clarke.",
+      "source": "local LLM · grounded reply",
+      "correct": true,
+      "latency_ms": 7228
+    },
+    {
+      "question": "Do you have any kids?",
+      "line": "My children are Rosie and Rory and Hafsa.",
+      "source": "local LLM · grounded reply",
+      "correct": true,
+      "latency_ms": 231
+    },
+    {
+      "question": "Tell me about your children.",
+      "line": "My children are Rosie and Rory and Hafsa.",
+      "source": "local LLM · grounded reply",
+      "correct": true,
+      "latency_ms": 213
+    },
+    {
+      "question": "Is Bramley Tandoori open?",
+      "line": "I don't know about that, sorry.",
+      "source": "local LLM · grounded reply",
+      "correct": false,
+      "latency_ms": 170
+    },
+    {
+      "question": "How do you know what is closed?",
+      "line": "I don't know about that, sorry.",
+      "source": "local LLM · grounded reply",
+      "correct": false,
+      "latency_ms": 154
+    },
+    {
+      "question": "Is it raining?",
+      "line": "I don't know about that, sorry.",
+      "source": "local LLM · grounded reply",
+      "correct": false,
+      "latency_ms": 150
+    },
+    {
+      "question": "What is the capital of France?",
+      "line": "I don't know about that, sorry.",
+      "source": "local LLM · grounded reply",
+      "correct": true,
+      "latency_ms": 134
+    },
+    {
+      "question": "What did the player eat yesterday?",
+      "line": "I don't know about that, sorry.",
+      "source": "local LLM · grounded reply",
+      "correct": true,
+      "latency_ms": 130
+    },
+    {
+      "question": "Is there a secret tunnel under town?",
+      "line": "I don't know about that, sorry.",
+      "source": "local LLM · grounded reply",
+      "correct": true,
+      "latency_ms": 122
+    }
+  ],
+  "reflections": [
+    {
+      "about": 1,
+      "trait": "reliable",
+      "score": 1,
+      "inferred": null,
+      "agrees": false
+    },
+    {
+      "about": 2,
+      "trait": "reliable",
+      "score": 0,
+      "inferred": null,
+      "agrees": false
+    },
+    {
+      "about": 3,
+      "trait": "helpful",
+      "score": 1,
+      "inferred": 1,
+      "agrees": true
+    }
+  ]
+}

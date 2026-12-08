@@ -28,6 +28,15 @@
     <div id="hud-stats"></div>
     <div id="hud-prompt"></div>
     <div id="dialogue"></div>
+    <div id="player-dialogue" hidden aria-live="polite">
+      <div class="chat-status"></div>
+      <div class="chat-player"></div>
+      <div class="chat-resident"></div>
+    </div>
+    <form id="say-box" hidden autocomplete="off">
+      <label for="say-input">Say to <span></span></label>
+      <input id="say-input" maxlength="160" placeholder="Type, then Enter. Esc to cancel." />
+    </form>
 
     <div id="knocked-out" class="hidden"><span>Knocked out</span></div>
     <div id="busted" class="hidden"><span>Busted</span></div>
@@ -42,7 +51,10 @@
         <dt>W A S D</dt><dd>move · <b>Shift</b> run</dd>
         <dt>Mouse</dt><dd>look around · wheel zoom · <b>C</b> look behind</dd>
         <dt>Left click / F</dt><dd>punch</dd>
-        <dt>E</dt><dd>talk · start a job at a <b>pink marker</b> · enter or exit a car</dd>
+        <dt>E</dt><dd>talk · enter a building · start a job at a <b>pink marker</b> · enter or exit a car</dd>
+        <dt>Enter</dt><dd>type something to a nearby resident</dd>
+        <dt>Hold R</dt><dd>ask a nearby resident a question by voice</dd>
+        <dt>O</dt><dd>residents' voices on or off</dd>
         <dt>G</dt><dd>get in / out of a car · <b>W S</b> drive · <b>A D</b> steer · <b>Space</b> handbrake</dd>
         <dt>T · N</dt><dd>time ×1 / ×10 / ×60 · skip 3 hours</dd>
         <dt>1 2 3</dt><dd>quality low / medium / high</dd>
@@ -60,6 +72,7 @@
         <button>Hit the streets</button>
         <button id="demo-start" class="secondary" type="button">Watch the AI</button>
         <p class="keys"><b>WASD</b> move · <b>Shift</b> run · <b>F</b> punch · <b>E</b> talk / jobs · <b>G</b> car · <b>H</b> controls</p>
+        <p class="keys" id="map-credit" hidden>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a></p>
         <p class="phase">Explore the town and press I to inspect how its residents make decisions.</p>
       </div>
     </div>
@@ -85,14 +98,6 @@
         </fieldset>
         <fieldset>
           <legend>Resident AI</legend>
-          <label>Controller
-            <select name="residentController">
-              <option value="learned">Shared PPO</option>
-              <option value="rules">Resident rules</option>
-              <option value="compare">Compare PPO and rules</option>
-              <option value="legacy">Original scripted</option>
-            </select>
-          </label>
           <label>Traffic lights
             <select name="signalPolicy">
               <option value="learned">Learned controller (PPO)</option>
@@ -109,6 +114,8 @@
               <option value="v4">SB3 PPO, personality (round 4)</option>
               <option value="memory">SB3 PPO, memory (round 3)</option>
               <option value="society">MAPPO, multi-objective society (round 8, experimental)</option>
+              <option value="family">MAPPO, family choices (experimental)</option>
+              <option value="choices">From-scratch MAPPO, resident choices (experimental)</option>
             </select>
           </label>
           <label>Police dispatch
@@ -188,6 +195,7 @@
         <pre></pre>
       </div>
     </aside>
+    <div id="interior-fade" aria-hidden="true"></div>
     <div id="error" class="hidden"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

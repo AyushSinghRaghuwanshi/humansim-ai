@@ -63,6 +63,54 @@ export class Sparks {
   }
 }
 
+export class BonnetSmoke {
+  constructor(scene) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 64;
+    const context = canvas.getContext('2d');
+    const cloud = context.createRadialGradient(32, 32, 2, 32, 32, 30);
+    cloud.addColorStop(0, '#777c7f');
+    cloud.addColorStop(1, '#777c7f00');
+    context.fillStyle = cloud;
+    context.fillRect(0, 0, 64, 64);
+    const map = new THREE.CanvasTexture(canvas);
+    this.puffs = Array.from({ length: 24 }, () => {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
+      sprite.visible = false;
+      scene.add(sprite);
+      return { sprite, left: 0 };
+    });
+    this.next = 0;
+    this.delay = 0;
+  }
+
+  update(dt, cars, focus) {
+    this.delay -= dt;
+    if (this.delay <= 0) {
+      this.delay = 0.16;
+      for (const car of cars) {
+        if (!(car.damage > 0.24) || car.position.distanceToSquared(focus) > 35 ** 2) continue;
+        const puff = this.puffs[this.next];
+        this.next = (this.next + 1) % this.puffs.length;
+        const nose = car.length * 0.29;
+        puff.sprite.position.set(car.position.x + Math.sin(car.heading) * nose, 0.9,
+          car.position.z + Math.cos(car.heading) * nose);
+        puff.left = 2.1;
+        puff.sprite.visible = true;
+      }
+    }
+    for (const puff of this.puffs) {
+      if (puff.left <= 0) continue;
+      puff.left -= dt;
+      puff.sprite.visible = puff.left > 0;
+      puff.sprite.position.y += dt * 0.65;
+      puff.sprite.position.x += dt * 0.12;
+      puff.sprite.scale.setScalar(0.35 + (2.1 - puff.left) * 0.55);
+      puff.sprite.material.opacity = Math.max(0, puff.left / 2.1) * 0.5;
+    }
+  }
+}
+
 // Short, decaying camera shake; call apply() after the camera has been placed this frame.
 export class Shake {
   constructor() { this.amount = 0; this.time = 0; this.offset = new THREE.Vector3(); }

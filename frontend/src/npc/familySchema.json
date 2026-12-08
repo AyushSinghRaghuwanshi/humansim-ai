@@ -1,0 +1,44 @@
+{
+  "version": 5,
+  "reward_revision": 11,
+  "needs_reward": {
+    "revision": 3,
+    "scale": 0.25,
+    "hunger": 2,
+    "fatigue": 0.5,
+    "energy": 0.5,
+    "health": 1
+  },
+  "actions": [
+    "Spend time with partner",
+    "Care for child",
+    "Ask out",
+    "Accept invitation",
+    "Decline invitation",
+    "Keep away from ex",
+    "Commit to partner",
+    "End relationship"
+  ],
+  "features": [
+    "partner visible",
+    "known partner distance",
+    "believed partner mood",
+    "relationship satisfaction",
+    "child needs pickup",
+    "unsupervised child at home",
+    "crush nearby",
+    "ex nearby",
+    "family obligation due",
+    "received date invitation",
+    "child needs care",
+    "commitment available"
+  ],
+  "expanded": {
+    "version": 6,
+    "reward_revision": 12,
+    "actions": ["Plan for a child", "Raise a disagreement", "Pursue a secret relationship",
+      "Disclose an affair", "Keep the affair private", "Forgive partner"],
+    "features": ["usual food place open now", "can plan for a child", "attraction outside the relationship",
+      "witnessed an affair", "knows about partner's affair", "conflict with partner"]
+  }
+}

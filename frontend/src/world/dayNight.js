@@ -17,16 +17,22 @@ export class DayNight {
     this.minutesPerDay = minutesPerDay;
     this.timeScale = 1;
     this.nightFactor = 0;
+    this.cloudTime = 0;
+    this.overcast = 0;
+    this.clouds = quality.name !== 'low';
 
     this.sky = new Sky();
     this.sky.scale.setScalar(4500);
     scene.add(this.sky);
     const u = this.sky.material.uniforms;
     // A little haze softens the midday glare.
-    u.turbidity.value = 8;
-    u.rayleigh.value = 1.3;
+    u.turbidity.value = 3.2;
+    u.rayleigh.value = 2.1;
     u.mieCoefficient.value = 0.005;
     u.mieDirectionalG.value = 0.8;
+    u.cloudCoverage.value = this.clouds ? 0.42 : 0;
+    u.cloudDensity.value = 0.33;
+    u.cloudElevation.value = 0.43;
 
     // The Sky shader turns pitch black once the sun sets, so at night we swap in a flat
     // navy background and some stars.
@@ -55,7 +61,7 @@ export class DayNight {
       cam.left = -45; cam.right = 45; cam.top = 45; cam.bottom = -45;
       cam.near = 1; cam.far = 260;
       this.sun.shadow.bias = -0.0004;
-      this.sun.shadow.normalBias = 0.04;
+      this.sun.shadow.normalBias = 0.026;
     }
     scene.add(this.sun);
     scene.add(this.sun.target);
@@ -64,9 +70,11 @@ export class DayNight {
     scene.add(this.moon);
     scene.add(this.moon.target);
 
-    scene.fog = new THREE.Fog('#cfe3f0', 60, quality.fogFar);
+    // Clear air: the haze starts well out and only closes in at the skyline.
+    scene.fog = new THREE.Fog('#b4cde2', quality.fogFar * 0.42, quality.fogFar * 1.6);
     this.sunDir = new THREE.Vector3();
-    this.fogDay = new THREE.Color('#cfe3f0');
+    this.fogDay = new THREE.Color('#b4cde2');
+    this.fogRain = new THREE.Color('#a8b2b7');
     this.fogDusk = new THREE.Color('#f0b58a');
     this.fogNight = new THREE.Color('#0b1430');
     this.moonOffset = new THREE.Vector3(-60, 90, 40);
@@ -102,9 +110,15 @@ export class DayNight {
     return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
 
-  update(dt, focus, city) {
+  advanceClock(dt) {
     this.hours = (this.hours + (dt * this.timeScale * 24) / (this.minutesPerDay * 60)) % 24;
-    // Sunrise at 6, sunset at 8 in the evening. Long Florida evenings.
+  }
+
+  update(dt, focus, city, raining = false) {
+    this.advanceClock(dt);
+    this.overcast = THREE.MathUtils.lerp(this.overcast, Number(raining), 1 - Math.exp(-0.5 * dt));
+    this.cloudTime += dt;
+    // Keep one daylight cycle for all maps and trained resident schedules.
     const dayT = (this.hours - 6) / 14; // 0 at sunrise, 1 at sunset
     const elevation = Math.sin(THREE.MathUtils.clamp(dayT, -0.25, 1.25) * Math.PI) * THREE.MathUtils.degToRad(68);
     const azimuth = THREE.MathUtils.degToRad(100 + dayT * 160);
@@ -115,18 +129,21 @@ export class DayNight {
     const golden = smoothstep(0.35, 0.05, Math.sin(elevation)) * daylight;
 
     this.sky.material.uniforms.sunPosition.value.copy(this.sunDir);
+    this.sky.material.uniforms.time.value = this.cloudTime;
+    this.sky.material.uniforms.cloudCoverage.value = this.clouds ? 0.42 + this.overcast * 0.42 : 0;
+    this.sky.material.uniforms.turbidity.value = 3.2 + this.overcast * 6;
     this.sky.visible = this.nightFactor < 0.97;
     this.scene.background = this.sky.visible ? null : this.nightSky;
     this.stars.material.opacity = smoothstep(0.6, 1, this.nightFactor);
     this.stars.visible = this.stars.material.opacity > 0.01;
     this.stars.position.copy(focus);
-    this.sky.material.uniforms.rayleigh.value = 1.2 + golden * 1.8;
+    this.sky.material.uniforms.rayleigh.value = 2.1 + golden * 1.2;
 
     this.sun.position.copy(focus).addScaledVector(this.sunDir, 120);
     this.sun.target.position.copy(focus);
-    // Kept well short of full strength so midday is warm rather than glaring.
-    this.sun.intensity = 2.1 * daylight;
-    this.sun.color.setHSL(0.1 - golden * 0.05, 0.6 + golden * 0.3, 0.9 - golden * 0.25);
+    // The sun is the main light: shade should read clearly darker than sunlight, as outdoors.
+    this.sun.intensity = 4.2 * daylight * (1 - this.overcast * 0.68);
+    this.sun.color.setHSL(0.09 - golden * 0.04, 0.75 + golden * 0.2, 0.86 - golden * 0.22);
 
     this.moon.position.copy(focus).add(this.moonOffset);
     this.moon.target.position.copy(focus);
@@ -134,15 +151,16 @@ export class DayNight {
 
     this.envAge += dt * this.timeScale;
     if (this.envAge > this.envRefresh) this.refreshEnvironment();
-    this.scene.environmentIntensity = 0.15 + 0.35 * daylight;
+    // Sky fill kept low, so it lifts the shade without washing it out.
+    this.scene.environmentIntensity = 0.06 + 0.06 * daylight + 0.15 * this.overcast;
 
-    this.hemi.intensity = 0.38 + 0.5 * daylight;
+    this.hemi.intensity = 0.24 + 0.3 * this.overcast;
     this.hemi.color.setHSL(0.6, 0.45, 0.42 + 0.38 * daylight);
     this.hemi.groundColor.setHSL(0.09, 0.3, 0.12 + 0.3 * daylight);
 
-    this.scene.fog.color.copy(this.fogDay).lerp(this.fogDusk, golden).lerp(this.fogNight, this.nightFactor);
+    this.scene.fog.color.copy(this.fogDay).lerp(this.fogRain, this.overcast).lerp(this.fogDusk, golden).lerp(this.fogNight, this.nightFactor);
     // Darker by day to take the edge off, brighter by night so you can still see the street.
-    this.renderer.toneMappingExposure = 0.62 + 0.08 * daylight + 0.5 * this.nightFactor;
+    this.renderer.toneMappingExposure = 0.78 + 0.3 * this.nightFactor;
 
     for (const { material, max, min = 0 } of city.nightMaterials) {
       material.emissiveIntensity = min + (max - min) * this.nightFactor;

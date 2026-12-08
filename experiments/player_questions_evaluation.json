@@ -1,0 +1,120 @@
+{
+  "model": "qwen2.5:1.5b",
+  "grounded_accuracy": 1,
+  "own_words_rate": 1,
+  "results": [
+    {
+      "question": "What is your name?",
+      "line": "Craig Clarke, that's me.",
+      "fact": "name-0",
+      "source": "local LLM · own words, checked",
+      "correct": true,
+      "own_words": true,
+      "latency_ms": 496
+    },
+    {
+      "question": "Do you have any kids?",
+      "line": "My children are Rosie and Rory and Hafsa.",
+      "fact": "children-4",
+      "source": "local LLM · own words, checked",
+      "correct": true,
+      "own_words": true,
+      "latency_ms": 460
+    },
+    {
+      "question": "Tell me about your children.",
+      "line": "My children are Rosie and Rory and Hafsa. They are all wonderful. I love them dearly.",
+      "fact": "children-4",
+      "source": "local LLM · own words, checked",
+      "correct": true,
+      "own_words": true,
+      "latency_ms": 565
+    },
+    {
+      "question": "Is Bramley Tandoori open?",
+      "line": "Bramley Tandoori was shut last I heard, I saw it myself.",
+      "fact": "closure-5",
+      "source": "local LLM · own words, checked",
+      "correct": true,
+      "own_words": true,
+      "latency_ms": 528
+    },
+    {
+      "question": "How do you know what is closed?",
+      "line": "I recognized the Bramley Tandoori from the name and saw it myself last week.",
+      "fact": "closure-5",
+      "source": "local LLM · own words, checked",
+      "correct": true,
+      "own_words": true,
+      "latency_ms": 528
+    },
+    {
+      "question": "Is it raining?",
+      "line": "I'm not sure, but I believe it isn't raining at the moment.",
+      "fact": "weather-6",
+      "source": "local LLM · own words, checked",
+      "correct": true,
+      "own_words": true,
+      "latency_ms": 526
+    },
+    {
+      "question": "What are you doing?",
+      "line": "I'm going home to rest after my day out.",
+      "fact": "doing-2",
+      "source": "local LLM · own words, checked",
+      "correct": true,
+      "own_words": true,
+      "latency_ms": 491
+    },
+    {
+      "question": "What is the capital of France?",
+      "line": "I'm sorry, I don't know that.",
+      "fact": null,
+      "source": "local LLM · own words, checked",
+      "correct": true,
+      "own_words": true,
+      "latency_ms": 353
+    },
+    {
+      "question": "What did the player eat yesterday?",
+      "line": "I'm not sure what you're asking about.",
+      "fact": null,
+      "source": "local LLM · own words, checked",
+      "correct": true,
+      "own_words": true,
+      "latency_ms": 370
+    },
+    {
+      "question": "Is there a secret tunnel under town?",
+      "line": "I'm not sure about that.",
+      "fact": null,
+      "source": "local LLM · own words, checked",
+      "correct": true,
+      "own_words": true,
+      "latency_ms": 343
+    }
+  ],
+  "reflections": [
+    {
+      "about": 1,
+      "trait": "reliable",
+      "score": 1,
+      "inferred": null,
+      "agrees": false
+    },
+    {
+      "about": 2,
+      "trait": "reliable",
+      "score": 0,
+      "inferred": null,
+      "agrees": false
+    },
+    {
+      "about": 3,
+      "trait": "helpful",
+      "score": 1,
+      "inferred": 1,
+      "agrees": true
+    }
+  ]
+}

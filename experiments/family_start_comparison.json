@@ -1,0 +1,512 @@
+{
+  "layouts": [
+    42,
+    77
+  ],
+  "seeds": [
+    10201,
+    10202,
+    10203,
+    10204,
+    10205,
+    10206,
+    10207,
+    10208,
+    10209,
+    10210
+  ],
+  "tests": {
+    "school_pickups": {
+      "mean_difference": -2.55,
+      "ci95": [
+        -3.75,
+        -1.3
+      ],
+      "p_permutation": 0.014598540145985401,
+      "cohens_dz": -1.2373361119850321,
+      "episodes": 10
+    },
+    "partner_minutes": {
+      "mean_difference": -323.44,
+      "ci95": [
+        -370.64250000000004,
+        -277.918
+      ],
+      "p_permutation": 0.0024997500249975004,
+      "cohens_dz": -4.075085166634416,
+      "episodes": 10
+    },
+    "child_wellbeing": {
+      "mean_difference": -0.7833101190476232,
+      "ci95": [
+        -0.8228090160533956,
+        -0.7382710822510875
+      ],
+      "p_permutation": 0.003999600039996,
+      "cohens_dz": -11.569634316581528,
+      "episodes": 9
+    },
+    "hunger": {
+      "mean_difference": -0.21615150794887988,
+      "ci95": [
+        -0.24865623594514868,
+        -0.18363121940546392
+      ],
+      "p_permutation": 0.0010998900109989002,
+      "cohens_dz": -3.84548047866906,
+      "episodes": 10
+    },
+    "social_reward": {
+      "mean_difference": -11.715589786809947,
+      "ci95": [
+        -12.72262397767635,
+        -10.697590276271347
+      ],
+      "p_permutation": 0.0015998400159984002,
+      "cohens_dz": -6.793998850339171,
+      "episodes": 10
+    }
+  },
+  "rows": [
+    {
+      "seed": 10201,
+      "layout": 42,
+      "controller": "scratch",
+      "school_pickups": 1,
+      "partner_minutes": 6.8,
+      "children": 11,
+      "child_wellbeing": 0.004163636363636364,
+      "hunger": 0.23096999999999968,
+      "social_reward": 2.4381785601311963
+    },
+    {
+      "seed": 10201,
+      "layout": 42,
+      "controller": "imitation start",
+      "school_pickups": 8,
+      "partner_minutes": 274.0,
+      "children": 11,
+      "child_wellbeing": 0.6207454545454585,
+      "hunger": 0.564358985082696,
+      "social_reward": 10.273580361994455
+    },
+    {
+      "seed": 10201,
+      "layout": 77,
+      "controller": "scratch",
+      "school_pickups": 1,
+      "partner_minutes": 8.8,
+      "children": 11,
+      "child_wellbeing": 0.003018181818181814,
+      "hunger": 0.22857999999999987,
+      "social_reward": 0.678428515088656
+    },
+    {
+      "seed": 10201,
+      "layout": 77,
+      "controller": "imitation start",
+      "school_pickups": 4,
+      "partner_minutes": 368.0,
+      "children": 11,
+      "child_wellbeing": 0.8249636363636385,
+      "hunger": 0.4864878036036303,
+      "social_reward": 10.665499547477157
+    },
+    {
+      "seed": 10202,
+      "layout": 42,
+      "controller": "scratch",
+      "school_pickups": 0,
+      "partner_minutes": 12.4,
+      "children": 0,
+      "child_wellbeing": null,
+      "hunger": 0.17541999999999985,
+      "social_reward": 1.116391785911558
+    },
+    {
+      "seed": 10202,
+      "layout": 42,
+      "controller": "imitation start",
+      "school_pickups": 0,
+      "partner_minutes": 505.2,
+      "children": 0,
+      "child_wellbeing": null,
+      "hunger": 0.3696337350249992,
+      "social_reward": 15.436006163102627
+    },
+    {
+      "seed": 10202,
+      "layout": 77,
+      "controller": "scratch",
+      "school_pickups": 0,
+      "partner_minutes": 12.0,
+      "children": 0,
+      "child_wellbeing": null,
+      "hunger": 0.14935999999999994,
+      "social_reward": 0.9690995860880237
+    },
+    {
+      "seed": 10202,
+      "layout": 77,
+      "controller": "imitation start",
+      "school_pickups": 0,
+      "partner_minutes": 215.2,
+      "children": 0,
+      "child_wellbeing": null,
+      "hunger": 0.367943479299324,
+      "social_reward": 13.090932548357083
+    },
+    {
+      "seed": 10203,
+      "layout": 42,
+      "controller": "scratch",
+      "school_pickups": 0,
+      "partner_minutes": 8.0,
+      "children": 7,
+      "child_wellbeing": 0.0,
+      "hunger": 0.19987999999999975,
+      "social_reward": 1.0979257196276138
+    },
+    {
+      "seed": 10203,
+      "layout": 42,
+      "controller": "imitation start",
+      "school_pickups": 9,
+      "partner_minutes": 426.8,
+      "children": 7,
+      "child_wellbeing": 0.7753428571428688,
+      "hunger": 0.3940513747126802,
+      "social_reward": 9.66867042926136
+    },
+    {
+      "seed": 10203,
+      "layout": 77,
+      "controller": "scratch",
+      "school_pickups": 0,
+      "partner_minutes": 6.0,
+      "children": 7,
+      "child_wellbeing": 0.0,
+      "hunger": 0.2303699999999998,
+      "social_reward": 0.8889372155855245
+    },
+    {
+      "seed": 10203,
+      "layout": 77,
+      "controller": "imitation start",
+      "school_pickups": 0,
+      "partner_minutes": 449.6,
+      "children": 7,
+      "child_wellbeing": 0.8869714285714351,
+      "hunger": 0.352758049582628,
+      "social_reward": 14.618565572349587
+    },
+    {
+      "seed": 10204,
+      "layout": 42,
+      "controller": "scratch",
+      "school_pickups": 1,
+      "partner_minutes": 8.0,
+      "children": 8,
+      "child_wellbeing": 0.0,
+      "hunger": 0.32786999999999955,
+      "social_reward": 1.0143562981437255
+    },
+    {
+      "seed": 10204,
+      "layout": 42,
+      "controller": "imitation start",
+      "school_pickups": 5,
+      "partner_minutes": 342.0,
+      "children": 8,
+      "child_wellbeing": 0.8588250000000027,
+      "hunger": 0.45879195235783266,
+      "social_reward": 12.914396616598125
+    },
+    {
+      "seed": 10204,
+      "layout": 77,
+      "controller": "scratch",
+      "school_pickups": 0,
+      "partner_minutes": 9.6,
+      "children": 8,
+      "child_wellbeing": 0.0,
+      "hunger": 0.2929599999999998,
+      "social_reward": 1.4827553744027493
+    },
+    {
+      "seed": 10204,
+      "layout": 77,
+      "controller": "imitation start",
+      "school_pickups": 1,
+      "partner_minutes": 273.2,
+      "children": 8,
+      "child_wellbeing": 0.8032250000000036,
+      "hunger": 0.4246023258975754,
+      "social_reward": 13.254932464885957
+    },
+    {
+      "seed": 10205,
+      "layout": 42,
+      "controller": "scratch",
+      "school_pickups": 1,
+      "partner_minutes": 9.6,
+      "children": 7,
+      "child_wellbeing": 0.0,
+      "hunger": 0.2956699999999993,
+      "social_reward": 1.3830617227220068
+    },
+    {
+      "seed": 10205,
+      "layout": 42,
+      "controller": "imitation start",
+      "school_pickups": 3,
+      "partner_minutes": 372.8,
+      "children": 7,
+      "child_wellbeing": 0.7088285714285806,
+      "hunger": 0.5882166324877698,
+      "social_reward": 11.902119286164499
+    },
+    {
+      "seed": 10205,
+      "layout": 77,
+      "controller": "scratch",
+      "school_pickups": 0,
+      "partner_minutes": 10.0,
+      "children": 7,
+      "child_wellbeing": 0.0,
+      "hunger": 0.20343999999999984,
+      "social_reward": 0.3988802780812303
+    },
+    {
+      "seed": 10205,
+      "layout": 77,
+      "controller": "imitation start",
+      "school_pickups": 1,
+      "partner_minutes": 521.6,
+      "children": 7,
+      "child_wellbeing": 0.7302857142857188,
+      "hunger": 0.43481100981107046,
+      "social_reward": 10.911896514454353
+    },
+    {
+      "seed": 10206,
+      "layout": 42,
+      "controller": "scratch",
+      "school_pickups": 0,
+      "partner_minutes": 8.8,
+      "children": 4,
+      "child_wellbeing": 0.0,
+      "hunger": 0.2399899999999998,
+      "social_reward": 0.6200668943589694
+    },
+    {
+      "seed": 10206,
+      "layout": 42,
+      "controller": "imitation start",
+      "school_pickups": 0,
+      "partner_minutes": 261.2,
+      "children": 4,
+      "child_wellbeing": 0.7498000000000067,
+      "hunger": 0.4514589841208254,
+      "social_reward": 11.710680620882695
+    },
+    {
+      "seed": 10206,
+      "layout": 77,
+      "controller": "scratch",
+      "school_pickups": 0,
+      "partner_minutes": 5.6,
+      "children": 4,
+      "child_wellbeing": 0.0,
+      "hunger": 0.1708899999999996,
+      "social_reward": 0.3571872827854479
+    },
+    {
+      "seed": 10206,
+      "layout": 77,
+      "controller": "imitation start",
+      "school_pickups": 0,
+      "partner_minutes": 248.0,
+      "children": 4,
+      "child_wellbeing": 0.9668500000000007,
+      "hunger": 0.4327976709415534,
+      "social_reward": 15.78623640283337
+    },
+    {
+      "seed": 10207,
+      "layout": 42,
+      "controller": "scratch",
+      "school_pickups": 0,
+      "partner_minutes": 9.6,
+      "children": 1,
+      "child_wellbeing": 0.0,
+      "hunger": 0.16072,
+      "social_reward": 1.4220559331530391
+    },
+    {
+      "seed": 10207,
+      "layout": 42,
+      "controller": "imitation start",
+      "school_pickups": 0,
+      "partner_minutes": 222.4,
+      "children": 1,
+      "child_wellbeing": 0.9318000000000001,
+      "hunger": 0.4538242932247941,
+      "social_reward": 16.990365839856103
+    },
+    {
+      "seed": 10207,
+      "layout": 77,
+      "controller": "scratch",
+      "school_pickups": 0,
+      "partner_minutes": 9.2,
+      "children": 1,
+      "child_wellbeing": 0.0,
+      "hunger": 0.17138999999999976,
+      "social_reward": 0.9548180624370991
+    },
+    {
+      "seed": 10207,
+      "layout": 77,
+      "controller": "imitation start",
+      "school_pickups": 0,
+      "partner_minutes": 254.8,
+      "children": 1,
+      "child_wellbeing": 0.7164000000000013,
+      "hunger": 0.44141782948176245,
+      "social_reward": 14.385916505075361
+    },
+    {
+      "seed": 10208,
+      "layout": 42,
+      "controller": "scratch",
+      "school_pickups": 1,
+      "partner_minutes": 9.6,
+      "children": 11,
+      "child_wellbeing": 0.0010727272727272723,
+      "hunger": 0.29315999999999975,
+      "social_reward": 1.7194593046401707
+    },
+    {
+      "seed": 10208,
+      "layout": 42,
+      "controller": "imitation start",
+      "school_pickups": 2,
+      "partner_minutes": 288.0,
+      "children": 11,
+      "child_wellbeing": 0.8701090909090946,
+      "hunger": 0.45125109804185193,
+      "social_reward": 13.604555085130041
+    },
+    {
+      "seed": 10208,
+      "layout": 77,
+      "controller": "scratch",
+      "school_pickups": 0,
+      "partner_minutes": 10.4,
+      "children": 11,
+      "child_wellbeing": 0.0,
+      "hunger": 0.2823599999999997,
+      "social_reward": 0.5945820321231674
+    },
+    {
+      "seed": 10208,
+      "layout": 77,
+      "controller": "imitation start",
+      "school_pickups": 9,
+      "partner_minutes": 288.0,
+      "children": 11,
+      "child_wellbeing": 0.7192363636363668,
+      "hunger": 0.4623829214594366,
+      "social_reward": 13.675268739211571
+    },
+    {
+      "seed": 10209,
+      "layout": 42,
+      "controller": "scratch",
+      "school_pickups": 0,
+      "partner_minutes": 8.8,
+      "children": 7,
+      "child_wellbeing": 0.0,
+      "hunger": 0.30169999999999947,
+      "social_reward": 0.4493575935485685
+    },
+    {
+      "seed": 10209,
+      "layout": 42,
+      "controller": "imitation start",
+      "school_pickups": 3,
+      "partner_minutes": 433.6,
+      "children": 7,
+      "child_wellbeing": 0.8696000000000048,
+      "hunger": 0.43131603067109625,
+      "social_reward": 10.042984262584532
+    },
+    {
+      "seed": 10209,
+      "layout": 77,
+      "controller": "scratch",
+      "school_pickups": 1,
+      "partner_minutes": 12.4,
+      "children": 7,
+      "child_wellbeing": 0.0,
+      "hunger": 0.18529999999999977,
+      "social_reward": 1.65360671820678
+    },
+    {
+      "seed": 10209,
+      "layout": 77,
+      "controller": "imitation start",
+      "school_pickups": 5,
+      "partner_minutes": 406.4,
+      "children": 7,
+      "child_wellbeing": 0.7580285714285768,
+      "hunger": 0.40727815911970183,
+      "social_reward": 11.431887344056904
+    },
+    {
+      "seed": 10210,
+      "layout": 42,
+      "controller": "scratch",
+      "school_pickups": 0,
+      "partner_minutes": 9.2,
+      "children": 8,
+      "child_wellbeing": 0.0043,
+      "hunger": 0.2557899999999995,
+      "social_reward": 1.5148277754922312
+    },
+    {
+      "seed": 10210,
+      "layout": 42,
+      "controller": "imitation start",
+      "school_pickups": 3,
+      "partner_minutes": 308.0,
+      "children": 8,
+      "child_wellbeing": 0.8151250000000028,
+      "hunger": 0.4641934803941008,
+      "social_reward": 11.323829957147359
+    },
+    {
+      "seed": 10210,
+      "layout": 77,
+      "controller": "scratch",
+      "school_pickups": 2,
+      "partner_minutes": 14.0,
+      "children": 8,
+      "child_wellbeing": 0.0,
+      "hunger": 0.25680000000000003,
+      "social_reward": 0.8653137250344134
+    },
+    {
+      "seed": 10210,
+      "layout": 77,
+      "controller": "imitation start",
+      "school_pickups": 6,
+      "partner_minutes": 198.8,
+      "children": 8,
+      "child_wellbeing": 0.506000000000003,
+      "hunger": 0.5380743436622638,
+      "social_reward": 14.242761852337939
+    }
+  ]
+}

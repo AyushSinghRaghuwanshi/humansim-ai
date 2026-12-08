@@ -491,7 +491,7 @@ export class Traffic {
   // count: moving vehicles. options.parked: vehicles standing in kerbside slots.
   // options.emergencies: police/ambulance response trips (on by default when drawn).
   constructor(scene, layout, count, castShadow, createDriver, seed = 99, {
-    signalPolicy = 'fixed', Visuals = CarVisuals, parked = 0, quality = {}, emergencies = Boolean(scene),
+    signalPolicy = 'fixed', Visuals = CarVisuals, parked = 0, quality = {}, emergencies = Boolean(scene), playerParking = null,
   } = {}) {
     const rand = seededRandom(seed);
     this.layout = layout;
@@ -503,6 +503,15 @@ export class Traffic {
       const record = this.fleet.getVehicle(car.id);
       if (record.state === 'parked') this.placeInSlot(car, this.fleet.getSlot(record.slotId));
       else car.respawn(this.cars);
+    }
+    if (playerParking) {
+      const car = new Car({ id: 'player-parking', type: 'hatchback', colour: '#496c8b' }, this, rand);
+      car.position.set(playerParking.x, 0, playerParking.z);
+      car.heading = playerParking.heading;
+      car.parked = true;
+      car.playerOnly = true;
+      this.cars.push(car);
+      this.byId.set(car.id, car);
     }
     this.honked = new Set();
     this.signals = new TrafficSignals(this.nodes.filter((n) => n.junction), layout.roads, { policy: signalPolicy, rand });
@@ -679,6 +688,7 @@ export class Traffic {
     this.updateYielding();
     const moving = this.cars.filter((c) => !c.kerbParked);
     for (const car of this.cars) {
+      if (car.playerOnly) continue;
       if (car.driver === 'player') {
         for (const n of this.nodes) if (n.busy === car) n.busy = null;
         if (car.kerbParked || this.fleet.getVehicle(car.id)?.state !== 'driving') {

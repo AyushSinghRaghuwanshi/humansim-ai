@@ -65,7 +65,7 @@ export class ResidentSave {
 
   mindRow(m) {
     const row = Object.fromEntries(MIND_NUMBERS.map((k) => [k, m[k]]));
-    return { ...row, ill: m.ill, item: m.item, ties: m.ties, beliefs: m.beliefs, commitments: m.commitments.slice(0, 20),
+    return { ...row, reflectedDay: m.reflectedDay, ill: m.ill, item: m.item, ties: m.ties, beliefs: m.beliefs, commitments: m.commitments.slice(0, 20),
       messages: m.messages.slice(0, 20), history: m.history.slice(0, 30) };
   }
 
@@ -75,6 +75,7 @@ export class ResidentSave {
     const mind = this.society.minds?.[id];
     if (!mind || !row || typeof row !== 'object') return;
     for (const k of MIND_NUMBERS) if (Number.isFinite(row[k])) mind[k] = row[k];
+    if (Number.isInteger(row.reflectedDay)) mind.reflectedDay = row.reflectedDay;
     mind.ill = row.ill === true;
     mind.item = row.item && Number.isInteger(row.item.owner) ? row.item : null;
     const finiteObject = (o) => o && typeof o === 'object' && Object.values(o).every((v) => typeof v !== 'number' || Number.isFinite(v));

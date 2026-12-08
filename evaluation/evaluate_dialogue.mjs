@@ -25,9 +25,15 @@
 // scored as "LLM with fallback (as shipped)".
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { evaluatePlayerQuestions } from './evaluate_player_questions.mjs';
 import { Society } from '../frontend/src/npc/society.js';
 import { nameFor } from '../frontend/src/npc/plans.js';
 import { buildPrompt, composeLine, register, speechStyle, validateModelReply } from '../frontend/src/npc/dialogue.js';
+
+if (process.argv.includes('--player-questions')) {
+  await evaluatePlayerQuestions({ useModel: !process.argv.includes('--rules-only') });
+  process.exit(0);
+}
 import { seededRandom } from '../frontend/src/world/random.js';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, a, i, all) => (a.startsWith('--') ? [...pairs, [a.slice(2), all[i + 1]]] : pairs), []));

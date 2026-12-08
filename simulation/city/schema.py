@@ -19,6 +19,7 @@ BuildingKind = Literal[
     "shop",
     "cafe",
     "restaurant",
+    "pub",
     "market",
     "community_centre",
     "police",
@@ -43,6 +44,7 @@ class Road(BaseModel):
     start: float
     end: float
     width: float
+    path: list[Vec2] | None = None
 
 
 class Block(BaseModel):
@@ -71,6 +73,7 @@ class Building(BaseModel):
     entrance: Vec2
     style: int = Field(ge=0, description="Index into the client's facade palette.")
     accessible: bool = Field(description="Whether the interior is a destination zone.")
+    opening_hours: list[list[tuple[int, int]]] | None = Field(default=None, min_length=7, max_length=7)
 
     def aabb(self) -> tuple[float, float, float, float]:
         hw, hd = self.width / 2, self.depth / 2
@@ -108,8 +111,16 @@ class Destination(BaseModel):
     building: str | None = None
 
 
+class MapSource(BaseModel):
+    provider: Literal["OpenStreetMap"]
+    area: str
+    bounds: tuple[float, float, float, float]
+    extract_sha256: str
+
+
 class CityLayout(BaseModel):
     version: int = 1
+    theme: Literal["coastal", "british"] = "coastal"
     seed: int
     half_extent: float
     road_width: float
@@ -122,3 +133,4 @@ class CityLayout(BaseModel):
     nav_nodes: list[NavNode]
     nav_edges: list[NavEdge]
     destinations: list[Destination]
+    source: MapSource | None = None

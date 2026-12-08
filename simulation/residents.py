@@ -11,6 +11,7 @@ from typing import Callable
 from simulation.city.navgraph import NavGraph
 from simulation.plans import ACTIVITY_ACTION, PLAN_ACTIVITIES, current, procedural_plan, reconcile
 from simulation.city.schema import CityLayout, NavNode
+from simulation.opening_hours import hours_by_node, is_open
 from simulation.resident_perception import Neighbourhood, Point
 
 
@@ -211,6 +212,7 @@ class Observation:
 
 
 class ResidentSimulation:
+    enforce_business_hours = False
     def __init__(self, layout: CityLayout, nav: NavGraph, count: int, seed: int, start_minute=360.0,
                  closures: bool = True, personal_rewards: bool = False, plans: str | None = None):
         """plans: None (no plans), "procedural", or "external" (set with set_plans, e.g. from an LLM)."""
@@ -219,6 +221,7 @@ class ResidentSimulation:
         self.closures = closures
         self.personal_rewards = personal_rewards
         self.closed: dict[int, float] = {}
+        self.opening_hours = hours_by_node(layout)
         self.closure_due = start_minute
         self.nodes = {node.id: node for node in layout.nav_nodes}
         self.nav = nav
@@ -400,6 +403,9 @@ class ResidentSimulation:
         return min((node for kind in kinds for node in self.groups[kind]),
                    key=lambda node: distance(resident, node), default=None)
 
+    def scheduled_open(self, node: int) -> bool:
+        return is_open(self.opening_hours.get(node), self.minute)
+
     def perceive(self, r: Resident) -> Perception:
         nearby = [other for other in self.area.near(r, 20) if other is not r and self.area.can_see(r, other)]
         nearby.sort(key=lambda other: (distance(r, other), other.id))
@@ -429,14 +435,16 @@ class ResidentSimulation:
         if meal is not None and warns_about(meal):
             meal = min((node for node in self.groups["food"] if not warns_about(node)),
                        key=lambda node: distance(r, node), default=meal)
-        alternative = min((node for node in self.groups["food"] if node is not meal and node.id not in known_closed),
+        alternative = min((node for node in self.groups["food"] if node is not meal and node.id not in known_closed and self.scheduled_open(node.id)),
                           key=lambda node: distance(r, node), default=None)
         # Someone visibly walking to a café this resident knows is shut.
         informee = next((other for other in nearby if other.action in EATING and not other.reached
                          and other.goal in known_closed), None)
+        shop = min((node for node in self.groups["shop"] if self.scheduled_open(node.id)),
+                   key=lambda node: distance(r, node), default=None)
         return Perception(nearby, event, friend, needs_help, meal, alternative, informee,
                           park if distance(r, park) < 95 else self.nearest(r, "park", "rest"),
-                          self.nearest(r, "shop"), self.nodes[r.home], self.nodes[r.work])
+                          shop, self.nodes[r.home], self.nodes[r.work])
 
     def observe(self) -> list[Observation]:
         self.refresh_neighbours()
@@ -564,7 +572,8 @@ class ResidentSimulation:
         if r.unavailable or action == Action.CONTINUE:
             return
         # Plans are commitments, broken by an observed hazard or by learning the destination is shut.
-        if action != Action.AVOID and not (r.action in EATING and self.knows_closed(r, r.goal) >= KNOWN):
+        if action != Action.AVOID and not (r.action in EATING and
+                                           (self.knows_closed(r, r.goal) >= KNOWN or not self.scheduled_open(r.goal))):
             if r.action in EATING and (not r.reached or r.hunger > 0.22):
                 return
             if r.action == Action.REST and (not r.reached or r.fatigue > 0.33 or r.energy < 0.58):
@@ -615,7 +624,7 @@ class ResidentSimulation:
         before = r.need
         self.walk(r, seconds)
         at_goal = distance(r, self.nodes[r.goal]) <= 1
-        shut = r.goal in self.closed
+        shut = r.goal in self.closed or not self.scheduled_open(r.goal)
         if at_goal and not r.reached and not r.unavailable:
             if r.action in EATING and shut:
                 # Appraisal: a wasted trip annoys impatient, disagreeable residents more.
@@ -641,13 +650,16 @@ class ResidentSimulation:
             self.notice_closures(r)
         r.reached = at_goal
         active = r.action if at_goal and not r.unavailable else Action.CONTINUE
-        if active in EATING and shut:
+        if (active in EATING and shut) or (active == Action.SHOP and not self.scheduled_open(r.goal)):
+            active = Action.CONTINUE
+        if self.enforce_business_hours and shut and active in (Action.SHOP, Action.WORK):
             active = Action.CONTINUE
         sleeping = active == Action.GO_HOME and (self.hour >= r.sleep or self.hour < 5.5)
         resting = active in (Action.REST, Action.GO_HOME)
         eating = active in (*EATING, Action.SHOP)
         place = self.places.get(r.goal)
-        r.indoors = bool(place and place.building and (resting or eating or active == Action.WORK))
+        r.indoors = bool(place and place.building and (resting or eating or active == Action.WORK)
+                         and (not self.enforce_business_hours or not shut))
         food_rate = (-0.035 if active in EATING else -0.015) if eating else 0.00155
         r.hunger = clip(r.hunger + minutes * food_rate)
         quality = 0.65 if not place and active == Action.REST else 1.0

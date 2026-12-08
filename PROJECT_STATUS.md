@@ -1,5 +1,67 @@
 # Project status
 
+## 7 December 2026, family reward and nutrition
+
+All three overnight schema 6 actors starved in the nutrition replay. Each averaged
+under 0.2 eating sessions per resident-day across the three diagnostic episodes.
+The family reward now includes changes in hunger, fatigue, energy and health.
+The physical needs formula is shared by training and the browser inspector.
+[Overnight report](docs/OVERNIGHT_RESULTS.md#nutrition-failure)
+
+The single-seed, 3,006,720-decision pilot reduced mean hunger to 0.2766.
+It averaged 16.98 eating sessions per resident-day versus 4.435 for the
+archived rules. Children spent 62.97 hours alone per child versus 37.929,
+and the pilot completed zero school pickups. The gate for a long run remains
+unmet. [Pilot results](docs/OVERNIGHT_RESULTS.md#physical-needs-pilot)
+
+## Local checkpoint on 6 December 2026
+
+The working branch is `checkpoint/codex-learned-family`. The newer player conversation flow
+asks the local model for a reply and for a separate action such as following, waiting or
+carrying on. Automated tests cover reply handling and action validation.
+
+Schema 7 can choose a destination or another resident as part of an action in both Python and
+the browser. The shared fixture and a 432-decision MAPPO smoke run passed. The training entry
+point uses a needs-only reward from random weights. The three-seed held-out study is registered
+as H31–H32. The seed-7 checkpoint trained for 295,200 decisions and is available locally as
+`?model=choices` for gameplay testing. The default game still uses the schema 3 actor.
+[Decision audit](docs/NEXT_STEPS.md)
+
+The schema 6 pilot's 06:00 hunger snapshot obscured the difference between controllers.
+Across three 72-hour replays the archived rules averaged 4.555 eating sessions per
+resident-day and the pilot averaged 0.261. Food access is unchanged. The expanded evaluator
+now measures nutrition across the episode. [Nutrition diagnostic](AI_RESEARCH.md#schema-6-nutrition-diagnostic)
+
+The three-seed target-choice study found identical pickup rates with and without
+target context, and lower child wellbeing with target context. Schema 8 adds
+resident-selected invitations and responses, closing effects and slot-specific
+venue observations in Python and the browser. Training and seven-day network
+evaluation are prepared. [Community experiment](docs/COMMUNITY_EXPERIMENT.md)
+
+Coventry city centre is selectable with `?town=coventry`. The derived
+OpenStreetMap layout loads through the Python and JavaScript tests and the local
+dev server serves its asset and credits. The desktop browser host was unavailable
+for an interactive check. [Coventry map and licence](docs/COVENTRY.md)
+
+## 6 December 2026: family policy, local voice and the British town
+
+| Feature | Status |
+|---|---|
+| Family simulation | Seeded households, relationship state, family plans, childcare and observations agree across Python and the browser on a shared fixture. Schema 5 appends 12 inputs and 8 actions. The family actor can choose partner time, childcare, invitations, responses, avoiding an ex, relationship commitments and breakups. Both partners must choose a commitment. |
+| Family MAPPO | Experimental option in the pause menu. Behaviour cloning used 48,000 teacher decisions and PPO sampled 135,360 training decisions. On 10 held-out seeds and two layouts, it completed 1.35 more pickups per episode than the teacher (95% CI 0.70–2.00). Masking the family inputs improved partner time and child wellbeing. The default learned controller is still the established schema 3 actor. See [family evaluation](experiments/family_policy_evaluation.json). |
+| Matched starts | From-scratch and imitation-start PPO each sampled 141,120 decisions with a needs-only reward and no teacher queries during PPO. From scratch had 0.40 pickups per episode and 0.001 child wellbeing. The imitation-start run had 2.95 and 0.784. The result covers one training seed. [Research report](AI_RESEARCH.md) |
+| Local voice | Hold R near a resident with local dialogue enabled. Whisper Tiny English transcribes in a browser worker using the files from `scripts/setup-whisper.ps1`. Ollama selects replies from grounded facts, and speech uses installed local voices. One headless Chromium smoke test transcribed a synthetic recording correctly. |
+| Nightly reflection | At night, local Ollama proposes opinions from episodes about help and kept or broken promises. Evidence validation happens before the opinions enter saved beliefs. Conversation, voice chat and the planner can retrieve them. |
+| British town and opening hours | The owner confirmed the British town as the default. The previous town is available with `?town=coastal` and remains the fixture for published comparisons. The new layout has a pub, a chippy, British place names and temperate street trees. The Python and browser schedules share the same source. |
+| Interiors and children | E opens a furnished procedural room at a building's entrance. The room shows the adults currently indoors at that address. Children have Rocketbox child avatars and walk to school and back on the shared navigation graph. A headless Chromium smoke test entered and exited the pub and loaded both the family policy and child walkers. |
+| Vehicle features | Visible bonnet smoke on badly damaged cars. The fleet and travel estimates are available. The rule that assigned resident car trips was disconnected after the owner required model decisions. |
+| Expanded family environment | Schema 6 adds opening status, mutual decisions to have or adopt children, arguments, starting an affair, disclosing it, keeping it private and forgiving. The shared fixture checks mutual parenthood decisions. A short from-scratch MAPPO smoke run completed. Full training for this action set is pending. |
+| Live model failure | The game pauses resident policy decisions when inference is unavailable. The live game uses local Ollama for resident replies and has no procedural reply fallback. The audit records remaining rules inside target selection, world reactions and social events. |
+| Published demo | GitHub's Pages workflow succeeded for the remote main commit `40199b7` and the published site returned HTTP 200. The development changes in this row are local. |
+
+Open work includes the remaining decision-rule migration, a full-screen desktop performance
+run, and a physical play-through of the new controls and microphone. [Decision audit](docs/NEXT_STEPS.md)
+
 ## 6 December 2026: family life, resident conversations, British voices, crashes
 
 | Feature | Status |

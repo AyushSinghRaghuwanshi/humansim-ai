@@ -42,6 +42,7 @@ class CityConfig:
     nav_spacing: float = 12.0
     palm_spacing: float = 14.0
     light_spacing: float = 24.0
+    theme: str = "coastal"
 
 
 HEIGHTS: dict[str, tuple[float, float]] = {
@@ -85,6 +86,55 @@ NAMES: dict[str, list[str]] = {
 }
 
 PARK_NAMES = ["Palmetto Park", "Seagrove Gardens", "Pelican Green"]
+
+BRITISH_STREETS = (
+    "Albion Road", "Ash Grove", "Cedar Close", "Chapel Lane", "Church Street", "Elm Terrace", "High Street",
+    "King Street", "Mill Lane", "New Road", "Oak Avenue", "Park Road", "Station Road", "Victoria Street",
+)
+BRITISH_NAMES = {
+    "apartment": ("Railway Court", "Station Flats", "Mill Court", "Beech House", "Queens Court"),
+    "office": ("Crown House", "The Old Exchange", "Bramley Offices", "Foundry Works", "Kingfisher House"),
+    "shop": ("Chapel Lane Corner Shop", "Bramley Pharmacy", "Hawthorn Bakery", "Old Mill Books", "Station Barbers",
+             "Albion Records", "Cedar Hardware", "Beech Florist", "Crown Tailors"),
+    "cafe": ("The Station Café", "Hawthorn Tea Rooms", "Mill Lane Coffee", "Bramley Café"),
+    "restaurant": ("The Chippy", "The Old Kitchen", "Bramley Tandoori", "King Street Kitchen"),
+    "market": ("Bramley Market", "High Street Grocers", "Station Road Grocers"),
+    "community_centre": ("Bramley Community Centre",),
+    "police": ("Bramley Police Station",),
+}
+
+
+def british_names(buildings, destinations, props):
+    """Keep the navigation of the original town and change the buildings and landscape it serves."""
+    names = {}
+    counts = {}
+    for building in buildings:
+        kind = building.kind
+        index = counts.get(kind, 0)
+        counts[kind] = index + 1
+        if kind == "home":
+            street = BRITISH_STREETS[index % len(BRITISH_STREETS)]
+            building.name = f"{2 + index // len(BRITISH_STREETS) * 2} {street}"
+        elif kind == "restaurant" and index == 0:
+            building.kind, building.name = "pub", "The Crown and Anchor"
+        else:
+            choices = BRITISH_NAMES[kind]
+            choice = index - 1 if kind == "restaurant" else index
+            # The chippy keeps its name even on a layout with only one restaurant slot.
+            base = choices[choice % len(choices)]
+            building.name = base if choice < len(choices) else f"{base} {choice // len(choices) + 1}"
+        names[building.id] = building.name
+    for destination in destinations:
+        if destination.building in names:
+            destination.name = names[destination.building]
+        elif destination.kind in ("park", "rest"):
+            for original, replacement in zip(PARK_NAMES, ("Bramley Green", "Hawthorn Park", "Crown Gardens"), strict=True):
+                if destination.name.startswith(original):
+                    destination.name = destination.name.replace(original, replacement, 1)
+                    break
+    for prop in props:
+        if prop.kind == "palm":
+            prop.kind = "tree" if int(abs(prop.x + prop.z)) % 3 == 0 else "bush"
 
 DESTINATION_KIND: dict[str, DestinationKind] = {
     "home": "home",
@@ -417,8 +467,11 @@ def generate_city(cfg: CityConfig | None = None) -> CityLayout:
             graph.link(corner["sw"], below["nw"], crossing=True)
             graph.link(corner["se"], below["ne"], crossing=True)
 
+    if cfg.theme == "british":
+        british_names(buildings, destinations, props)
     return CityLayout(
         seed=cfg.seed,
+        theme=cfg.theme,
         half_extent=half,
         road_width=cfg.road_width,
         sidewalk_width=sw,

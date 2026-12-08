@@ -22,6 +22,7 @@ Write-Host "==> Installing HumanSim AI (editable) with dev + research extras"
 Write-Host "==> Generating city layout"
 Push-Location $Repo
 & $Py -m scripts.export_city --seed 7
+& $Py -m scripts.export_city --seed 7 --theme british
 Pop-Location
 
 Write-Host "==> Installing frontend dependencies"

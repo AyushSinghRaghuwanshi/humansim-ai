@@ -12,7 +12,8 @@
    "center": -160.0,
    "start": -200.0,
    "end": 200.0,
-   "width": 10.0
+   "width": 10.0,
+   "path": null
   },
   {
    "id": "road_z0",
@@ -20,7 +21,8 @@
    "center": -160.0,
    "start": -200.0,
    "end": 200.0,
-   "width": 10.0
+   "width": 10.0,
+   "path": null
   },
   {
    "id": "road_x1",
@@ -28,7 +30,8 @@
    "center": -80.0,
    "start": -200.0,
    "end": 200.0,
-   "width": 10.0
+   "width": 10.0,
+   "path": null
   },
   {
    "id": "road_z1",
@@ -36,7 +39,8 @@
    "center": -80.0,
    "start": -200.0,
    "end": 200.0,
-   "width": 10.0
+   "width": 10.0,
+   "path": null
   },
   {
    "id": "road_x2",
@@ -44,7 +48,8 @@
    "center": 0.0,
    "start": -200.0,
    "end": 200.0,
-   "width": 10.0
+   "width": 10.0,
+   "path": null
   },
   {
    "id": "road_z2",
@@ -52,7 +57,8 @@
    "center": 0.0,
    "start": -200.0,
    "end": 200.0,
-   "width": 10.0
+   "width": 10.0,
+   "path": null
   },
   {
    "id": "road_x3",
@@ -60,7 +66,8 @@
    "center": 80.0,
    "start": -200.0,
    "end": 200.0,
-   "width": 10.0
+   "width": 10.0,
+   "path": null
   },
   {
    "id": "road_z3",
@@ -68,7 +75,8 @@
    "center": 80.0,
    "start": -200.0,
    "end": 200.0,
-   "width": 10.0
+   "width": 10.0,
+   "path": null
   },
   {
    "id": "road_x4",
@@ -76,7 +84,8 @@
    "center": 160.0,
    "start": -200.0,
    "end": 200.0,
-   "width": 10.0
+   "width": 10.0,
+   "path": null
   },
   {
    "id": "road_z4",
@@ -84,7 +93,8 @@
    "center": 160.0,
    "start": -200.0,
    "end": 200.0,
-   "width": 10.0
+   "width": 10.0,
+   "path": null
   }
  ],
  "blocks": [
@@ -465,7 +475,8 @@
     "z": -142.72
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_001",
@@ -482,7 +493,8 @@
     "z": -120.233
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_002",
@@ -499,7 +511,8 @@
     "z": -97.513
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_003",
@@ -516,7 +529,8 @@
     "z": -62.188
    },
    "style": 2,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_004",
@@ -533,7 +547,8 @@
     "z": -40.815
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_005",
@@ -550,7 +565,8 @@
     "z": -18.627
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_006",
@@ -567,7 +583,8 @@
     "z": 19.636
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_007",
@@ -584,7 +601,8 @@
     "z": 41.556
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_008",
@@ -601,7 +619,8 @@
     "z": 61.92
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_009",
@@ -618,7 +637,8 @@
     "z": 98.244
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_010",
@@ -635,7 +655,8 @@
     "z": 120.45
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_011",
@@ -652,7 +673,8 @@
     "z": 142.207
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_012",
@@ -669,7 +691,8 @@
     "z": -167.9
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_013",
@@ -686,7 +709,8 @@
     "z": -167.9
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_014",
@@ -703,7 +727,8 @@
     "z": -167.9
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_015",
@@ -720,7 +745,8 @@
     "z": -152.1
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_016",
@@ -737,7 +763,8 @@
     "z": -152.1
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_017",
@@ -754,7 +781,8 @@
     "z": -152.1
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_018",
@@ -771,7 +799,8 @@
     "z": -87.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_019",
@@ -788,7 +817,8 @@
     "z": -87.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_020",
@@ -805,7 +835,8 @@
     "z": -87.9
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_021",
@@ -822,7 +853,8 @@
     "z": -120.0
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_022",
@@ -839,7 +871,8 @@
     "z": -120.0
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_023",
@@ -856,7 +889,8 @@
     "z": -72.1
    },
    "style": 2,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_024",
@@ -873,7 +907,8 @@
     "z": -72.1
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_025",
@@ -890,7 +925,8 @@
     "z": -72.1
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_026",
@@ -907,7 +943,8 @@
     "z": -7.9
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_027",
@@ -924,7 +961,8 @@
     "z": -7.9
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_028",
@@ -941,7 +979,8 @@
     "z": -7.9
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_029",
@@ -958,7 +997,8 @@
     "z": -40.0
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_030",
@@ -975,7 +1015,8 @@
     "z": -40.0
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_031",
@@ -992,7 +1033,8 @@
     "z": 87.9
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_032",
@@ -1009,7 +1051,8 @@
     "z": 87.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_033",
@@ -1026,7 +1069,8 @@
     "z": 87.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_034",
@@ -1043,7 +1087,8 @@
     "z": 152.1
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_035",
@@ -1060,7 +1105,8 @@
     "z": 152.1
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_036",
@@ -1077,7 +1123,8 @@
     "z": 152.1
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_037",
@@ -1094,7 +1141,8 @@
     "z": 120.0
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_038",
@@ -1111,7 +1159,8 @@
     "z": 120.0
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_039",
@@ -1128,7 +1177,8 @@
     "z": 167.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_040",
@@ -1145,7 +1195,8 @@
     "z": 167.9
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_041",
@@ -1162,7 +1213,8 @@
     "z": 167.9
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_042",
@@ -1179,7 +1231,8 @@
     "z": -167.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_043",
@@ -1196,7 +1249,8 @@
     "z": -167.9
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_044",
@@ -1213,7 +1267,8 @@
     "z": -167.9
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_045",
@@ -1230,7 +1285,8 @@
     "z": -152.1
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_046",
@@ -1247,7 +1303,8 @@
     "z": -152.1
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_047",
@@ -1264,7 +1321,8 @@
     "z": -152.1
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_048",
@@ -1281,7 +1339,8 @@
     "z": -87.9
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_049",
@@ -1298,7 +1357,8 @@
     "z": -87.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_050",
@@ -1315,7 +1375,8 @@
     "z": -87.9
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_051",
@@ -1332,7 +1393,8 @@
     "z": -120.0
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_052",
@@ -1349,7 +1411,8 @@
     "z": -120.0
    },
    "style": 2,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_053",
@@ -1366,7 +1429,8 @@
     "z": -72.1
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_054",
@@ -1383,7 +1447,8 @@
     "z": -72.1
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_055",
@@ -1400,7 +1465,8 @@
     "z": -72.1
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_056",
@@ -1417,7 +1483,8 @@
     "z": -7.9
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_057",
@@ -1434,7 +1501,8 @@
     "z": -7.9
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_058",
@@ -1451,7 +1519,8 @@
     "z": -7.9
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_059",
@@ -1468,7 +1537,8 @@
     "z": -40.0
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_060",
@@ -1485,7 +1555,8 @@
     "z": -40.0
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_061",
@@ -1502,7 +1573,8 @@
     "z": 7.9
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_062",
@@ -1519,7 +1591,8 @@
     "z": 7.9
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_063",
@@ -1536,7 +1609,8 @@
     "z": 7.9
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_064",
@@ -1553,7 +1627,8 @@
     "z": 72.1
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_065",
@@ -1570,7 +1645,8 @@
     "z": 72.1
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_066",
@@ -1587,7 +1663,8 @@
     "z": 72.1
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_067",
@@ -1604,7 +1681,8 @@
     "z": 40.0
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_068",
@@ -1621,7 +1699,8 @@
     "z": 40.0
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_069",
@@ -1638,7 +1717,8 @@
     "z": 87.9
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_070",
@@ -1655,7 +1735,8 @@
     "z": 87.9
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_071",
@@ -1672,7 +1753,8 @@
     "z": 87.9
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_072",
@@ -1689,7 +1771,8 @@
     "z": 152.1
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_073",
@@ -1706,7 +1789,8 @@
     "z": 152.1
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_074",
@@ -1723,7 +1807,8 @@
     "z": 152.1
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_075",
@@ -1740,7 +1825,8 @@
     "z": 120.0
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_076",
@@ -1757,7 +1843,8 @@
     "z": 120.0
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_077",
@@ -1774,7 +1861,8 @@
     "z": 167.9
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_078",
@@ -1791,7 +1879,8 @@
     "z": 167.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_079",
@@ -1808,7 +1897,8 @@
     "z": 167.9
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_080",
@@ -1825,7 +1915,8 @@
     "z": -167.9
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_081",
@@ -1842,7 +1933,8 @@
     "z": -167.9
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_082",
@@ -1859,7 +1951,8 @@
     "z": -167.9
    },
    "style": 2,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_083",
@@ -1876,7 +1969,8 @@
     "z": -152.1
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_084",
@@ -1893,7 +1987,8 @@
     "z": -152.1
    },
    "style": 2,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_085",
@@ -1910,7 +2005,8 @@
     "z": -152.1
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_086",
@@ -1927,7 +2023,8 @@
     "z": -87.9
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_087",
@@ -1944,7 +2041,8 @@
     "z": -87.9
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_088",
@@ -1961,7 +2059,8 @@
     "z": -87.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_089",
@@ -1978,7 +2077,8 @@
     "z": -120.0
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_090",
@@ -1995,7 +2095,8 @@
     "z": -120.0
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_091",
@@ -2012,7 +2113,8 @@
     "z": -72.1
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_092",
@@ -2029,7 +2131,8 @@
     "z": -72.1
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_093",
@@ -2046,7 +2149,8 @@
     "z": -72.1
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_094",
@@ -2063,7 +2167,8 @@
     "z": -7.9
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_095",
@@ -2080,7 +2185,8 @@
     "z": -7.9
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_096",
@@ -2097,7 +2203,8 @@
     "z": -7.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_097",
@@ -2114,7 +2221,8 @@
     "z": -40.0
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_098",
@@ -2131,7 +2239,8 @@
     "z": -40.0
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_099",
@@ -2148,7 +2257,8 @@
     "z": 87.9
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_100",
@@ -2165,7 +2275,8 @@
     "z": 87.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_101",
@@ -2182,7 +2293,8 @@
     "z": 87.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_102",
@@ -2199,7 +2311,8 @@
     "z": 152.1
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_103",
@@ -2216,7 +2329,8 @@
     "z": 152.1
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_104",
@@ -2233,7 +2347,8 @@
     "z": 152.1
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_105",
@@ -2250,7 +2365,8 @@
     "z": 120.0
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_106",
@@ -2267,7 +2383,8 @@
     "z": 120.0
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_107",
@@ -2284,7 +2401,8 @@
     "z": 167.9
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_108",
@@ -2301,7 +2419,8 @@
     "z": 167.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_109",
@@ -2318,7 +2437,8 @@
     "z": 167.9
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_110",
@@ -2335,7 +2455,8 @@
     "z": -167.9
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_111",
@@ -2352,7 +2473,8 @@
     "z": -167.9
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_112",
@@ -2369,7 +2491,8 @@
     "z": -167.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_113",
@@ -2386,7 +2509,8 @@
     "z": -152.1
    },
    "style": 2,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_114",
@@ -2403,7 +2527,8 @@
     "z": -152.1
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_115",
@@ -2420,7 +2545,8 @@
     "z": -152.1
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_116",
@@ -2437,7 +2563,8 @@
     "z": -87.9
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_117",
@@ -2454,7 +2581,8 @@
     "z": -87.9
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_118",
@@ -2471,7 +2599,8 @@
     "z": -87.9
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_119",
@@ -2488,7 +2617,8 @@
     "z": -120.0
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_120",
@@ -2505,7 +2635,8 @@
     "z": -120.0
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_121",
@@ -2522,7 +2653,8 @@
     "z": -72.1
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_122",
@@ -2539,7 +2671,8 @@
     "z": -72.1
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_123",
@@ -2556,7 +2689,8 @@
     "z": -72.1
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_124",
@@ -2573,7 +2707,8 @@
     "z": -7.9
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_125",
@@ -2590,7 +2725,8 @@
     "z": -7.9
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_126",
@@ -2607,7 +2743,8 @@
     "z": -7.9
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_127",
@@ -2624,7 +2761,8 @@
     "z": -40.0
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_128",
@@ -2641,7 +2779,8 @@
     "z": -40.0
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_129",
@@ -2658,7 +2797,8 @@
     "z": 7.9
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_130",
@@ -2675,7 +2815,8 @@
     "z": 7.9
    },
    "style": 2,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_131",
@@ -2692,7 +2833,8 @@
     "z": 7.9
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_132",
@@ -2709,7 +2851,8 @@
     "z": 72.1
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_133",
@@ -2726,7 +2869,8 @@
     "z": 72.1
    },
    "style": 2,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_134",
@@ -2743,7 +2887,8 @@
     "z": 72.1
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_135",
@@ -2760,7 +2905,8 @@
     "z": 40.0
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_136",
@@ -2777,7 +2923,8 @@
     "z": 40.0
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_137",
@@ -2794,7 +2941,8 @@
     "z": 87.9
    },
    "style": 2,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_138",
@@ -2811,7 +2959,8 @@
     "z": 87.9
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_139",
@@ -2828,7 +2977,8 @@
     "z": 87.9
    },
    "style": 2,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_140",
@@ -2845,7 +2995,8 @@
     "z": 152.1
    },
    "style": 1,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_141",
@@ -2862,7 +3013,8 @@
     "z": 152.1
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_142",
@@ -2879,7 +3031,8 @@
     "z": 152.1
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_143",
@@ -2896,7 +3049,8 @@
     "z": 120.0
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_144",
@@ -2913,7 +3067,8 @@
     "z": 120.0
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_145",
@@ -2930,7 +3085,8 @@
     "z": 167.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_146",
@@ -2947,7 +3103,8 @@
     "z": 167.9
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_147",
@@ -2964,7 +3121,8 @@
     "z": 167.9
    },
    "style": 2,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_148",
@@ -2981,7 +3139,8 @@
     "z": -167.9
    },
    "style": 2,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_149",
@@ -2998,7 +3157,8 @@
     "z": -140.06
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_150",
@@ -3015,7 +3175,8 @@
     "z": -117.481
    },
    "style": 3,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_151",
@@ -3032,7 +3193,8 @@
     "z": -97.421
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_152",
@@ -3049,7 +3211,8 @@
     "z": -60.556
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_153",
@@ -3066,7 +3229,8 @@
     "z": -40.627
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_154",
@@ -3083,7 +3247,8 @@
     "z": -20.071
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_155",
@@ -3100,7 +3265,8 @@
     "z": 18.688
    },
    "style": 4,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_156",
@@ -3117,7 +3283,8 @@
     "z": 41.302
    },
    "style": 6,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_157",
@@ -3134,7 +3301,8 @@
     "z": 62.614
    },
    "style": 5,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_158",
@@ -3151,7 +3319,8 @@
     "z": 98.56
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_159",
@@ -3168,7 +3337,8 @@
     "z": 119.543
    },
    "style": 0,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_160",
@@ -3185,7 +3355,8 @@
     "z": 140.983
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   },
   {
    "id": "bld_161",
@@ -3202,7 +3373,8 @@
     "z": 167.9
    },
    "style": 7,
-   "accessible": true
+   "accessible": true,
+   "opening_hours": null
   }
  ],
  "props": [
@@ -23452,5 +23624,6 @@
    "node": 1025,
    "building": "bld_161"
   }
- ]
+ ],
+ "source": null
 }

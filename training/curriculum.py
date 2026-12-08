@@ -47,13 +47,14 @@ STAGES = (
 )
 
 
-def layout_path(seed: int | None) -> Path | None:
+def layout_path(seed: int | None, *, theme: str = "coastal") -> Path | None:
     if seed is None:
         return None
-    path = LAYOUT_DIR / f"city{seed}.json"
+    suffix = "" if theme == "coastal" else f"-{theme}"
+    path = LAYOUT_DIR / f"city{seed}{suffix}.json"
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(generate_city(CityConfig(seed=seed)).model_dump_json(), encoding="utf-8")
+        path.write_text(generate_city(CityConfig(seed=seed, theme=theme)).model_dump_json(), encoding="utf-8")
     return path
 
 

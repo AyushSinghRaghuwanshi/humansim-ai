@@ -14,6 +14,7 @@ const DRAG = 0.35;
 const WHEELBASE = 2.7;
 const MAX_STEER = 0.62;
 const RUN_OVER_SPEED = 3; // m/s; slower than this just nudges people aside
+const PERSON_RADIUS = 0.3;
 const CAR_HEAT = 0.5; // taking a car with someone in it
 const TAKEOVER_SECONDS = 1.35;
 const APPROACH_SPEED = 3.2;
@@ -33,8 +34,8 @@ export function joltCar(car, pitch, roll) {
 }
 
 export class Driving {
-  constructor({ player, traffic, npcs, fights, collision, heightAt, hud, sounds, impacts = null }) {
-    Object.assign(this, { player, traffic, npcs, fights, collision, heightAt, hud, sounds, impacts });
+  constructor({ player, traffic, npcs, fights, collision, heightAt, roadHeightAt = () => 0, hud, sounds, impacts = null }) {
+    Object.assign(this, { player, traffic, npcs, fights, collision, heightAt, roadHeightAt, hud, sounds, impacts });
     this.car = null;
     this.steer = 0;
     this.keys = player.keys;
@@ -94,14 +95,16 @@ export class Driving {
     const dz = this.player.position.z - car.position.z;
     const side = dx * left.x + dz * left.z;
     const along = dx * forward.x + dz * forward.z;
-    const atDoor = point(1.24, -0.13);
+    const width = car.halfWidth ?? 0.9;
+    const door = car.spec?.driverZ ?? -0.19;
+    const atDoor = point(width + 0.34, door + 0.06);
     const approach = [atDoor];
-    if (side < 0.75) {
-      const end = Math.sign(along || 1) * 2.6;
-      approach.unshift(point(side < 0 ? -1.28 : side, end), point(1.28, end));
+    if (side < width - 0.15) {
+      const end = Math.sign(along || 1) * ((car.length ?? 4.3) / 2 + 0.45);
+      approach.unshift(point(side < 0 ? -width - 0.38 : side, end), point(width + 0.38, end));
     }
     const seat = occupant.position.clone();
-    const exit = point(1.88, -0.23);
+    const exit = point(width + 0.98, door - 0.04);
     const back = atDoor.clone().add(exit).sub(seat);
     this.collision.resolve(back, this.player.radius, otherCars);
     back.y = this.heightAt(back.x, back.z);
@@ -152,9 +155,10 @@ export class Driving {
     driver.body.update(remaining, 0);
     player.body.update(remaining, t > DRAG_START && t < DRAG_END ? -player.body.walkSpeed : 0);
     if (!transfer.released) {
-      driver.body.braceForDrag(Math.sin(pull * Math.PI / 2));
-      driver.body.dragGrip(this.grip);
       const weight = THREE.MathUtils.smoothstep(t, 0.18, 0.33) * (1 - THREE.MathUtils.smoothstep(t, DRAG_END, GRIP_RELEASE));
+      driver.body.braceForDrag(Math.sin(pull * Math.PI / 2));
+      player.body.gripOrigin(this.grip);
+      driver.body.dragGrip(this.grip, this.grip, weight);
       player.body.gripWithRightHand(this.grip, weight);
     }
     if (t >= 1) this.finishTakeover();
@@ -287,14 +291,17 @@ export class Driving {
     const moved = ((car.position.x - beforeX) * fx + (car.position.z - beforeZ) * fz) * Math.sign(v);
     const expected = Math.abs(v) * dt;
     if (expected - moved > 0.02) {
-      if (Math.abs(v) > 6) this.sounds.thump(Math.min(1.5, Math.abs(v) / 12));
-      if (Math.abs(v) > 4) this.crash(car, v, fx, fz);
-      v *= Math.max(0, moved / expected) * 0.7;
+      if (Math.abs(v) > 3) this.sounds.thump(Math.min(1.6, 0.5 + Math.abs(v) / 10));
+      if (Math.abs(v) > 3) this.crash(car, v, fx, fz);
+      // Head on, the car bounces back a little instead of just stopping dead; a glancing blow
+      // keeps some of its speed along the wall.
+      const kept = Math.max(0, moved / expected);
+      v = kept < 0.15 && Math.abs(v) > 5 ? -v * 0.12 : v * kept * 0.7;
     }
     car.speed = v;
     car.braking = handbrake || (reverse && v >= 0);
     car.frontSteer = this.steer;
-    car.position.y = 0;
+    car.position.y = this.roadHeightAt(car.position.x, car.position.z);
 
     this.hitPeople(car, v);
     this.player.position.set(car.position.x, this.heightAt(car.position.x, car.position.z), car.position.z);
@@ -313,8 +320,8 @@ export class Driving {
     if (!this.impacts) return;
     this.impacts.sparks.burst(at, { x: -fz, z: fx }, strength);
     this.impacts.sparks.burst(at, { x: fz, z: -fx }, strength * 0.7);
-    this.impacts.shake.add(0.08 + strength * 0.22);
-    joltCar(car, -0.07 * strength * s, (Math.random() - 0.5) * 0.05 * strength);
+    this.impacts.shake.add(0.12 + strength * 0.35);
+    joltCar(car, -0.11 * strength * s, (Math.random() - 0.5) * 0.08 * strength);
     const hit = this.traffic.cars.find((other) => other !== car && Math.hypot(other.position.x - at.x, other.position.z - at.z) < (other.length ?? 4.4) / 2 + 1.2);
     if (hit) {
       const side = Math.sin(hit.heading - car.heading);
@@ -324,27 +331,76 @@ export class Driving {
     }
   }
 
+  // People against the car's real outline (a box the size of the car), not a point in front of
+  // it. Whoever the bumper meets at speed is struck and thrown along the car's path; nobody is
+  // ever left inside the car's body, standing or lying down.
   hitPeople(car, v) {
-    const fx = Math.sin(car.heading) * Math.sign(v || 1), fz = Math.cos(car.heading) * Math.sign(v || 1);
-    const front = { x: car.position.x + fx * 1.8, z: car.position.z + fz * 1.8 };
+    const s = Math.sign(v || 1);
+    const fx = Math.sin(car.heading), fz = Math.cos(car.heading); // the car's nose
+    const rx = fz, rz = -fx; // the car's right side
+    const halfLength = (car.length ?? 4.4) / 2 + PERSON_RADIUS;
+    const halfWidth = (car.width ?? 1.8) / 2 + PERSON_RADIUS;
     for (const person of this.npcs.people) {
-      if (!person.standing) continue;
-      const dx = person.position.x - front.x, dz = person.position.z - front.z;
-      const d = Math.hypot(dx, dz);
-      if (d > 1.3) continue;
-      if (Math.abs(v) > RUN_OVER_SPEED) {
-        const result = person.takeHit(Math.abs(v) > 9 ? 999 : 40 + Math.abs(v) * 6, { x: car.position.x, z: car.position.z }, this.fights.stars);
-        if (result) {
-          this.sounds.thump(1.4);
-          this.fights.heat += result === 'knockout' ? 1 : HEAT_PER_HIT;
-          this.fights.quietFor = 0;
-          this.npcs.witness(person.position.clone(), this.fights.stars, person);
-          car.speed *= 0.8;
-        }
-      } else if (d > 1e-3) {
-        person.position.x += (dx / d) * (1.3 - d);
-        person.position.z += (dz / d) * (1.3 - d);
+      if (!person.visible) continue;
+      const dx = person.position.x - car.position.x, dz = person.position.z - car.position.z;
+      const along = dx * fx + dz * fz;
+      const side = dx * rx + dz * rz;
+      if (Math.abs(along) > halfLength || Math.abs(side) > halfWidth) continue;
+      // Met by the bumper (the leading metre of the car) while moving, or caught by its side.
+      const bumper = along * s > halfLength - 1.1;
+      if (person.standing && !person.flight && bumper && Math.abs(v) > RUN_OVER_SPEED) {
+        this.strike(car, person, v, along, side, { fx, fz, rx, rz, halfLength });
+        continue;
       }
+      // Otherwise out to the nearer edge: along the car if they're at an end, sideways if not.
+      // Someone lying in the road is pushed aside, not shoved along in front of the car.
+      const outSide = halfWidth - Math.abs(side);
+      const outEnd = halfLength - Math.abs(along);
+      if (outEnd < outSide && (person.standing || person.flight)) {
+        const to = Math.sign(along || s) * (halfLength + 0.02);
+        person.position.x += fx * (to - along);
+        person.position.z += fz * (to - along);
+        // Still in the air when the car catches up: carried on at the car's speed.
+        const f = person.flight;
+        if (f && Math.sign(along) === s) {
+          const ahead = (f.vx * fx + f.vz * fz) * s;
+          if (ahead < Math.abs(v)) { f.vx += fx * s * (Math.abs(v) - ahead); f.vz += fz * s * (Math.abs(v) - ahead); }
+        }
+      } else {
+        const to = Math.sign(side || 1) * (halfWidth + 0.02);
+        person.position.x += rx * (to - side);
+        person.position.z += rz * (to - side);
+      }
+      if (!person.standing && Math.abs(v) > 2) car.speed *= 0.97; // rolling over a body is a bump
     }
+  }
+
+  strike(car, person, v, along, side, { fx, fz, rx, rz, halfLength }) {
+    const speed = Math.abs(v);
+    const s = Math.sign(v);
+    const result = person.takeHit(speed > 9 ? 999 : 40 + speed * 6, { x: car.position.x, z: car.position.z }, this.fights.stars, { vehicle: speed });
+    if (!result) return;
+    // Put them at the bumper, in front of the car, never inside it.
+    const to = s * halfLength;
+    person.position.x += fx * (to - along);
+    person.position.z += fz * (to - along);
+    // Thrown ahead of the car at a little under its speed, and off to the side they were hit on;
+    // the faster the car, the higher they go.
+    const offCentre = side / ((car.width ?? 1.8) / 2);
+    const down = result === 'knockout' || result === 'floored';
+    const forward = speed * (result === 'knockout' ? 1.05 : down ? 0.8 : 0.5);
+    const sideways = speed * 0.25 * offCentre + (Math.random() - 0.5) * 0.6;
+    person.throwBy({ x: fx * s * forward + rx * sideways, z: fz * s * forward + rz * sideways },
+      down ? Math.min(4.5, 0.6 + speed * 0.28) : 0);
+    // The car feels it: a jolt, a lurch, a shake and a loud thud.
+    const strength = Math.min(1.4, speed / 12);
+    car.speed *= down ? 0.62 : 0.85;
+    car.damage = Math.min(1, (car.damage ?? 0) + strength * 0.04);
+    joltCar(car, -0.06 * strength * s, (Math.random() - 0.5) * 0.06 * strength);
+    this.impacts?.shake.add(0.1 + strength * 0.25);
+    this.sounds.thump(1.2 + strength * 0.4);
+    this.fights.heat += down ? 1 : HEAT_PER_HIT;
+    this.fights.quietFor = 0;
+    this.npcs.witness(person.position.clone(), this.fights.stars, person);
   }
 }

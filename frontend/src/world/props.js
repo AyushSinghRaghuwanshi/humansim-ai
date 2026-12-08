@@ -66,21 +66,94 @@ export function buildProps(layout, root, { shadows }) {
 
   const trees = ofKind('tree');
   if (trees.length) {
-    const crown = mergeGeometries([
-      new THREE.IcosahedronGeometry(1.9, 1).translate(0, 3.6, 0),
-      new THREE.IcosahedronGeometry(1.4, 1).translate(0.9, 3.1, 0.4),
-      new THREE.IcosahedronGeometry(1.3, 1).translate(-0.8, 3.3, -0.5),
+    // Leafy crowns: clusters of crossed leaf cards round a few lobes, cut out with alpha so
+    // light shows through gaps, rather than solid balls.
+    const rand = TX.seededRandom(5521);
+    const cards = [];
+    const lobes = [[0.1, 4.2, -0.1, 1.5], [0.95, 3.55, 0.45, 1.1], [-1.05, 3.6, -0.4, 1.1], [-0.3, 3.85, 0.9, 1.1], [0.45, 3.85, -1.0, 1.05], [0.4, 3.0, 0.1, 1.1]];
+    for (const [x, y, z, r] of lobes) {
+      for (let k = 0; k < 5; k++) {
+        const card = new THREE.PlaneGeometry(r * 1.7, r * 1.5);
+        card.rotateY(rand() * Math.PI).rotateX((rand() - 0.5) * 0.9);
+        card.translate(x + (rand() - 0.5) * r * 0.5, y + (rand() - 0.5) * r * 0.4, z + (rand() - 0.5) * r * 0.5);
+        // Normals point out from the crown centre so the canopy shades like a round mass.
+        const pos = card.attributes.position, nor = card.attributes.normal;
+        for (let i = 0; i < pos.count; i++) {
+          const n = new THREE.Vector3(pos.getX(i) - 0.1, (pos.getY(i) - 3.7) * 0.8, pos.getZ(i)).normalize();
+          nor.setXYZ(i, n.x, n.y, n.z);
+        }
+        cards.push(card);
+      }
+    }
+    const crown = mergeGeometries(cards);
+    const branches = mergeGeometries([
+      new THREE.CylinderGeometry(0.13, 0.24, 3.45, 8).translate(0, 1.72, 0),
+      new THREE.CylinderGeometry(0.065, 0.11, 1.32, 6).rotateZ(-0.51).translate(0.33, 2.57, 0.21),
+      new THREE.CylinderGeometry(0.058, 0.1, 1.4, 6).rotateZ(0.62).translate(-0.38, 2.76, -0.21),
     ]);
-    scatter(new THREE.CylinderGeometry(0.18, 0.28, 2.6, 7).translate(0, 1.3, 0), bark, trees);
-    scatter(crown, new THREE.MeshStandardMaterial({ color: '#3f8a3a', roughness: 0.95, flatShading: true }), trees);
+    scatter(branches, bark, trees);
+    // A dark inner mass behind the leaf cards, so the crown reads as dense from a distance.
+    const inner = mergeGeometries(lobes.map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r * 0.42, 1).translate(x, y, z)));
+    scatter(inner, new THREE.MeshStandardMaterial({ color: '#2e4a24', roughness: 1 }), trees);
+    const leaves = scatter(crown, new THREE.MeshStandardMaterial({ map: TX.foliageTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9 }), trees);
+    const palette = ['#e6efd6', '#f2f0cf', '#dfeedd', '#eef2c9', '#d9e6cc', '#f4ead0'].map((hex) => new THREE.Color(hex));
+    trees.forEach((_, i) => leaves.setColorAt(i, palette[i % palette.length]));
     trees.forEach((p) => circles.push({ x: p.x, z: p.z, r: 0.45 * (p.scale ?? 1), height: 2.6 * (p.scale ?? 1) }));
   }
 
+  // Bushes and flower beds are soft: cars push through them and they flatten, then spring
+  // back. Only tree trunks, walls and buildings stop a car.
+  let soft = null;
   const bushes = ofKind('bush');
   if (bushes.length) {
-    scatter(new THREE.IcosahedronGeometry(0.9, 1).scale(1.3, 0.8, 1.1).translate(0, 0.5, 0),
-      new THREE.MeshStandardMaterial({ color: '#4f9a45', roughness: 1, flatShading: true }), bushes);
-    bushes.forEach((p) => circles.push({ x: p.x, z: p.z, r: 1.0, height: 1.2 * (p.scale ?? 1) }));
+    // A leafy shrub like the tree crowns: crossed leaf cards round three low lobes, dense enough
+    // to read as foliage rather than a hollow shell or a smooth ball.
+    const rand = TX.seededRandom(8807);
+    const cards = [];
+    const lobes = [[0, 0.62, 0, 0.72], [0.55, 0.5, 0.05, 0.55], [-0.56, 0.47, -0.05, 0.54]];
+    for (const [x, y, z, r] of lobes) {
+      for (let k = 0; k < 8; k++) {
+        const card = new THREE.PlaneGeometry(r * 1.7, r * 1.5);
+        card.rotateY(rand() * Math.PI).rotateX((rand() - 0.5) * 1.1);
+        card.translate(x + (rand() - 0.5) * r * 0.4, y + (rand() - 0.5) * r * 0.35, z + (rand() - 0.5) * r * 0.4);
+        const pos = card.attributes.position, nor = card.attributes.normal;
+        for (let i = 0; i < pos.count; i++) {
+          const n = new THREE.Vector3(pos.getX(i), (pos.getY(i) - 0.3) * 0.9, pos.getZ(i)).normalize();
+          nor.setXYZ(i, n.x, n.y, n.z);
+        }
+        cards.push(card);
+      }
+    }
+    const mesh = scatter(mergeGeometries(cards), new THREE.MeshStandardMaterial({
+      map: TX.foliageTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.95,
+    }), bushes);
+    const greens = ['#b4d494', '#a3c788', '#c4d99c', '#a8c98a'].map((hex) => new THREE.Color(hex));
+    bushes.forEach((_, i) => mesh.setColorAt(i, greens[i % greens.length]));
+    // Clumps of small flowers on leafy stalks round some park bushes (not the ones on the street).
+    const parks = (layout.blocks ?? []).filter((b) => b.kind === 'park');
+    const sw = (layout.sidewalk_width ?? 0) + 0.5; // the lawn, not the pavement round it
+    const inPark = (p) => parks.some((b) => p.x > b.x0 + sw && p.x < b.x1 - sw && p.z > b.z0 + sw && p.z < b.z1 - sw);
+    const blooms = bushes.filter((p, i) => i % 2 === 0 && inPark(p));
+    const heads = [];
+    const stalks = [];
+    const frand = TX.seededRandom(3301);
+    for (let k = 0; k < 9; k++) {
+      const a = frand() * Math.PI * 2, d = frand() * 0.22, h = 0.2 + frand() * 0.16;
+      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      heads.push(new THREE.IcosahedronGeometry(0.045 + frand() * 0.02, 0).scale(1, 0.6, 1).translate(x, h, z));
+      stalks.push(new THREE.CylinderGeometry(0.008, 0.01, h, 3).translate(x, h / 2, z));
+    }
+    const headGeometry = mergeGeometries(heads);
+    const stalkGeometry = mergeGeometries(stalks);
+    const clumps = blooms.flatMap((p, i) => Array.from({ length: 8 }, (_, k) => {
+      const a = k / 8 * Math.PI * 2 + i;
+      return { x: p.x + Math.cos(a) * 1.15, z: p.z + Math.sin(a) * 1.15, rotation: a * 3, scale: 0.85 + ((i + k) % 3) * 0.15 };
+    }));
+    const petals = clumps.length && scatter(headGeometry, new THREE.MeshStandardMaterial({ roughness: 0.8 }), clumps, { castShadow: false });
+    if (clumps.length) scatter(stalkGeometry, new THREE.MeshStandardMaterial({ color: '#4d6b34', roughness: 1 }), clumps, { castShadow: false });
+    const flowerColours = ['#c8324a', '#e8b93a', '#d977b8', '#f2efe6', '#7d5bc9'].map((hex) => new THREE.Color(hex));
+    if (petals) clumps.forEach((_, i) => petals.setColorAt(i, flowerColours[i % flowerColours.length]));
+    soft = { meshes: [mesh], items: bushes.map((p) => ({ ...p, squash: 0, lean: 0 })) };
   }
 
   const benches = ofKind('bench');
@@ -130,5 +203,36 @@ export function buildProps(layout, root, { shadows }) {
     lampSet = { items: lamps, circles: lampCircles, meshes: [postMesh, bulbMesh, poolMesh], geometry: post, material: postMaterial };
   }
 
-  return { circles, bulbs, pools, lamps: lampSet };
+  // Cars and runners flatten soft plants they pass through.
+  const bent = new Set();
+  const updatePlants = (dt, movers) => {
+    if (!soft) return;
+    let changed = false;
+    for (const m of movers) {
+      for (const p of soft.items) {
+        const dx = p.x - m.x, dz = p.z - m.z;
+        if (dx * dx + dz * dz > 2.4 * 2.4) continue;
+        const hit = Math.min(1, m.speed / 6);
+        if (hit > p.squash) {
+          p.squash = hit;
+          p.lean = Math.atan2(dx, dz);
+          bent.add(p);
+        }
+      }
+    }
+    for (const p of bent) {
+      p.squash = Math.max(0, p.squash - dt * 0.12);
+      const s = p.scale ?? 1;
+      placer.position.set(p.x, groundY, p.z);
+      placer.rotation.set(Math.sin(p.lean) * 0.5 * p.squash, p.rotation, Math.cos(p.lean) * 0.5 * p.squash);
+      placer.scale.set(s * (1 + 0.25 * p.squash), s * (1 - 0.7 * p.squash), s * (1 + 0.25 * p.squash));
+      placer.updateMatrix();
+      for (const m of soft.meshes) m.setMatrixAt(soft.items.indexOf(p), placer.matrix);
+      if (p.squash === 0) bent.delete(p);
+      changed = true;
+    }
+    if (changed) for (const m of soft.meshes) m.instanceMatrix.needsUpdate = true;
+  };
+
+  return { circles, bulbs, pools, lamps: lampSet, updatePlants };
 }

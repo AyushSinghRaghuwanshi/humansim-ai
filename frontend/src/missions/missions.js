@@ -40,6 +40,7 @@ export class Missions {
   }
 
   findJunctions() {
+    if (this.layout.source) return [];
     const xs = this.layout.roads.filter((r) => r.axis === 'z').map((r) => r.center);
     const zs = this.layout.roads.filter((r) => r.axis === 'x').map((r) => r.center);
     return xs.flatMap((x) => zs.map((z) => ({ x, z })));
@@ -52,12 +53,14 @@ export class Missions {
     const station = layout.buildings.find((b) => b.kind === 'police');
     const cafeSpot = nodeAt(cafe);
     // The race starts at the junction nearest the café, so all three are easy to find.
-    const start = this.junctions.reduce((best, j) => (
-      Math.hypot(j.x - cafeSpot.x, j.z - cafeSpot.z) < Math.hypot(best.x - cafeSpot.x, best.z - cafeSpot.z) ? j : best));
     const givers = [
       { kind: 'delivery', title: 'Deliveries', x: cafeSpot.x, z: cafeSpot.z, from: cafe.name },
-      { kind: 'race', title: 'Street race', x: start.x, z: start.z },
     ];
+    if (this.junctions.length) {
+      const start = this.junctions.reduce((best, j) => (
+        Math.hypot(j.x - cafeSpot.x, j.z - cafeSpot.z) < Math.hypot(best.x - cafeSpot.x, best.z - cafeSpot.z) ? j : best));
+      givers.push({ kind: 'race', title: 'Street race', x: start.x, z: start.z });
+    }
     if (station) givers.push({ kind: 'bounty', title: 'Bounty', x: station.entrance.x, z: station.entrance.z });
     for (const g of givers) {
       g.marker = beacon(COLOURS.giver, g.kind === 'race' ? 3 : 1.1);

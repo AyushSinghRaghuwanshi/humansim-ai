@@ -12,11 +12,12 @@ export class PostFx {
     this.scene = scene;
     this.camera = camera;
     this.enabled = quality.name !== 'low';
+    this.fullDayGlow = quality.name === 'high';
     if (!this.enabled) return;
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     // Keep antialiasing: render into a multisampled, high-range target.
     const target = new THREE.WebGLRenderTarget(size.x, size.y, {
-      type: THREE.HalfFloatType, samples: quality.antialias ? 4 : 0,
+      type: THREE.HalfFloatType, samples: quality.antialias ? (this.fullDayGlow ? 4 : 2) : 0,
     });
     this.composer = new EffectComposer(renderer, target);
     this.composer.addPass(new RenderPass(scene, camera));
@@ -24,14 +25,19 @@ export class PostFx {
     this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.35, 0.5, 0.9);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
+    this.bloom.setSize(size.x / 2, size.y / 2);
   }
 
   setSize(w, h) {
-    if (this.enabled) this.composer.setSize(w, h);
+    if (this.enabled) {
+      this.composer.setSize(w, h);
+      const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+      this.bloom.setSize(size.x / 2, size.y / 2);
+    }
   }
 
   render(nightFactor) {
-    if (!this.enabled) {
+    if (!this.enabled || !this.fullDayGlow && nightFactor < 0.05) {
       this.renderer.render(this.scene, this.camera);
       return;
     }

@@ -20,7 +20,6 @@ export const QUALITY_PRESETS = {
 // v2: the town got bigger and busier, so older saved counts are ignored.
 const STORAGE_KEY = 'humansim.settings.v2';
 const DEFAULT_PEOPLE = 70;
-const CONTROLLERS = ['learned', 'rules', 'compare', 'legacy'];
 const SIGNAL_POLICIES = ['fixed', 'actuated', 'learned'];
 // Shipped resident actors (frontend/public/models). See AI_RESEARCH.md for how each was trained.
 export const RESIDENT_MODELS = {
@@ -31,8 +30,17 @@ export const RESIDENT_MODELS = {
   v4: { file: 'residents-ppo-v4.json', label: 'SB3 PPO, personality (round 4)' },
   memory: { file: 'residents-ppo-memory.json', label: 'SB3 PPO, memory (round 3)' },
   society: { file: 'residents-ppo-society.json', label: 'MAPPO, multi-objective society (round 8, experimental)' },
+  family: { file: 'residents-ppo-family.json', label: 'MAPPO, family choices (experimental)', family: true },
+  choices: { file: 'residents-ppo-choices.json', label: 'From-scratch MAPPO, resident choices (experimental)', family: true, minimumSchema: 7 },
+  community: { file: 'residents-ppo-community.json', label: 'From-scratch MAPPO, community choices (meetups, answers your invitations)', family: true, minimumSchema: 8 },
+  // British-town family actors, 7 December 2026 (docs/RESULTS_TRIPS.md, docs/OVERNIGHT_RESULTS_V3.md).
+  familyBest: { file: 'residents-ppo-family-best.json', label: 'Family MAPPO: trips carry on + child wellbeing (best so far)', family: true, minimumSchema: 6 },
+  familyPickups: { file: 'residents-ppo-family-pickups.json', label: 'Family MAPPO: trips carry on, short training (does school runs)', family: true, minimumSchema: 6 },
+  familyCollect: { file: 'residents-ppo-family-collect.json', label: 'Family MAPPO: collects children from school (confirmed, 3 seeds)', family: true, minimumSchema: 6 },
+  familyOvernight: { file: 'residents-ppo-family-overnight.json', label: 'Family MAPPO: overnight run, before trips (overeats)', family: true, minimumSchema: 6 },
 };
 const DISPATCH = ['coordinated', 'nearest', 'broadcast'];
+const TALK_DEFAULTS = 2;
 
 function settingNumber(value, min, max, fallback) {
   return typeof value === 'number' && Number.isFinite(value)
@@ -64,14 +72,17 @@ export function loadSettings() {
     cameraFollow: stored.cameraFollow !== false, // swing the camera behind you while moving
     audioVolume: settingNumber(stored.audioVolume, 0, 1, 0.8),
     showFps: stored.showFps !== false,
-    residentController: CONTROLLERS.includes(params.get('controller') ?? stored.residentController) ? params.get('controller') ?? stored.residentController : 'compare',
+    residentController: 'learned',
     signalPolicy: SIGNAL_POLICIES.includes(signalPolicy) ? signalPolicy : 'learned',
     residentModel: Object.hasOwn(RESIDENT_MODELS, residentModel) ? residentModel : 'default',
     dispatchStrategy: DISPATCH.includes(dispatchStrategy) ? dispatchStrategy : 'coordinated',
     townEvents: stored.townEvents !== false,
     decisionSeconds: settingNumber(stored.decisionSeconds, 1, 12, 4),
-    voice: stored.voice === true, // browser speech for residents, off by default
-    localModel: params.has('llm') || stored.localModel === true, // optional Ollama, off by default
+    // Residents talk and speak aloud by default. Saves from before talkDefaults 2 had both off
+    // (talking was off by default and voices were easily left off), so those start on again once.
+    speakAloud: stored.talkDefaults !== TALK_DEFAULTS || stored.speakAloud !== false, // O toggles
+    localModel: params.has('llm') || stored.talkDefaults !== TALK_DEFAULTS || stored.localModel !== false, // L toggles; needs Ollama
+    talkDefaults: TALK_DEFAULTS,
     npcCount: Math.round(settingNumber(npcCount, 0, 120, DEFAULT_PEOPLE)),
   };
 }

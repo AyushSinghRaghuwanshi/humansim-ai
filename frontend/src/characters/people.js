@@ -13,6 +13,7 @@ export const OUTFITS = [
   'Business_Male_01', 'Business_Female_01', 'Delivery_Male_01', 'Construction_Male_01',
 ];
 export const POLICE_OUTFITS = ['Police_Male_01', 'Police_Male_02', 'Police_Female_01'];
+export const CHILD_OUTFITS = { f: 'Female_Child_01', m: 'Male_Child_01' };
 
 const BASE = `${import.meta.env.BASE_URL}assets/people/`;
 const CLIPS = {
@@ -109,6 +110,12 @@ async function loadOutfit(outfit) {
     loader.loadAsync(`${BASE}${outfit}/${outfit}.fbx`),
     ...Object.values(CLIPS[gender]).map(loadClip),
   ]);
+  // Each avatar file brings its own full-strength ambient light. With every person in town
+  // adding one, the street was flooded with flat light that washed out colour and hid every
+  // shadow, so they are removed: the town's own sun and sky light everyone.
+  const lights = [];
+  fbx.traverse((o) => { if (o.isLight) lights.push(o); });
+  for (const light of lights) light.removeFromParent();
   fbx.traverse((o) => {
     if (!o.isMesh) return;
     if (o.geometry.groups.length > 1) oneGroupPerMaterial(o.geometry);
@@ -253,10 +260,11 @@ export class Person {
   // The library has no falling clip. The fall is chosen from the push direction, the momentum
   // they had and their sense of balance, then played procedurally (see motion.js).
   // `impulse` is a world direction {x, z}; without one they go over backwards.
-  knockDown(impulse = null, speed = this.speed) {
+  // `vehicle` is the speed of a car that hit them, for a vehicle fall (see motion.js).
+  knockDown(impulse = null, speed = this.speed, { vehicle = 0 } = {}) {
     const facing = this.object3d.rotation.y;
     const push = impulse ?? { x: -Math.sin(facing), z: -Math.cos(facing) };
-    this.fall = chooseFall(push, facing, Math.abs(speed), this.profile, this.fallRand);
+    this.fall = chooseFall(push, facing, Math.abs(speed), this.profile, this.fallRand, { vehicle });
     this.fallTime = 0;
     this.rise = 0;
     this.shot = { move: 'fall', t: 0, length: this.fall.stumbleTime + this.fall.dropTime, hold: true };
@@ -292,8 +300,19 @@ export class Person {
     lean(this.bones.spine, forward, -0.42 * weight);
   }
 
-  dragGrip(out) {
-    return this.bones.lUpper.getWorldPosition(out);
+  gripOrigin(out) {
+    return this.bones.rUpper.getWorldPosition(out);
+  }
+
+  dragGrip(out, pullToward, weight) {
+    const { lUpper, lFore, lHand } = this.bones;
+    if (weight > 0) {
+      const direction = pullToward.clone().sub(lUpper.getWorldPosition(new THREE.Vector3())).normalize();
+      aim(lUpper, lFore, direction, weight);
+      const forearmDirection = direction.add(new THREE.Vector3(0, -0.3, 0)).normalize();
+      aim(lFore, lHand, forearmDirection, weight);
+    }
+    return lFore.getWorldPosition(out).lerp(lHand.getWorldPosition(new THREE.Vector3()), 0.55);
   }
 
   gripWithRightHand(target, weight) {
@@ -454,6 +473,13 @@ export class Person {
     else fig.rotation.z = f.direction === 'left' ? -angle : angle;
     fig.rotation.y = f.twist * tip;
     fig.position.set(f.stumble.x * stumble, tip * 0.12, f.stumble.z * stumble);
+    if (f.pivot) {
+      // Turning about the hips, not the feet: the feet move the opposite way to the head.
+      const [dx, dz] = { forward: [0, 1], backward: [0, -1], left: [1, 0], right: [-1, 0] }[f.direction];
+      const shift = f.pivot * Math.sin(angle);
+      fig.position.x -= dx * shift;
+      fig.position.z -= dz * shift;
+    }
     if (!f.stagger && this.rise === 0) this.pose('fall', Math.min(this.fallTime / (f.stumbleTime + f.dropTime), 1));
     if (f.stagger) this.pose('stagger', stumble);
   }

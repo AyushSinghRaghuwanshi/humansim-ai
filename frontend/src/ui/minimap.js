@@ -1,6 +1,7 @@
 // Round minimap in the corner. The town is painted once onto a big offscreen canvas;
 // each frame we just draw the right bit of it, turned so the camera's view points up,
 // plus a dot for everyone nearby.
+import { ringRoadPaths } from '../world/ringRoad.js';
 
 const PX_PER_M = 3;
 const MARGIN = 60; // metres of beach and sea around the town
@@ -18,21 +19,26 @@ export const DISTRICTS = [
 
 const BUILDING_COLOURS = {
   home: '#7c6a9a', apartment: '#6d5f94', office: '#56709a', shop: '#a0607e', cafe: '#b07258',
-  restaurant: '#b0605e', market: '#8f8a52', community_centre: '#4f8a7c', police: '#2f5fd0',
+  restaurant: '#b0605e', market: '#8f8a52', community_centre: '#4f8a7c', police: '#2f5fd0', pub: '#8f5b46',
 };
+const BRITISH_DISTRICTS = ['Old Town', 'High Street', 'Bramley Green', 'Station Quarter', 'Albion Road', 'Chapel Field',
+  'Hawthorn Park', 'Crown Gardens', 'The Common', 'Mill Bank', 'Market Row', 'Foundry End'];
 
 export function districtAt(layout, x, z) {
+  if (layout.source) return layout.source.area;
   const block = layout.blocks.find((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1);
-  return block ? DISTRICTS[(block.i * 6 + block.j) % DISTRICTS.length] : null;
+  const names = layout.theme === 'british' ? BRITISH_DISTRICTS : DISTRICTS;
+  return block ? names[(block.i * 6 + block.j) % names.length] : null;
 }
 
 export class Minimap {
-  constructor(canvas, layout, northLabel) {
+  constructor(canvas, layout, northLabel, outerRoads = null) {
     this.canvas = canvas;
     this.north = northLabel;
     this.ctx = canvas.getContext('2d');
     this.layout = layout;
-    this.extent = layout.half_extent + MARGIN;
+    this.outerRoads = outerRoads;
+    this.extent = (outerRoads?.edge ?? layout.half_extent) + MARGIN;
     this.base = this.paintTown();
   }
 
@@ -53,13 +59,38 @@ export class Minimap {
     const half = layout.half_extent;
     g.fillStyle = '#0e3550';
     g.fillRect(0, 0, size, size);
-    rect(-half - 40, -half - 40, half + 40, half + 40, '#d9c48f'); // beach
-    rect(-half, -half, half, half, '#8d93a6'); // roads
+    const land = this.outerRoads ? this.outerRoads.edge + 26 : half + 40;
+    rect(-land, -land, land, land, layout.theme === 'british' ? '#39534a' : '#d9c48f');
+    rect(-half, -half, half, half, layout.source ? '#3a3f55' : '#8d93a6');
     for (const b of layout.blocks) {
       rect(b.x0, b.z0, b.x1, b.z1, '#3a3f55'); // pavement
       const inset = layout.sidewalk_width;
       const ground = b.kind === 'buildings' ? '#2c3044' : '#2f7a52';
       rect(b.x0 + inset, b.z0 + inset, b.x1 - inset, b.z1 - inset, ground);
+    }
+    if (layout.source) {
+      g.strokeStyle = '#8d93a6';
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+      for (const road of layout.roads) {
+        if (!road.path?.length) continue;
+        g.lineWidth = road.width * PX_PER_M;
+        g.beginPath();
+        g.moveTo(this.toPx(road.path[0].x), this.toPx(road.path[0].z));
+        for (const point of road.path.slice(1)) g.lineTo(this.toPx(point.x), this.toPx(point.z));
+        g.stroke();
+      }
+    }
+    if (this.outerRoads) {
+      g.strokeStyle = '#a0a7b7';
+      g.lineJoin = 'round';
+      for (const { width, points } of ringRoadPaths(this.outerRoads)) {
+        g.lineWidth = width * PX_PER_M;
+        g.beginPath();
+        g.moveTo(this.toPx(points[0].x), this.toPx(points[0].z));
+        for (const point of points.slice(1)) g.lineTo(this.toPx(point.x), this.toPx(point.z));
+        g.stroke();
+      }
     }
     for (const b of layout.buildings) {
       // width is always along x and depth along z, whichever way the building faces.

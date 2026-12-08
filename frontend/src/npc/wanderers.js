@@ -65,6 +65,7 @@ export class Wanderer {
     this.route = [];
     this.pause = rand() * 3;
     this.chatTime = 0;
+    this.playerConversation = false;
     this.doing = 'standing around';
 
     this.health = NPC_MAX_HEALTH;
@@ -162,25 +163,38 @@ export class Wanderer {
     this.body.setTalking(false);
   }
 
-  // The player punched us. Returns 'hit' or 'knockout'.
-  takeHit(damage, attacker, stars) {
+  // The player punched us, or hit us with a car (`vehicle` is its speed in m/s). Returns 'hit',
+  // 'knockout', or 'floored' (a car knocked them over but they are still conscious).
+  takeHit(damage, attacker, stars, { vehicle = 0 } = {}) {
     if (this.state === 'sit') this.setState('wander');
     if (!this.standing) return null;
     this.health = Math.max(0, this.health - damage);
     this.timesHitByPlayer++;
-    // A shove away from the punch.
+    // A shove away from the punch, and they turn to face whoever hit them. A car throws them
+    // instead (driving.js), and they go down facing whichever way they were.
     const dx = this.position.x - attacker.x, dz = this.position.z - attacker.z;
     const d = Math.hypot(dx, dz) || 1;
-    this.position.x += (dx / d) * 0.35;
-    this.position.z += (dz / d) * 0.35;
-    this.heading = this.targetHeading = Math.atan2(-dx, -dz);
+    if (!vehicle) {
+      this.position.x += (dx / d) * 0.35;
+      this.position.z += (dz / d) * 0.35;
+      this.heading = this.targetHeading = Math.atan2(-dx, -dz);
+    }
     this.pendingHit = -1;
     this.town.residentDirector?.harm(this, attacker);
 
+    // A car at more than a fast walk takes anyone off their feet, conscious or not.
+    if (this.health > 0 && vehicle >= 4) {
+      this.setState('down', 2.5 + this.rand() * 2);
+      this.route = [];
+      this.body.knockDown({ x: dx / d, z: dz / d }, this.speed, { vehicle });
+      this.speed = 0;
+      this.doing = 'knocked down by a car';
+      return 'floored';
+    }
     if (this.health === 0) {
       this.setState('down', KO_SECONDS);
       this.route = [];
-      this.body.knockDown({ x: dx / d, z: dz / d }, this.speed);
+      this.body.knockDown({ x: dx / d, z: dz / d }, this.speed, { vehicle });
       this.speed = 0;
       this.doing = 'out cold on the pavement';
       if (this.cash > 0) {
@@ -249,12 +263,16 @@ export class Wanderer {
     this.advancePunch(dt, player, events);
     const toPlayer = Math.hypot(player.position.x - pos.x, player.position.z - pos.z);
     const facePlayer = () => { this.targetHeading = Math.atan2(player.position.x - pos.x, player.position.z - pos.z); };
+    if (this.playerConversation && toPlayer < 4 && (this.state === 'wander' || this.state === 'companion')) {
+      facePlayer();
+      return 0;
+    }
 
     switch (this.state) {
       case 'down':
         if (this.stateTime <= 0) {
           this.body.getUp();
-          this.health = 40;
+          this.health = Math.max(this.health, 40);
           this.setState('rising', 1.0);
         }
         break;
@@ -294,6 +312,35 @@ export class Wanderer {
       case 'cheer':
         if (this.stateTime <= 0) this.setState('wander');
         break;
+      case 'companion': {
+        // Walking with the player because they agreed to: keep a spot beside them, catch up if
+        // they get ahead, wait when they stop. They go their own way after a while, if the player
+        // goes too far ahead, or if the player is knocked down.
+        if (this.stateTime <= 0 || toPlayer > 30 || player.down || player.arrested) {
+          this.stopWalkingWith('went on their way');
+          break;
+        }
+        const h = player.heading ?? 0;
+        const side = Math.sign((pos.x - player.position.x) * Math.cos(h) - (pos.z - player.position.z) * Math.sin(h)) || 1;
+        const tx = player.position.x + Math.cos(h) * side * 1.1 - Math.sin(h) * 0.2;
+        const tz = player.position.z - Math.sin(h) * side * 1.1 - Math.cos(h) * 0.2;
+        const gap = Math.hypot(tx - pos.x, tz - pos.z);
+        const playerSpeed = Math.hypot(player.velocity?.x ?? 0, player.velocity?.z ?? 0);
+        if (gap > 0.45) {
+          this.targetHeading = Math.atan2(tx - pos.x, tz - pos.z);
+          wantedSpeed = gap > 6 ? this.runSpeed : Math.min(this.runSpeed, Math.max(this.walkSpeed * 0.6, playerSpeed + gap * 0.8));
+        } else if (playerSpeed > 0.3) {
+          this.targetHeading = h;
+          wantedSpeed = playerSpeed;
+        } else {
+          facePlayer();
+        }
+        if (this.chatTime > 0) {
+          this.chatTime -= dt;
+          if (this.chatTime <= 0) this.body.setTalking(false);
+        }
+        break;
+      }
       case 'watch':
         facePlayer();
         if (toPlayer < 3.5) this.runFrom(player.position);
@@ -328,6 +375,7 @@ export class Wanderer {
           if (this.chatTime > 0) {
             this.chatTime -= dt;
             facePlayer();
+            if (this.chatTime <= 0) this.body.setTalking(false);
           } else if (this.route.length) {
             wantedSpeed = this.followRoute(this.walkSpeed);
           }
@@ -354,11 +402,49 @@ export class Wanderer {
     return wantedSpeed;
   }
 
+  // Struck by a car: carried along the car's path and up off the ground, then down, sliding to a
+  // stop. velocity is in m/s {x, z}; up is the upward speed. The fall itself plays as usual.
+  throwBy(velocity, up = 0) {
+    this.flight = { vx: velocity.x, vz: velocity.z, vy: up, y: 0 };
+    this.speed = 0;
+  }
+
+  // Integrates a throw: gravity while airborne, then the body slides and scrapes to a halt.
+  fly(dt) {
+    const f = this.flight;
+    const pos = this.position;
+    if (f.y > 0 || f.vy > 0) {
+      f.vy -= 9.8 * dt;
+      f.y = Math.max(0, f.y + f.vy * dt);
+      if (f.y === 0) {
+        // A hard landing bounces a little; the landing takes a good part of the speed.
+        f.vy = f.vy < -3 ? -f.vy * 0.25 : 0;
+        f.vx *= 0.65;
+        f.vz *= 0.65;
+      }
+    } else {
+      const slow = Math.exp(-5 * dt);
+      f.vx *= slow;
+      f.vz *= slow;
+    }
+    pos.x += f.vx * dt;
+    pos.z += f.vz * dt;
+    this.town.collision.resolve(pos, RADIUS);
+    pos.y = this.town.heightAt(pos.x, pos.z) + f.y;
+    if (f.y === 0 && Math.hypot(f.vx, f.vz) < 0.15) this.flight = null;
+  }
+
   // Turn, step and animate.
   move(dt, player, wantedSpeed) {
     const pos = this.position;
+    if (this.flight) {
+      this.fly(dt);
+      this.object3d.rotation.y = this.heading;
+      this.body.update(dt, 0, 1);
+      return;
+    }
     // Step aside if the player walks into us (unless we're lying down or after them).
-    if (this.standing && this.state !== 'fight' && this.state !== 'chase' && this.state !== 'cuffing') {
+    if (!player.absent && this.standing && this.state !== 'fight' && this.state !== 'chase' && this.state !== 'cuffing') {
       const ax = pos.x - player.position.x, az = pos.z - player.position.z;
       const gap = Math.hypot(ax, az);
       if (gap < 0.8 && gap > 1e-4) {
@@ -466,6 +552,53 @@ export class Wanderer {
     this.body.setTalking(true);
   }
 
+  // Stop and face the player for a while: listening to them, thinking, or answering.
+  // Talking is true only while their own line is being said.
+  holdConversation(seconds, talking = false) {
+    if (this.state === 'companion') {
+      this.chatTime = Math.max(this.chatTime, talking ? seconds : 0);
+      this.body.setTalking(talking);
+      return;
+    }
+    if (this.state !== 'wander') return;
+    this.endChat();
+    this.chatTime = Math.max(this.chatTime, seconds);
+    this.speed = 0;
+    this.body.setTalking(talking);
+  }
+
+  releasePlayerConversation() {
+    this.playerConversation = false;
+    this.body.setTalking(false);
+  }
+
+  // Agreed to walk along with the player (see playerChat.js actions).
+  walkWith(seconds = 240) {
+    if (this.state !== 'wander' && this.state !== 'companion') return false;
+    this.endChat();
+    this.route = [];
+    this.pause = 0;
+    this.setState('companion', seconds);
+    this.doing = 'walking with you';
+    return true;
+  }
+
+  stopWalkingWith(doing = 'went on their way') {
+    if (this.state !== 'companion') return;
+    this.chatTime = 0;
+    this.body.setTalking(false);
+    this.setState('wander');
+    this.pause = 1;
+    this.doing = doing;
+  }
+
+  // Ends the conversation and gets on with their day.
+  walkAway() {
+    if (this.state === 'companion') this.stopWalkingWith('walked off');
+    this.chatTime = 0;
+    this.body.setTalking(false);
+  }
+
   // What they say when you press E. Scripted lines that depend on what's happened.
   greeting(stars) {
     if (this.residentEnabled && (this.resident.relationships.player?.conflict ?? 0) > 0.28) {
@@ -540,7 +673,7 @@ export class Wanderers {
     for (const person of this.people) {
       const distance = person.position.distanceTo(observer);
       this.sphere.center.set(person.position.x, person.position.y + 0.9, person.position.z);
-      const onScreen = !camera || (distance < farthest && this.frustum.intersectsSphere(this.sphere));
+      const onScreen = camera !== false && (!camera || (distance < farthest && this.frustum.intersectsSphere(this.sphere)));
       person.object3d.visible = person.visible && onScreen;
       // Close up: every frame. Across the street: every other frame. Off screen: rarely.
       person.animateEvery = !onScreen ? 12 : distance < 25 ? 1 : distance < 60 ? 2 : 4;
@@ -558,7 +691,7 @@ export class Wanderers {
     this.recycleTimer -= dt;
     if (this.recycleTimer <= 0) {
       this.recycleTimer = 1;
-      this.recycle(player.position, camera);
+      if (camera !== false) this.recycle(player.position, camera);
     }
     this.pairUp(dt);
     // Nudge apart anyone standing inside someone else. n^2, but n is small.

@@ -21,7 +21,6 @@ import numpy as np
 from agents.resident_actor import ResidentActor
 from environments.resident_town import ResidentTown
 from simulation.city import CityConfig, generate_city
-from training.train_residents import GROUPS
 
 TRAINING_SEEDS = (7, 21, 43)
 METRICS = ("reward", "meals", "wasted_trips", "hunger", "informs", "useful_informs", "goals", "social",
@@ -30,6 +29,8 @@ V1_ACTOR = Path("frontend/public/models/residents-ppo-v1.json")
 
 
 def controllers(runs: Path):
+    from training.train_residents import GROUPS
+
     """(label, training seed, actor path or rule name, extra mask)."""
     jobs = [("random", None, "random", ()), ("rules (no memory)", None, "rules-nomem", ()),
             ("rules (memory)", None, "rules", ()), ("PPO v1 baseline", None, str(V1_ACTOR), ())]

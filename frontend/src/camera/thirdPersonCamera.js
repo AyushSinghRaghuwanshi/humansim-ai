@@ -46,6 +46,14 @@ export class ThirdPersonCamera {
     this.followStrength = THREE.MathUtils.clamp(strength, 0, 1);
   }
 
+  setEnvironment(blockers, heightAt) {
+    const previous = { blockers: this.blockers, heightAt: this.heightAt };
+    this.blockers = blockers.map((solid) => ({ solid, padded: solid.clone().expandByScalar(CLEARANCE) }));
+    this.heightAt = heightAt;
+    this.initialised = false;
+    return previous;
+  }
+
   get facingYaw() {
     return this.yaw + (this.lookBack ? Math.PI : 0);
   }

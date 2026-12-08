@@ -261,3 +261,100 @@ not mirrored in Python and is described as rules, not learned behaviour.
 The model picks a topic from facts the speaker knows, a tone and the lines. The effects of a
 conversation are fixed in code and identical for template and model versions, so a model that
 hallucinates can at worst produce a rejected reply, never a change to the world.
+
+## Overnight development, 6 December 2026
+
+### Baseline and training isolation
+
+- The nutrition replay on British layout 42 found 4.555 eating sessions per resident-day
+  for the archived rules and 0.261 for the pilot. The proposed home kitchens were removed.
+  Expanded evaluations now report episode-average hunger, time above 0.9, eating frequency
+  and end-of-episode hunger. [Per-seed results](../experiments/hourstown_nutrition_diagnostic.json)
+- The overnight schema 6 runs use checkpoint `efd4e78` in their own worktree. Their
+  evaluator's hunger metric is the 06:00 snapshot. Keep that meaning when reading the
+  overnight outputs.
+- Preserve the schema 7 experiment and local actor as an independent baseline. Add
+  community actions and venue observations in an append-only schema so earlier actors
+  and replays remain usable.
+
+### Community policy
+
+- An invitation offers an explicit person and venue for an immediate meetup. A guest
+  chooses whether to join or decline. Residents can repeat these decisions to form recurring
+  meetups. Venue access, an invitation's expiry and the consequences of being there together
+  are simulation rules.
+- A venue's closing time ends indoor access and meetup effects. Residents decide their
+  subsequent action. The closing behaviour is part of the new policy environment so older
+  evaluations retain their original dynamics.
+- The community reward uses changes in existing needs. Invitations, attendance counts and
+  network statistics carry no direct bonus.
+
+### Coventry
+
+- Reuse the existing city data contract with optional road paths and per-day opening
+  intervals. Geometry and names are simplified for the simulator. The imported walking
+  graph keeps road and path connectivity. The procedural car and race systems require a
+  regular grid, so the real town is a pedestrian layout.
+- The derived OpenStreetMap database has its own ODbL licence and game credit. Coventry
+  stays outside the training layout pool.
+
+### Morning report
+
+- The local report watcher reads only the overnight directory's completion marker
+  and evaluation outputs. It averages paired layouts and training seeds within each
+  world seed, validates all expected controller rows and records missing results explicitly.
+
+## Physical needs, 7 December 2026
+
+- Family needs reward revision 2 rewards changes in hunger, fatigue, energy and health.
+  Hunger carries weight two. Fatigue and energy share one unit of weight because both
+  reflect rest. The signed change in health carries weight one.
+- The reward revision is checkpoint metadata. Existing observation and action schemas
+  can still load their archived actors. The pilot uses the same British town rules and
+  curriculum as the original schema 6 experiment.
+
+## Physical scale and the school wait, 7 December 2026
+
+- Needs revision 3 multiplies the physical term by one scale. At scale 1 the pilot ate
+  17 meals a day and neglected the children. A child left at school after pickup time
+  loses wellbeing at 0.004 a minute. This is a world rule; deciding to collect is learned.
+- Three 3M-step pilots on seed 7 compared scales 0.1, 0.25 and 0.5 with the registered
+  evaluation. Selection criteria, fixed beforehand: 3-6 meals per resident day, children
+  clearly better off than the archived rules, and school pickups above zero.
+
+  | scale | meals/day | hunger > 0.9 | child wellbeing | child alone h | pickups |
+  |---|---|---|---|---|---|
+  | 0.1  | 3.2  | 49% | 0.88 | 14.7 | 0.35 |
+  | 0.25 | 5.5  | 34% | 0.83 | 17.1 | 0.35 |
+  | 0.5  | 11.9 | -   | 0.24 | 46.7 | 0    |
+  | archived rules | 4.5 | 19% | 0.42 | 37.4 | 2.15 |
+
+- Scale 0.25 is chosen. Both 0.1 and 0.25 meet the criteria; 0.25 keeps residents
+  less hungry at little cost to the children. Residents remain hungry more often than
+  under the archived rules, and pickups stay rare. In the pilots the learned policy and
+  its family-masked ablation were close; the overnight run tests whether that gap opens.
+
+## Trips carry on until arrival, 7 December 2026
+
+- A probe of the scale 0.25 seed 7 actor on layout 42 found why no school run was
+  learned. At 15:15 parents were a median 150 m from the school, about 26 decisions on
+  foot. Each care choice was replaced at the next decision, so no parent arrived and
+  the pickup reward was never observed. The archived rules commit to trips and made 5
+  pickups in the same episode.
+- With `--commit-trips`, a resident who chooses somewhere keeps going until arrival.
+  They decide again sooner after two hours, when unavailable, or when asked out. Those
+  steps mask every action except carry on, so they contribute no policy gradient. The
+  choice of where and when stays learned. Only the duration of a choice changes.
+- The flag is stored on the actor and evaluation uses the same rule. Towns without it
+  keep their original sampling, so earlier results still reproduce. The browser follows
+  an actor's flag in `trips.js`.
+
+## Children wait at school until collected, 7 December 2026
+
+- With `--collect-children`, a school-age child is due for pickup from 15:15 until a
+  parent arrives that day, rather than counting as home at 18:00. While waiting, the child
+  loses wellbeing at the waiting rate and is not counted as home alone. Their hours are
+  reported separately as waiting at school. This is a world rule; whether and when a
+  parent goes is learned.
+- The flag is stored on the actor. Evaluation and the browser apply it from there. Towns
+  without it behave as before.

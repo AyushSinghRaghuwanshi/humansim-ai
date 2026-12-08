@@ -6,6 +6,7 @@ import { GameplayInput } from '../src/player/gameplayInput.js';
 import { advanceVelocity, cameraRelativeMovement } from '../src/player/movement.js';
 import { Driving } from '../src/traffic/driving.js';
 import { CollisionWorld } from '../src/world/collision.js';
+import { townRingRoad } from '../src/world/ringRoad.js';
 
 const near = (actual, expected, tolerance = 1e-8) => {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} != ${expected}`);
@@ -182,15 +183,16 @@ test('vehicle transition keeps the orbit and wheel zoom preference at different 
   near(results[0], results[2], 0.003);
 });
 
-function drivingScenario(wall = []) {
+function drivingScenario(wall = [], { bounded = true, roadHeightAt } = {}) {
   const car = { position: new Vector3(), heading: 0, speed: 0, parked: true };
   const player = { keys: new Set(), position: new Vector3(), velocity: new Vector3(), object3d: { rotation: {} }, radius: 0.35 };
   const steering = new Driving({
     player,
     traffic: { cars: [car], colliders: () => [] },
     npcs: { people: [], colliders: () => [] },
-    collision: new CollisionWorld({ boxes: wall, circles: [] }, 100),
+    collision: new CollisionWorld({ boxes: wall, circles: [] }, 100, 16, { bounded }),
     heightAt: () => 0.15,
+    roadHeightAt,
     hud: { setSpeed() {} },
     sounds: { thump() {} },
   });
@@ -231,6 +233,51 @@ test('vehicle collision stops forward progress and allows reversing away', () =>
   assert.ok(car.position.z < 1);
 });
 
+test('driving over the old town edge keeps speed and follows the road height', () => {
+  const roadHeightAt = (_, z) => Math.max(0, z - 100) * 0.025;
+  const { steering, player, car } = drivingScenario([], { bounded: false, roadHeightAt });
+  car.position.z = 97;
+  car.speed = 14;
+  player.keys.add('KeyW');
+  for (let frame = 0; frame < 45; frame++) steering.update(1 / 60);
+  assert.ok(car.position.z > 107);
+  assert.ok(car.speed > 14);
+  assert.equal(car.damage, undefined);
+  assert.equal(car.position.y, roadHeightAt(0, car.position.z));
+  steering.getOut();
+  assert.ok(player.position.distanceTo(car.position) < 3);
+});
+
+test('the steering controls can drive repeated laps and return to the same point', () => {
+  const { steering, player, car } = drivingScenario([], { bounded: false });
+  const { ring } = townRingRoad({ half_extent: 100, roads: [] });
+  const start = ring.pointAt(0);
+  car.position.set(start.x, 0, start.z);
+  car.heading = Math.PI / 2;
+  car.speed = 12;
+  let progress = 0;
+  for (let frame = 0; frame < 14500 && progress < ring.length * 2; frame++) {
+    let closest = Infinity, next = progress;
+    for (let s = progress; s <= progress + 3; s += 0.25) {
+      const p = ring.pointAt(s);
+      const distance = Math.hypot(p.x - car.position.x, p.z - car.position.z);
+      if (distance < closest) { closest = distance; next = s; }
+    }
+    progress = next;
+    assert.ok(closest < ring.width / 2 - 1);
+    const target = ring.pointAt(progress + 6);
+    const turn = Math.atan2(target.x - car.position.x, target.z - car.position.z) - car.heading;
+    const angle = Math.atan2(Math.sin(turn), Math.cos(turn));
+    player.keys.clear();
+    if (car.speed < 12) player.keys.add('KeyW');
+    if (Math.abs(angle) > 0.045) player.keys.add(angle > 0 ? 'KeyA' : 'KeyD');
+    steering.update(1 / 60);
+  }
+  assert.ok(progress >= ring.length * 2);
+  assert.ok(Math.hypot(car.position.x - start.x, car.position.z - start.z) < 1);
+  assert.ok(car.speed > 11);
+});
+
 function occupiedCarScenario(x, z) {
   const { steering, player, car } = drivingScenario();
   steering.getOut();
@@ -243,6 +290,7 @@ function occupiedCarScenario(x, z) {
     moveLength() { return 0.9; },
     update() {},
     reset() {},
+    gripOrigin(out) { out.copy(player.position); },
     gripWithRightHand(target, weight) { grip = { target: target.clone(), weight }; },
   };
   const occupant = {

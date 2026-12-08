@@ -1,5 +1,6 @@
 import { OBSERVATIONS } from '../npc/society.js';
-import { ACTIONS4 as ACTIONS, OBSERVATIONS4, believedUnwell } from '../npc/social.js';
+import { believedUnwell } from '../npc/social.js';
+import { ACTIONS8 as ACTIONS, OBSERVATIONS8 } from '../npc/community.js';
 import { TEMPERATURE, VALUES, helpOrWork, utility } from '../npc/morality.js';
 import { SWEEPS, SWEEP_VALUES } from '../npc/residentPolicy.js';
 
@@ -83,11 +84,13 @@ export class ResidentInspector {
   showDecision(resident, decision, milliseconds, all) {
     this.policySummary.hidden = !decision;
     if (!decision) return;
-    this.selectedAction.textContent = `Chose ${ACTIONS[decision.action]}`;
+    this.selectedAction.textContent = `Chose ${ACTIONS[decision.action]}${decision.target ? ` · ${decision.target}` : ''}`;
     this.modelLabel.textContent = decision.probs ? `Learned · ${this.director.policyLabel ?? 'PPO'}` : 'Rule-based';
     this.actionContext.textContent = `Executing ${ACTIONS[resident.action]} · ${decision.nearby} nearby${
       decision.probs ? ` · ${milliseconds.toFixed(3)} ms per batch` : ` · ${decision.reason ?? ''}`}`;
-    const order = (decision.probs ?? []).map((value, action) => ({ value, action })).sort((a, b) => b.value - a.value);
+    const order = (decision.probs ?? []).map((value, action) => ({ value, action }))
+      .filter(({ action }) => !decision.available || decision.available[action])
+      .sort((a, b) => b.value - a.value);
     this.probabilityList.replaceChildren(...order.slice(0, all ? order.length : 3).map(({ value, action }) => {
       const row = document.createElement('li');
       const name = document.createElement('span');
@@ -253,7 +256,10 @@ export class ResidentInspector {
       `Latency     ${this.director.lastInferenceMs.toFixed(3)} ms for the whole town's batch`,
       'Value       not available: only the actor is exported; the critic stays in training',
       '', 'Explanation  [measured on the network, everything else held fixed; not a narrative]');
-    const result = policy.explain(decision.obs);
+    if (r.lastNeedsReward != null) {
+      lines.push(`Individual needs reward  ${r.lastNeedsReward.toFixed(4)} (last world update)`);
+    }
+    const result = policy.explain(decision.obs, decision.available);
     const chosen = ACTIONS[decision.action];
     for (const { label, probabilities } of result.ablations) {
       const change = (probabilities[decision.action] - result.before[decision.action]) * 100;
@@ -262,10 +268,12 @@ export class ResidentInspector {
     }
     lines.push('', `Sensitivity  [P(action) as one input goes ${SWEEP_VALUES.join(' / ')}]`);
     for (const { feature, action } of SWEEPS) {
-      const values = policy.sweep(decision.obs, feature, action);
-      if (values) lines.push(`${feature.padEnd(11)} → P(${action.padEnd(9)}) ${values.map((v) => percent(v).padStart(4)).join(' ')}   (now ${percent(decision.obs[OBSERVATIONS4.indexOf(feature)])})`);
+      const actionIndex = ACTIONS.indexOf(action);
+      if (decision.available && !decision.available[actionIndex]) continue;
+      const values = policy.sweep(decision.obs, feature, action, decision.available);
+      if (values) lines.push(`${feature.padEnd(11)} → P(${action.padEnd(9)}) ${values.map((v) => percent(v).padStart(4)).join(' ')}   (now ${percent(decision.obs[OBSERVATIONS8.indexOf(feature)])})`);
     }
-    lines.push('', 'Policy observation', ...decision.obs.map((value, i) => `${OBSERVATIONS4[i].padEnd(38)} ${value.toFixed(2)}`));
+    lines.push('', 'Policy observation', ...decision.obs.map((value, i) => `${OBSERVATIONS8[i].padEnd(38)} ${value.toFixed(2)}`));
     return lines;
   }
 
@@ -302,7 +310,7 @@ export class ResidentInspector {
     const family = this.director.family;
     if (!family) return ['Family life is off.'];
     const f = family.describe(r.id);
-    const lines = [`${f.name} · ${r.age} · ${f.gender === 'f' ? 'woman' : 'man'} · ${f.orientation}  [family life: hand-written rules with seeded randomness]`];
+    const lines = [`${f.name} · ${r.age} · ${f.gender === 'f' ? 'woman' : 'man'} · ${f.orientation}`];
     lines.push(`Status          ${f.status}${f.partner != null ? ` with ${this.name(f.partner)}` : ''}${f.expecting ? ' · expecting a baby' : ''}`);
     if (f.satisfaction != null) lines.push(`Happy together  ${bar(f.satisfaction)} ${percent(f.satisfaction)}  [drifts towards how well suited they are, less conflict and stress]`);
     if (f.household) {

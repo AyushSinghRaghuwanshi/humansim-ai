@@ -91,8 +91,8 @@ def imitate(actor, x, y, balanced: bool, seed: int, epochs: int = 12, batch: int
             "label_share": (counts / len(y)).round(5).tolist(), "agreement": float((probs.argmax(1) == y).mean())}
 
 
-def export(actor: nn.Sequential, path: Path, info: dict):
-    s = SocialTown(count=2, horizon=1).schema
+def export(actor: nn.Sequential, path: Path, info: dict, schema: dict | None = None):
+    s = SocialTown.observation_schema if schema is None else schema
     linears = [m for m in actor if isinstance(m, nn.Linear)]
     layers = [{"weights": m.weight.detach().tolist(), "bias": m.bias.detach().tolist(),
                "activation": "linear" if i == len(linears) - 1 else "tanh"} for i, m in enumerate(linears)]

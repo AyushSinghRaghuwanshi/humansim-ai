@@ -1,5 +1,9 @@
 import { ACTIONS, OBSERVATIONS, POLICY_SCHEMA, REWARD_REVISION } from './society.js';
 import { ACTIONS4, OBSERVATIONS4, POLICY_SCHEMA4, REWARD_REVISION4 } from './social.js';
+import { ACTIONS5, ACTIONS6, OBSERVATIONS5, POLICY_SCHEMA5, REWARD_REVISION5, OBSERVATIONS6,
+  POLICY_SCHEMA6, REWARD_REVISION6 } from './familyDecisions.js';
+import { ACTIONS7, OBSERVATIONS7, POLICY_SCHEMA7, REWARD_REVISION7 } from './decisionCatalogue.js';
+import { ACTIONS8, OBSERVATIONS8, POLICY_SCHEMA8, REWARD_REVISION8 } from './community.js';
 
 export const EXPLANATION_GROUPS = {
   Personality: Array.from({ length: 8 }, (_, i) => i),
@@ -12,6 +16,11 @@ export const EXPLANATION_GROUPS = {
   'Beliefs about others': [73, 74, 75],
   'Obligations and gratitude': [76, 77, 78],
   Feelings: [79, 80, 81],
+  Family: OBSERVATIONS5.slice(OBSERVATIONS4.length).map((_, i) => OBSERVATIONS4.length + i),
+  'Opening hours': [OBSERVATIONS5.length],
+  'Family choices': OBSERVATIONS6.slice(OBSERVATIONS5.length + 1).map((_, i) => OBSERVATIONS5.length + 1 + i),
+  'Available targets': OBSERVATIONS7.slice(OBSERVATIONS6.length).map((_, i) => OBSERVATIONS6.length + i),
+  'Meetups and venues': OBSERVATIONS8.slice(OBSERVATIONS7.length).map((_, i) => OBSERVATIONS7.length + i),
 };
 // Sensitivity sweeps the inspector shows: one input varied, everything else held at its current value.
 export const SWEEPS = [
@@ -21,6 +30,7 @@ export const SWEEPS = [
   { feature: 'fear', action: 'Avoid' },
   { feature: 'need severity nearby', action: 'Help' },
   { feature: 'belief: friend unwell', action: 'Check on' },
+  { feature: 'child needs pickup', action: 'Care for child' },
 ];
 export const SWEEP_VALUES = [0, 0.25, 0.5, 0.75, 1];
 const prefix = (actual, expected) => Array.isArray(actual) && actual.length > 0 && actual.length <= expected.length &&
@@ -31,11 +41,16 @@ const prefix = (actual, expected) => Array.isArray(actual) && actual.length > 0 
 export class ResidentPolicy {
   constructor(actor) {
     const version = actor?.version;
-    // Schema 4 extends schema 3, so OBSERVATIONS4/ACTIONS4 cover every version as prefixes.
-    const exact = version === POLICY_SCHEMA4 ? [REWARD_REVISION4, OBSERVATIONS4.length, ACTIONS4.length]
-      : version === POLICY_SCHEMA ? [REWARD_REVISION, OBSERVATIONS.length, ACTIONS.length] : null;
-    if (!Number.isInteger(version) || version < 1 || version > POLICY_SCHEMA4 || !Number.isInteger(actor.steps) || actor.steps < 0 ||
-        !prefix(actor.actions, ACTIONS4) || !prefix(actor.features, OBSERVATIONS4) ||
+    const exact = {
+      [POLICY_SCHEMA]: [REWARD_REVISION, OBSERVATIONS.length, ACTIONS.length],
+      [POLICY_SCHEMA4]: [REWARD_REVISION4, OBSERVATIONS4.length, ACTIONS4.length],
+      [POLICY_SCHEMA5]: [REWARD_REVISION5, OBSERVATIONS5.length, ACTIONS5.length],
+      [POLICY_SCHEMA6]: [REWARD_REVISION6, OBSERVATIONS6.length, ACTIONS6.length],
+      [POLICY_SCHEMA7]: [REWARD_REVISION7, OBSERVATIONS7.length, ACTIONS7.length],
+      [POLICY_SCHEMA8]: [REWARD_REVISION8, OBSERVATIONS8.length, ACTIONS8.length],
+    }[version];
+    if (!Number.isInteger(version) || version < 1 || version > POLICY_SCHEMA8 || !Number.isInteger(actor.steps) || actor.steps < 0 ||
+        !prefix(actor.actions, ACTIONS8) || !prefix(actor.features, OBSERVATIONS8) ||
         (exact && (actor.reward_revision !== exact[0] || actor.features.length !== exact[1] || actor.actions.length !== exact[2])) ||
         !Array.isArray(actor.layers) || actor.layers.length < 1 || actor.layers.length > 5 ||
         !Array.isArray(actor.mask) || !actor.mask.every((i) => Number.isInteger(i) && i >= 0 && i < actor.features.length)) {
@@ -61,9 +76,12 @@ export class ResidentPolicy {
     this.steps = actor.steps;
     this.variant = actor.variant;
     this.teamWeight = actor.team_weight ?? 0;
+    this.familyNeedsRevision = actor.family_needs_revision ?? null;
+    this.commitTrips = actor.commit_trips === true;
+    this.collectChildren = actor.collect_children === true;
   }
 
-  batch(observations) {
+  batch(observations, available = null) {
     let values = observations.map((row) => row.slice(0, this.inputs).map((value, i) => this.mask.has(i) ? 0.5 : value));
     for (const { weights, bias, activation } of this.layers) {
       values = values.map((row) => weights.map((weightsForOutput, i) => {
@@ -72,16 +90,17 @@ export class ResidentPolicy {
         return activation === 'tanh' ? Math.tanh(sum) : sum;
       }));
     }
-    return values.map((logits) => {
-      const max = Math.max(...logits);
-      const weights = logits.map((x) => Math.exp(x - max));
+    return values.map((logits, i) => {
+      const safe = available ? logits.map((value, index) => available[i][index] ? value : -Infinity) : logits;
+      const max = Math.max(...safe);
+      const weights = safe.map((x) => Math.exp(x - max));
       const total = weights.reduce((a, b) => a + b, 0);
       return weights.map((value) => value / total);
     });
   }
 
-  explain(observation) {
-    const fatigue = OBSERVATIONS4.indexOf('fatigue');
+  explain(observation, available = null) {
+    const fatigue = OBSERVATIONS8.indexOf('fatigue');
     const rested = observation.slice();
     const tired = observation.slice();
     rested[fatigue] = 0.15;
@@ -92,31 +111,35 @@ export class ResidentPolicy {
       for (const index of EXPLANATION_GROUPS[label]) if (index < this.inputs) input[index] = 0.5;
       return input;
     });
-    const [before, lowFatigue, highFatigue, ...ablations] = this.batch([observation, rested, tired, ...perturbations]);
+    const inputs = [observation, rested, tired, ...perturbations];
+    const [before, lowFatigue, highFatigue, ...ablations] = this.batch(inputs, available && inputs.map(() => available));
     return { before, lowFatigue, highFatigue,
       ablations: labels.filter((label) => EXPLANATION_GROUPS[label].some((i) => i < this.inputs))
         .map((label) => ({ label, probabilities: ablations[labels.indexOf(label)] })) };
   }
 
   // Probability of `action` as one input is varied over SWEEP_VALUES, others held fixed.
-  sweep(observation, feature, action) {
-    const index = OBSERVATIONS4.indexOf(feature);
-    const a = ACTIONS4.indexOf(action);
+  sweep(observation, feature, action, available = null) {
+    const index = OBSERVATIONS8.indexOf(feature);
+    const a = ACTIONS8.indexOf(action);
     if (index < 0 || index >= this.inputs || a < 0 || a >= this.outputs) return null;
     const rows = SWEEP_VALUES.map((value) => {
       const input = observation.slice();
       input[index] = value;
       return input;
     });
-    return this.batch(rows).map((p) => p[a]);
+    return this.batch(rows, available && rows.map(() => available)).map((p) => p[a]);
   }
 }
 
 export function sampleAction(probabilities, random) {
   let threshold = random();
+  let lastAvailable = 0;
   for (const [i, probability] of probabilities.entries()) {
+    if (probability <= 0) continue;
+    lastAvailable = i;
     threshold -= probability;
     if (threshold < 0) return i;
   }
-  return probabilities.length - 1;
+  return lastAvailable;
 }

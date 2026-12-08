@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { NavGraph } from '../src/nav/navGraph.js';
 import { ResidentPolicy, sampleAction } from '../src/npc/residentPolicy.js';
 import { ResidentDirector } from '../src/npc/residentDirector.js';
+import { ACTIONS7, OBSERVATIONS7, POLICY_SCHEMA7, REWARD_REVISION7 } from '../src/npc/decisionCatalogue.js';
+import { ACT } from '../src/npc/society.js';
 import { chooseOpeningSpot } from '../src/player/openingSpot.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
@@ -35,7 +37,7 @@ test('the shipped PyTorch checkpoint matches the browser forward pass', () => {
   assert.throws(() => new ResidentPolicy({ ...actor, layers: [{ weights: [], bias: [0], activation: 'linear' }] }), /weights/);
 });
 
-test('the game director uses loaded PPO, keeps reactions and falls back when loading fails', async (t) => {
+test('the game director uses PPO and pauses decisions when loading fails', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url) => ({
     ok: url === 'model',
     json: async () => actor,
@@ -50,8 +52,8 @@ test('the game director uses loaded PPO, keeps reactions and falls back when loa
   const director = new ResidentDirector(town, [person], settings, { hours: 17.5 });
   await director.loadPolicy('missing');
   director.update(0.25, 17.5);
-  assert.equal(person.resident.controller, 'Cooperative rules');
-  assert.equal(person.resident.decision.probs, undefined);
+  assert.equal(person.resident.controller, 'Waiting for resident model');
+  assert.equal(person.resident.decision, null);
   await director.loadPolicy('model');
   director.update(0.25, 17.51);
   assert.equal(person.resident.controller, 'Shared PPO');
@@ -64,7 +66,36 @@ test('the game director uses loaded PPO, keeps reactions and falls back when loa
   person.state = 'wander';
   settings.residentController = 'legacy';
   director.update(4, 17.61);
-  assert.equal(person.residentEnabled, false);
+  assert.equal(person.residentEnabled, true);
+});
+
+test('the target-choice actor routes to the selected venue and masks legacy actions', async (t) => {
+  const action = ACTIONS7.indexOf('Eat · option 2');
+  const actor = {
+    version: POLICY_SCHEMA7, reward_revision: REWARD_REVISION7, steps: 0, mask: [],
+    actions: ACTIONS7, features: OBSERVATIONS7,
+    layers: [{
+      weights: ACTIONS7.map(() => Array(OBSERVATIONS7.length).fill(0)),
+      bias: ACTIONS7.map((_, i) => i === ACT.EAT ? 200 : i === action ? 100 : 0),
+      activation: 'linear',
+    }],
+  };
+  t.mock.method(globalThis, 'fetch', async () => ({ ok: true, json: async () => actor }));
+  t.mock.property(globalThis, 'window', new EventTarget());
+  const person = pedestrian();
+  const town = { layout, nav: new NavGraph(layout), heightAt: () => 0 };
+  const director = new ResidentDirector(town, [person], { residentController: 'learned' }, { hours: 15 });
+  await director.loadPolicy('model', 'Learned target choice', true);
+  const secondNearestMeal = [...director.world.groups.food].sort((a, b) => {
+    const { x, z } = person.resident;
+    return Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z) || a.id - b.id;
+  })[1];
+  director.update(0, 15);
+  assert.equal(director.world.explicitChoices, true);
+  assert.equal(person.resident.decision.action, action);
+  assert.equal(person.resident.decision.probs[ACT.EAT], 0);
+  assert.equal(person.resident.goal, secondNearestMeal.id);
+  assert.equal(person.resident.decision.target, director.world.places.get(secondNearestMeal.id).name);
 });
 
 test('the opening faces outdoor residents with the default population and shipped policy', async (t) => {

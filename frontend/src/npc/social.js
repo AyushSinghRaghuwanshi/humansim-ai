@@ -73,6 +73,8 @@ export class SocialSociety extends Society {
     this.moralRand = seededRandom(seed * 733 + 3);
     this.teacherRand = seededRandom(seed * 131 + 5);
     this.targets = new Map();
+    this.selected = new Map();
+    this.explicitChoices = false;
     this.log = [];
     this.counts = {};
     this.messages = [];
@@ -101,9 +103,9 @@ export class SocialSociety extends Society {
     this.count(`message: ${kind}`);
   }
 
-  rememberEpisode(r, text) {
+  rememberEpisode(r, text, evidence = {}) {
     const h = this.minds[r.id].history;
-    h.unshift({ minute: this.minute, text });
+    h.unshift({ minute: this.minute, text, ...evidence });
     if (h.length > 60) h.pop();
   }
 
@@ -117,6 +119,7 @@ export class SocialSociety extends Society {
   }
 
   commitToPlans() {
+    if (this.explicitChoices || this.planSource === 'external') return;
     const base = Math.floor(this.minute / 1440) * 1440;
     for (const r of this.residents) {
       const mind = this.minds[r.id];
@@ -228,6 +231,9 @@ export class SocialSociety extends Society {
     const hour = (this.minute % 1440) / 60;
     if (o[35] > 0.4 && r.fear + 0.38 * (1 - r.traits[5]) + 0.3 * o[24] > 0.48) return pick(ACT.AVOID, 'danger nearby and fear above the threshold');
     if (r.hunger > 0.6) {
+      if (s.food && !this.scheduledOpen(s.food.id)) return s.alternative
+        ? pick(ACT.EAT_ELSEWHERE, 'usual food destination is outside opening hours')
+        : pick(ACT.GO_HOME, 'waiting for a food destination to open');
       return s.food && this.knownClosed(r).has(s.food.id) && s.alternative
         ? pick(ACT.EAT_ELSEWHERE, 'very hungry, and knows the usual café is shut') : pick(ACT.EAT, 'very hungry, even if unwell');
     }
@@ -256,6 +262,9 @@ export class SocialSociety extends Society {
       return pick(ACT.INFORM, 'believes someone nearby is about to need news they lack');
     }
     const ruled = this.ruleWithReason(r, row);
+    if (ruled.action === ACT.EAT && s.food && !this.scheduledOpen(s.food.id)) return s.alternative
+      ? pick(ACT.EAT_ELSEWHERE, 'usual food destination is outside opening hours')
+      : pick(ACT.GO_HOME, 'waiting for a food destination to open');
     if (ruled.action === ACT.EAT && s.food && this.knownClosed(r).has(s.food.id) && s.alternative) {
       return pick(ACT.EAT_ELSEWHERE, 'remembers the usual café is shut');
     }
@@ -353,10 +362,12 @@ export class SocialSociety extends Society {
       if (r.action === ACT.INFORM && !r.indoors) this.callOut(r);
       else if (r.action === ACT.HELP) this.giveHelp(r, minutes);
       else if (r.action === ACT.SOCIALISE && !r.indoors) {
-        const other = this.map.near(r, TALK_RANGE).find((o) => o !== r && o.action === ACT.SOCIALISE && o.id > r.id && this.map.clear(r, o));
+        const other = this.map.near(r, TALK_RANGE).find((o) => o !== r && o.action === ACT.SOCIALISE && o.id > r.id
+          && this.map.clear(r, o) && (!this.explicitChoices
+            || (this.selected.get(r.id) === o.id && this.selected.get(o.id) === r.id)));
         if (other) this.chat(r, other, minutes);
       }
-      if (mind.ill && !r.indoors) this.askForHelp(r);
+      if (mind.ill && !r.indoors && (this.planSource !== 'external' || r.action === ACT.SEEK_HELP)) this.askForHelp(r);
     }
     this.keepOrBreakPromises();
   }
@@ -372,6 +383,7 @@ export class SocialSociety extends Society {
     const known = this.knownClosed(r);
     for (const other of this.map.near(r, CALL_RANGE)) {
       if (other === r || other.indoors || !canSee(r, other, this.map)) continue;
+      if (this.explicitChoices && this.selected.get(r.id) !== other.id) continue;
       const news = [...known].filter((n) => this.knowsClosed(other, n) < KNOWN);
       if (!news.length) continue;
       const heading = eating(other.action) && !other.reached ? other.goal : null;
@@ -408,7 +420,7 @@ export class SocialSociety extends Society {
         r.action = ACT.CONTINUE;
         return;
       }
-    } else {
+    } else if (!this.explicitChoices) {
       other = this.map.near(r, TALK_RANGE).find((o) => o !== r && this.map.clear(r, o)
         && (o.health < UNWELL || (o.action === ACT.SEEK_HELP && o.health < 0.91))) ?? null;
     }
@@ -437,6 +449,7 @@ export class SocialSociety extends Society {
     this.company(r, other, minutes);
     if (first) {
       const how = mind.checking != null && other.indoors ? 'visited at home' : 'helped';
+      this.rememberEpisode(other, `Resident ${r.id} helped me`, { about: r.id, outcome: 'helped' });
       this.send('offer help', r, other, 'are you all right?', 'health, gratitude');
       this.note('help', `${r.id} ${how} ${other.id}`, undefined, { helper: r.id, recipient: other.id, byBelief: mind.checking != null });
       t.shared++;
@@ -466,6 +479,7 @@ export class SocialSociety extends Society {
     const mind = this.minds[r.id];
     for (const other of this.map.near(r, SEE_RANGE)) {
       if (other === r || other.indoors || !canSee(other, r, this.map)) continue;
+      if (this.explicitChoices && this.selected.get(r.id) !== other.id) continue;
       const edge = r.relationships[other.id];
       if (!edge || (edge.trust < 0.6 && edge.friendship < 0.2)) continue;
       const last = mind.messages.find((m) => m.kind === 'ask help' && m.sender === r.id);
@@ -486,6 +500,7 @@ export class SocialSociety extends Society {
       this.remember(a, 'met', b.id, b.x, b.z, 0.62);
       a.trust = clip(a.trust + minutes * 0.001);
     }
+    if (this.planSource === 'external') return;
     for (const [a, b] of [[r, other], [other, r]]) {
       this.shareWarning(a, b);
       if (this.shareClosure(a, b)) {
@@ -554,8 +569,9 @@ export class SocialSociety extends Society {
             t.shared++;
             t.reliability = clip(t.reliability + 0.05);
             mind.satisfaction = clip(mind.satisfaction + 0.1 * mind.profile.promises);
+            this.rememberEpisode(partner, `Resident ${r.id} kept a promise to me`, { about: r.id, outcome: 'kept promise' });
             this.count('promises kept');
-          } else if (this.minute - c.due < 4 && (r.fatigue > 0.55 || r.hunger > 0.55)) {
+          } else if (this.planSource !== 'external' && this.minute - c.due < 4 && (r.fatigue > 0.55 || r.hunger > 0.55)) {
             const { option } = choose(mind.profile, keepPromise(r.fatigue, r.hunger, r.relationships[partner.id]?.friendship ?? 0, true), this.moralRand);
             if (option.name === 'cancel') {
               c.state = 'cancelled';
@@ -578,6 +594,7 @@ export class SocialSociety extends Society {
     t.reliability = clip(t.reliability - 0.1);
     if (pm.commitments.some((pc) => pc.to === r.id && pc.due === c.due && pc.attended)) pm.disappointment = clip(pm.disappointment + 0.2);
     mind.guilt = clip(mind.guilt + 0.15 * mind.profile.promises);
+    this.rememberEpisode(partner, `Resident ${r.id} missed our meeting`, { about: r.id, outcome: 'broke promise' });
     this.count('promises broken');
   }
 

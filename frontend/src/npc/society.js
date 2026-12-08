@@ -2,6 +2,7 @@ import { NavGraph } from '../nav/navGraph.js';
 import { seededRandom } from '../world/random.js';
 import { Neighbourhood, canSee } from './perception.js';
 import { ACTIVITY_ACTION, PLAN_ACTIVITIES, currentSlot, proceduralPlan, reconcile } from './plans.js';
+import { hoursByNode, isOpen } from '../world/openingHours.js';
 
 export const ACTIONS = ['Continue', 'Eat', 'Rest', 'Work', 'Go home', 'Socialise', 'Explore', 'Help', 'Seek help', 'Avoid', 'Investigate', 'Shop',
   'Eat elsewhere', 'Inform'];
@@ -46,6 +47,8 @@ export class Society {
     this.eventDue = this.minute + 75;
     this.closures = closures;
     this.closed = new Map();
+    this.openingHours = hoursByNode(layout);
+    this.enforceBusinessHours = false;
     this.closureDue = this.minute;
     this.events = [];
     this.places = new Map(layout.destinations.map((place) => [place.node, place]));
@@ -56,7 +59,7 @@ export class Society {
     this.planSource = plans;
     this.planDay = null;
     this.planRand = seededRandom(seed * 31 + 7);
-    if (plans) this.makePlans();
+    if (plans === 'procedural') this.makePlans();
   }
 
   // ---- Day plans (schema 3) ----
@@ -84,6 +87,7 @@ export class Society {
 
   // Redraw one resident's plan (a moved shift). Others keep theirs.
   makePlanFor(r) {
+    if (this.planSource === 'external') return;
     r.plan = proceduralPlan(r, this.planRand, this.partnerFor(r), r.preferredPark);
     r.planBy = 'procedural planner';
     r.metSlots = new Set();
@@ -92,7 +96,7 @@ export class Society {
 
   // plans: Map(resident id -> plan). Residents missing from the map keep the plan they had.
   setPlans(plans) {
-    reconcile(plans);
+    if (this.planSource !== 'external') reconcile(plans);
     for (const r of this.residents) {
       if (!plans.has(r.id)) continue;
       r.plan = plans.get(r.id);
@@ -248,6 +252,10 @@ export class Society {
     if (this.events.length > 24) this.events.shift();
   }
 
+  scheduledOpen(node) {
+    return isOpen(this.openingHours.get(node), this.minute);
+  }
+
   senses() {
     this.map.rebuild(this.residents.filter((r) => !r.unavailable && !r.indoors));
     return this.residents.map((r) => {
@@ -272,14 +280,16 @@ export class Society {
           .reduce((best, node) => !best || range(r, node) < range(r, best) ? node : best, null) ?? meal;
       }
       const knownClosed = new Set(r.memories.filter((m) => CLOSURE_KINDS.includes(m.kind) && this.memoryWeight(m) >= KNOWN).map((m) => m.who));
-      const alternative = this.groups.food.filter((node) => node !== meal && !knownClosed.has(node.id))
+      const alternative = this.groups.food.filter((node) => node !== meal && !knownClosed.has(node.id) && this.scheduledOpen(node.id))
         .reduce((best, node) => !best || range(r, node) < range(r, best) ? node : best, null);
       const informee = nearby.find((other) => eatingAction(other.action) && !other.reached && knownClosed.has(other.goal));
       return {
         nearby, event, friend, needsHelp, nearest, alternative, informee,
         food: meal,
         park: range(r, park) < 95 ? park : nearest('park', 'rest'),
-        shop: nearest('shop'), home: this.nav.nodes[r.home], work: this.nav.nodes[r.work],
+        shop: this.openingHours.size ? (this.groups.shop ?? []).filter((node) => this.scheduledOpen(node.id))
+          .reduce((best, node) => !best || range(r, node) < range(r, best) ? node : best, null) : nearest('shop'),
+        home: this.nav.nodes[r.home], work: this.nav.nodes[r.work],
       };
     });
   }
@@ -349,7 +359,7 @@ export class Society {
     if (r.unavailable || action === ACT.CONTINUE) return;
     // Meals and rest are commitments. A resident can break them for an observed hazard.
     // Plans are commitments, broken by an observed hazard or by learning the destination is shut.
-    if (action !== ACT.AVOID && !(eatingAction(r.action) && this.knowsClosed(r, r.goal) >= KNOWN)) {
+    if (action !== ACT.AVOID && !(eatingAction(r.action) && (this.knowsClosed(r, r.goal) >= KNOWN || !this.scheduledOpen(r.goal)))) {
       if (eatingAction(r.action) && (!r.reached || r.hunger > 0.22)) return;
       if (r.action === ACT.REST && (!r.reached || r.fatigue > 0.33 || r.energy < 0.58)) return;
       if (!r.reached && this.minute - r.activitySince < 24) return;
@@ -425,7 +435,7 @@ export class Society {
     for (const r of this.residents) {
       if (Math.floor(this.minute / 1440) > fromDay) r.workDone = 0;
       const atGoal = range(r, this.nav.nodes[r.goal]) <= REACH;
-      const shut = this.closed.has(r.goal);
+      const shut = this.closed.has(r.goal) || !this.scheduledOpen(r.goal);
       if (atGoal && !r.reached && !r.unavailable) {
         if (eatingAction(r.action) && shut) {
           // Appraisal: a wasted trip annoys impatient, disagreeable residents more.
@@ -440,12 +450,14 @@ export class Society {
       if (!r.unavailable) this.noticeClosures(r);
       r.reached = atGoal;
       let active = atGoal && !r.unavailable ? r.action : ACT.CONTINUE;
-      if (eatingAction(active) && shut) active = ACT.CONTINUE;
+      if ((eatingAction(active) && shut) || (active === ACT.SHOP && !this.scheduledOpen(r.goal))) active = ACT.CONTINUE;
+      if (this.enforceBusinessHours && shut && (active === ACT.SHOP || active === ACT.WORK)) active = ACT.CONTINUE;
       const sleeping = active === ACT.GO_HOME && (hour >= r.sleep || hour < 5.5);
       const resting = sleeping || active === ACT.REST || active === ACT.GO_HOME;
       const eating = eatingAction(active) || active === ACT.SHOP;
       r.indoors = Boolean(this.places.get(r.goal)?.building) &&
-        (sleeping || active === ACT.GO_HOME || active === ACT.WORK || eating || active === ACT.REST);
+        (sleeping || active === ACT.GO_HOME || active === ACT.WORK || eating || active === ACT.REST)
+        && (!this.enforceBusinessHours || !shut);
       r.hunger = clip(r.hunger + minutes * (eating ? (eatingAction(active) ? -0.035 : -0.015) : 0.00155));
       const restQuality = !this.places.has(r.goal) && active === ACT.REST ? 0.65 : 1;
       r.energy = clip(r.energy + minutes * (resting ? (sleeping ? 0.023 : 0.013) * restQuality : -0.00115));

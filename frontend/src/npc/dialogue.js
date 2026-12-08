@@ -1,3 +1,5 @@
+import { backgroundFetch, LOCAL_MODEL } from './modelGate.js';
+import { naturalVoice } from './naturalVoice.js';
 // What residents say. Every line is built from the speaker's own state: personality shapes how
 // they talk, and their memories, needs, mood and history with the player decide what they talk
 // about. A resident can only mention a closure or a hazard they saw themselves or were told about,
@@ -178,7 +180,7 @@ export function buildPrompt({ name, occupation, doing, style, facts, mood }) {
 
 // One shared, optional local model with a single-request queue, a timeout and a cache.
 export class LocalVoice {
-  constructor({ url = 'http://localhost:11434', model = 'qwen2.5:1.5b', timeoutMs = 6000, fetcher = (...args) => globalThis.fetch(...args) } = {}) {
+  constructor({ url = 'http://localhost:11434', model = LOCAL_MODEL, timeoutMs = 6000, fetcher = backgroundFetch } = {}) {
     Object.assign(this, { url, model, timeoutMs, fetcher });
     this.busy = false;
     this.cache = new Map();
@@ -189,7 +191,10 @@ export class LocalVoice {
   // Resolves to a validated reply or null. Never throws and never queues more than one request.
   async rephrase(key, prompt, facts) {
     if (this.cache.has(key)) return this.cache.get(key);
-    if (this.busy || !this.fetcher) return null;
+    if (this.busy || !this.fetcher) {
+      this.status = this.fetcher ? 'busy' : 'off';
+      return null;
+    }
     this.busy = true;
     const started = performance.now();
     try {
@@ -207,8 +212,8 @@ export class LocalVoice {
         if (this.cache.size > 64) this.cache.delete(this.cache.keys().next().value);
       }
       return reply;
-    } catch {
-      this.status = 'unavailable';
+    } catch (error) {
+      this.status = error?.name === 'TimeoutError' ? 'timed out' : error instanceof TypeError ? 'unreachable' : 'unavailable';
       return null;
     } finally {
       this.busy = false;
@@ -232,17 +237,74 @@ export function pickVoice(voices, gender, id = 0) {
   return british[id % (british.length || 1)] ?? english[id % (english.length || 1)] ?? null;
 }
 
-// Optional browser speech with a per-resident voice. Off unless the player turns it on (V).
-// queue: wait for the current line instead of cutting it off (conversations between residents).
-export function speak(text, resident, { gender = null, queue = false } = {}) {
+// The browser's own voices: instant, but flatter than the natural voice.
+function browserSpeak(text, resident, { gender, queue, localOnly, onStart, finish, signal }) {
   const synth = globalThis.speechSynthesis;
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return false;
   const utterance = new SpeechSynthesisUtterance(text);
-  const voice = pickVoice(synth.getVoices(), gender, resident.id);
+  const voices = synth.getVoices();
+  const voice = pickVoice(localOnly ? voices.filter((candidate) => candidate.localService) : voices, gender, resident.id);
+  if (localOnly && !voice) return false;
   if (voice) { utterance.voice = voice; utterance.lang = voice.lang; } else utterance.lang = 'en-GB';
   utterance.pitch = 0.85 + resident.traits[2] * 0.3;
   utterance.rate = 0.9 + resident.traits[2] * 0.2 + resident.traits[4] * 0.08;
+  utterance.onstart = () => onStart?.('Browser speech');
+  utterance.onend = () => finish();
+  utterance.onerror = (event) => finish(event.error);
+  const stop = () => synth.cancel();
+  signal?.addEventListener('abort', stop, { once: true });
   if (!queue) synth.cancel();
   synth.speak(utterance);
-  return true;
+  return stop;
+}
+
+// How long the player waits for the natural voice before a resident answers in the browser's
+// voice instead. On a slow or battery-saving computer the natural voice can take 10-25 s a
+// sentence; after it is too slow once, the browser's voice is used for a while.
+const NATURAL_WAIT_MS = 3500;
+const SLOW_PAUSE_MS = 5 * 60_000;
+let naturalSlowUntil = 0;
+
+// Residents speaking aloud (O turns it off). With the natural voice installed this returns a
+// promise that resolves when the first words are heard.
+// queue: wait for the current line instead of cutting it off (conversations between residents).
+export function speak(text, resident, { gender = null, queue = false, localOnly = false, onStart, onEnd, signal } = {}) {
+  if (signal?.aborted) return false;
+  let stops = [];
+  let ended = false;
+  const finish = (error) => {
+    if (ended) return;
+    ended = true;
+    for (const stop of stops) signal?.removeEventListener('abort', stop);
+    onEnd?.(error);
+  };
+  const browser = (options = {}) => {
+    const stop = browserSpeak(text, resident, { gender, queue, localOnly, onStart, finish, signal, ...options });
+    if (stop) stops.push(stop);
+    return Boolean(stop);
+  };
+  const hasBrowserVoice = () => Boolean(globalThis.speechSynthesis?.getVoices()
+    .some((v) => v.lang?.startsWith('en') && (!localOnly || v.localService)));
+  // Natural local voice when the voice server is installed (see naturalVoice.js).
+  if (naturalVoice.ready && (performance.now() >= naturalSlowUntil || !hasBrowserVoice())) {
+    let switched = false;
+    let heard = false;
+    const stopNatural = () => naturalVoice.stop();
+    stops.push(stopNatural);
+    signal?.addEventListener('abort', stopNatural, { once: true });
+    // Only the player's own conversation switches voice; overheard chatter just waits.
+    const timer = queue || !hasBrowserVoice() ? null : setTimeout(() => {
+      if (heard || ended || signal?.aborted) return;
+      switched = true;
+      naturalSlowUntil = performance.now() + SLOW_PAUSE_MS;
+      naturalVoice.stop();
+      if (!browser()) finish('No local audio');
+    }, NATURAL_WAIT_MS);
+    return naturalVoice.speak(text, resident, {
+      gender, urgent: !queue,
+      onStart(engine) { heard = true; clearTimeout(timer); onStart?.(engine); },
+      onEnd(error) { clearTimeout(timer); if (!switched) finish(error); },
+    });
+  }
+  return browser();
 }

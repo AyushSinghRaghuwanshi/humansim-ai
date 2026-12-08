@@ -1,3 +1,4 @@
+import { backgroundFetch, LOCAL_MODEL } from './modelGate.js';
 // Daily plans: the slow, deliberate layer above the PPO policy. Mirrors simulation/plans.py.
 //
 // A plan is an ordered list of slots {start, end, activity, with, place, note}. The policy
@@ -111,6 +112,7 @@ export function planPrompt(r, known, places) {
     `Personality: ${describe(t[2], 'reserved', 'outgoing')}, ${describe(t[1], 'easy-going', 'disciplined')}, ${describe(t[0], 'set in their ways', 'curious')}.`,
     `They can work any time between ${hhmm(r.shift)} and ${hhmm(r.shift + 8)}; the day's work takes about 2 hours 15 minutes. Bedtime ${hhmm(r.sleep)}.`,
     `Favourite café: ${places.food}. Favourite park: ${places.park}.`,
+    ...(places.opinions?.length ? [`Remembered experiences with friends: ${places.opinions.join('; ')}.`] : []),
     `People they know: ${known.map(nameFor).join(', ') || 'nobody yet'}.`,
     `Allowed activities: ${PLAN_ACTIVITIES.join(', ')}.`,
     'Reply with JSON only: {"plan": [{"start": "HH:MM", "end": "HH:MM", "activity": "...", "with": "a name from the list or null", "note": "under 8 words"}]}',
@@ -176,7 +178,7 @@ export const usablePlan = (plan, shift) => plan.length >= 3 && shiftCoverage(pla
 // Asks a local Ollama model for plans, one at a time, and keeps the procedural plan whenever
 // the model is missing, slow or its plan doesn't survive validation.
 export class LlmPlanner {
-  constructor({ url = 'http://localhost:11434', model = 'qwen2.5:1.5b', timeoutMs = 45000, fetcher = (...args) => globalThis.fetch(...args) } = {}) {
+  constructor({ url = 'http://localhost:11434', model = LOCAL_MODEL, timeoutMs = 45000, fetcher = backgroundFetch } = {}) {
     Object.assign(this, { url, model, timeoutMs, fetcher });
     this.busy = false;
     this.stats = { asked: 0, used: 0, fallback: 0, failed: 0, slots: 0, kept: 0, unknown_person: 0, seconds: 0 };

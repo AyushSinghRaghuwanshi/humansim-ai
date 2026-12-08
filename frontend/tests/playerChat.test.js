@@ -1,0 +1,177 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { FamilyLife } from '../src/npc/family.js';
+import { applyFeeling, buildActionPrompt, checkChatLine, PlayerChat } from '../src/npc/playerChat.js';
+import { sentences } from '../src/npc/naturalVoice.js';
+import { SocialSociety } from '../src/npc/social.js';
+import { PlayerTurn } from '../src/npc/playerTurn.js';
+import { loudness, prepareSpeech, recognisedSpeech } from '../src/player/pushToTalk.js';
+
+const layout = JSON.parse(readFileSync(new URL('../public/city/city_layout_uk.json', import.meta.url)));
+const replies = (...bodies) => {
+  let i = 0;
+  const fetcher = async () => {
+    const body = bodies[Math.min(i++, bodies.length - 1)];
+    return { ok: true, json: async () => ({ response: typeof body === 'string' ? body : JSON.stringify(body) }) };
+  };
+  fetcher.calls = () => i;
+  return fetcher;
+};
+const setup = (fetcher) => {
+  const world = new SocialSociety(layout, 8, 19);
+  const family = new FamilyLife(world);
+  return { world, family, resident: world.residents[0], chat: new PlayerChat({ world, family, fetcher, storage: null }) };
+};
+const where = { doing: 'walking to work', hour: 9, raining: false };
+
+test('the staff actor can accept an explicit order but ordinary chat cannot buy anything', async () => {
+  const staff = { id: -21, age: 33, occupation: 'barista', relationships: {}, traits: Array(8).fill(0.5) };
+  const venue = { place: 'Station Café', staff: 'Jamie Clarke', offer: { item: 'tea', price: 3, stock: 4 } };
+  const { chat } = setup(replies({ fact: null, line: 'I can get you a cup of tea.' }, { action: 'serve' }));
+  const chatting = await chat.reply(staff, 'What is on the menu?', { ...where, venue });
+  assert.equal(chatting.action, null);
+  const order = setup(replies({ fact: null, line: 'I’ll prepare a cup of tea for you.' }, { action: 'serve' }));
+  const accepted = await order.chat.reply(staff, 'I would like tea for $3, please.', { ...where, venue: { ...venue, mayServe: true } });
+  assert.equal(accepted.action, 'serve');
+});
+
+test('a resident answers in their own words, remembers the exchange, and it moves how they feel about you', async () => {
+  const { resident, chat } = setup(replies({ line: "Go on then, why not. What's your name?", fact: null, feeling: 'warmer' }));
+  const before = resident.relationships.player?.friendship ?? 0;
+  const reply = await chat.reply(resident, 'Will you be my friend?', where);
+  assert.equal(reply.line, "Go on then, why not. What's your name?");
+  assert.ok(resident.relationships.player.friendship > before);
+  assert.deepEqual(chat.history(resident.id).map((t) => t.from), ['player', 'resident']);
+});
+
+test('assistant talk, echoes, broken JSON and changed facts are retried, then reported', async () => {
+  const echo = setup(replies({ line: 'Will you be my friend?', fact: null, feeling: 'same' }, 'not json'));
+  assert.equal(await echo.chat.reply(echo.resident, 'Will you be my friend?', where), null);
+  assert.equal(echo.chat.status, 'rejected output');
+  const assistant = setup(replies({ line: 'How can I assist you today?', fact: null, feeling: 'same' }, { line: "Alright? Can't stop, I'm late.", fact: null, feeling: 'same' }));
+  assert.equal((await assistant.chat.reply(assistant.resident, null, where)).line, "Alright? Can't stop, I'm late.");
+  const named = setup();
+  const nameFact = `name-0`;
+  assert.match(checkChatLine("I'm somebody else.", { names: new Set(), allowed: new Set(), fact: { keys: [named.family.first(0)], negative: false, id: nameFact } }), /changed the fact/);
+  assert.match(checkChatLine('Warmer! Nice to meet you.', { names: new Set(), allowed: new Set() }), /feeling out loud/);
+  assert.match(checkChatLine('Lovely 😊', { names: new Set(), allowed: new Set() }), /emojis/);
+});
+
+test('feelings move the relationship by fixed amounts, and lines are spoken a sentence at a time', () => {
+  const { resident } = setup();
+  const start = { ...(resident.relationships.player ?? { familiarity: 0, friendship: 0, trust: 0.5, conflict: 0 }) };
+  applyFeeling(resident, 'cooler');
+  assert.ok(resident.relationships.player.friendship <= start.friendship);
+  assert.ok(resident.relationships.player.familiarity > start.familiarity);
+  assert.deepEqual(sentences('Well… maybe. Who knows? I could always use another friend round here!'),
+    ['Well… maybe. Who knows?', 'I could always use another friend round here!']);
+});
+
+// Ollama streams the reply as lines of JSON, each carrying a few characters of the answer.
+let unread = 0;
+const streamed = (json, size = 7) => async () => {
+  const pieces = [];
+  for (let i = 0; i < json.length; i += size) pieces.push(`${JSON.stringify({ response: json.slice(i, i + size), done: false })}\n`);
+  pieces.push(`${JSON.stringify({ response: '', done: true })}\n`);
+  const bytes = new TextEncoder().encode(pieces.join(''));
+  const chunks = [];
+  for (let i = 0; i < bytes.length; i += 23) chunks.push(bytes.slice(i, i + 23));
+  const body = new ReadableStream({ pull(controller) { const next = chunks.shift(); unread = chunks.length; next ? controller.enqueue(next) : controller.close(); } });
+  return { ok: true, body };
+};
+
+test('the line is handed over while the rest of the reply is still coming, with the action the resident chose', async () => {
+  const json = JSON.stringify({ fact: null, line: "Yeah, go on, I'll walk with you a bit.", action: 'walk_with_them', feeling: 'warmer' });
+  const { resident, chat } = setup(streamed(json));
+  let early = null;
+  let left = 0;
+  const reply = await chat.reply(resident, "Okay, let's keep walking.", { ...where, walking: false, onLine: (line) => { early = line; left = unread; } });
+  assert.equal(early, "Yeah, go on, I'll walk with you a bit.");
+  assert.ok(left > 0, 'the line came before the reply had finished');
+  assert.equal(reply.action, 'walk_with_them');
+  assert.equal(reply.feeling, 'warmer');
+});
+
+test('a resident who says no can choose to leave, and an unknown action is discarded', async () => {
+  const no = setup(replies({ fact: null, line: "Nah, you're alright. I'm off home.", feeling: 'cooler' }, { action: 'leave' }));
+  assert.equal((await no.chat.reply(no.resident, 'Will you come with me?', where)).action, 'leave');
+  const odd = setup(replies({ fact: null, line: 'Maybe another time, eh.', feeling: 'same' }, { action: 'dance' }));
+  assert.equal((await odd.chat.reply(odd.resident, 'Come with me?', where)).action, null);
+});
+
+test('a line that fails the checks is not handed over early, and the retry is', async () => {
+  const bad = JSON.stringify({ fact: null, line: 'How can I assist you today?', action: 'stay', feeling: 'same' });
+  const good = JSON.stringify({ fact: null, line: "Alright? Can't stop long.", action: 'stay', feeling: 'same' });
+  const calls = [streamed(bad), streamed(good)];
+  const { resident, chat } = setup(async () => calls.shift()());
+  const heard = [];
+  const reply = await chat.reply(resident, null, { ...where, onLine: (line) => heard.push(line) });
+  assert.deepEqual(heard, ["Alright? Can't stop long."]);
+  assert.equal(reply.line, "Alright? Can't stop long.");
+});
+
+test('having said their line, the resident is asked separately what they now do', async () => {
+  const prompts = [];
+  const answers = [{ heard: 'invitation to walk together', fact: null, line: 'Yeah, go on then.', feeling: 'warmer' }, { action: 'walk_with_them' }];
+  const fetcher = async (url, init) => {
+    prompts.push(JSON.parse(init.body).prompt);
+    return { ok: true, json: async () => ({ response: JSON.stringify(answers.shift()) }) };
+  };
+  const { resident, chat } = setup(fetcher);
+  const reply = await chat.reply(resident, 'Fancy a walk?', where);
+  assert.equal(reply.action, 'walk_with_them');
+  assert.equal(reply.heard, 'invitation to walk together');
+  assert.match(prompts[1], /You answered: "Yeah, go on then\."/);
+  // While walking together, the choices are the ones that make sense then.
+  assert.match(buildActionPrompt({ name: 'Ann', said: 'Bye!', line: 'See you.', heard: 'goodbye', walking: true }), /stop_walking_with_them/);
+  assert.doesNotMatch(buildActionPrompt({ name: 'Ann', said: 'Hi', line: 'Hello.', heard: 'greeting', walking: false }), /stop_walking_with_them/);
+});
+
+test('if the second step fails, the resident just carries on as they were', async () => {
+  const answers = [{ heard: 'greeting', fact: null, line: 'Alright?', feeling: 'same' }];
+  const fetcher = async () => {
+    if (!answers.length) throw new TypeError('fetch failed');
+    return { ok: true, json: async () => ({ response: JSON.stringify(answers.shift()) }) };
+  };
+  const { resident, chat } = setup(fetcher);
+  const reply = await chat.reply(resident, 'Hello', where);
+  assert.equal(reply.line, 'Alright?');
+  assert.equal(reply.action, null);
+});
+
+test('a newer turn invalidates a slow reply even if the transport returns it', async () => {
+  let resolveOld;
+  const { resident, chat } = setup(() => new Promise((resolve) => { resolveOld = resolve; }));
+  const turns = new PlayerTurn();
+  const first = turns.begin(resident);
+  const spoken = [];
+  const pending = chat.reply(resident, 'Hiya', { ...where, signal: first.signal, onLine: (line) => spoken.push(line) });
+  const second = turns.begin(resident);
+  resolveOld(await replies({ fact: null, line: 'Morning.', feeling: 'warmer' })());
+  assert.equal(await pending, null);
+  assert.deepEqual(spoken, []);
+  assert.deepEqual(chat.history(resident.id), []);
+  turns.end(first);
+  assert.equal(turns.current, second);
+});
+
+test('a clipped first answer is retried and only the complete answer is spoken', async () => {
+  const fetcher = replies({ fact: null, line: 'Oh, I meant to' }, { fact: null, line: 'I was on my way home.' }, { action: 'stay' });
+  const { resident, chat } = setup(fetcher);
+  const spoken = [];
+  await chat.reply(resident, 'Where are you off to?', { ...where, onLine: (line) => spoken.push(line) });
+  assert.deepEqual(spoken, ['I was on my way home.']);
+  assert.equal(fetcher.calls(), 3);
+});
+
+test('speech preparation crops quiet margins and rejects steady room noise and non-speech captions', () => {
+  const samples = new Float32Array(16000).fill(0.0004);
+  for (let i = 4000; i < 10200; i++) samples[i] = 0.012 * Math.sin(i / 8);
+  const speech = prepareSpeech(samples);
+  assert.ok(speech.length < samples.length);
+  assert.ok(loudness(speech) > loudness(samples));
+  assert.equal(prepareSpeech(new Float32Array(16000).fill(0.004)), null);
+  assert.equal(recognisedSpeech('[MUSIC]'), '');
+  assert.equal(recognisedSpeech('  Good   morning! '), 'Good morning!');
+});

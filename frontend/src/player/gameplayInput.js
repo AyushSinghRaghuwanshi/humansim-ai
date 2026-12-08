@@ -6,6 +6,7 @@ export class GameplayInput {
     this.keys = new Set();
     this.captured = false;
     this.requested = false;
+    this.onCapture = onCapture;
 
     page.addEventListener('pointerlockchange', () => {
       if (page.pointerLockElement === canvas) {
@@ -56,6 +57,13 @@ export class GameplayInput {
 
   capture() {
     if (this.requested || this.captured) return;
+    // Development only: ?nolock plays without mouse capture, for browsers that refuse it
+    // (such as an embedded preview), so talking and driving can still be tested.
+    if (import.meta.env?.DEV && new URLSearchParams(location.search).has('nolock')) {
+      this.captured = true;
+      this.onCapture(true);
+      return;
+    }
     this.requested = true;
     try {
       if (!this.canvas.requestPointerLock) {
