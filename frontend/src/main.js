@@ -143,16 +143,6 @@ async function start() {
   let loadedModel = settings.residentModel;
   await loadResidentModel(loadedModel);
   director.update(0, dayNight.hours);
-  // A walk invitation from the player is answered by the resident model itself when it was
-  // trained to answer one (schema 9); the chat model only words the reply.
-  const invited = new Map();
-  director.onPlayerAnswer = (r, accepted) => {
-    const npc = invited.get(r.id);
-    invited.delete(r.id);
-    if (!npc) return;
-    if (accepted && npc.walkWith()) hud.showNotice(`${npc.name} decided to walk with you.`);
-    else if (!accepted) hud.showNotice(`${npc.name} decided not to come along.`);
-  };
 
   const cafe = layout.destinations.find((d) => d.name.includes('Café')) ?? layout.destinations[0];
   const pedestrians = settings.residentController === 'legacy' ? []
@@ -170,8 +160,12 @@ async function start() {
   const businessSigns = new BusinessSigns(scene, director.world, layout);
   const childWalkers = new ChildWalkers(town, director.family, director.familyDecisions, quality.shadows);
   // Residents talking to each other (npc/conversations.js); you overhear them within earshot.
+  const sameMeetup = (a, b) => {
+    const group = director.meetups?.membership.get(a.id);
+    return group != null && group === director.meetups.membership.get(b.id);
+  };
   const conversations = new Conversations({ world: director.world, family: director.family,
-    rand: seededRandom(512), requireModel: true });
+    rand: seededRandom(512), requireModel: true, together: sameMeetup });
   director.conversations = conversations;
   const genderOf = (r) => director.family.people[r.id]?.gender ?? null;
   // The vehicle graph requires a Cartesian road grid. Imported streets use the real walking graph.
@@ -374,9 +368,13 @@ async function start() {
     };
     const walking = npc.state === 'companion';
     const venue = npc.indoor ? interiors.conversation(npc, order) : null;
+    // A schema 9 resident model answers a walk invitation itself (it was trained to); the
+    // resident's words are then written to match its answer.
+    const decideInvitation = !venue && !walking && director.meetups?.commit ? () => director.answerPlayer(r) : null;
     const reply = await withPlayerPriority(() => chat.reply(r, said, {
       doing: npc.staff ? `working as a ${r.occupation}` : npc.person?.doing ?? npc.doing,
       hour: dayNight.hours, raining: director.events.raining, walking, onLine, trace, signal: turn.signal, venue,
+      decideInvitation,
     }));
     if (!active(turn)) return;
     if (!reply) {
@@ -388,16 +386,25 @@ async function start() {
     if (!active(turn)) return;
     finishTalk(turn);
     const actions = {
-      walk_with_them: () => npc.walkWith() && 'walking with you',
+      walk_with_them: () => {
+        // With a schema 9 resident model the walk lasts as long as the resident agreed to (it knows
+        // they are walking with you); otherwise a few minutes.
+        const agreed = director.meetups?.player.walking(r);
+        if (!npc.walkWith(agreed ? 3600 : 240)) return null;
+        npc.keepWalking = agreed ? () => director.meetups.player.walking(r) : null;
+        // When the walk ends, for whatever reason, the resident model learns they are free again.
+        npc.onStopWalking = (doing) => {
+          director.meetups?.player.end(r.id);
+          if (doing === 'went on their way') hud.showNotice(`${npc.name} headed off on their own.`);
+        };
+        return 'walking with you';
+      },
       stop_walking_with_them: () => (npc.stopWalkingWith('said goodbye'), 'going their own way'),
       wait_here: () => (npc.stopWalkingWith('waiting for you'), npc.holdConversation(60), 'waiting here'),
       leave: () => (npc.walkAway(), 'walking off'),
     };
     if (venue) {
       if (order && !(reply.action === 'serve' && interiors.startOrder(npc, order))) hud.showNotice('No order was placed.');
-    } else if (reply.heard === 'invitation to walk together' && !walking && director.meetups?.commit
-      && director.meetups.player.invite(r)) {
-      invited.set(r.id, npc);
     } else if (reply.action) actions[reply.action]?.();
     hud.showPlayerDialogue('', { heard: said, reply: `${npc.name}: ${reply.line}`, seconds: 5 });
   };

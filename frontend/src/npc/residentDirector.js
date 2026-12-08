@@ -11,7 +11,7 @@ import {
 } from './familyDecisions.js';
 import { RelationshipChoices } from './relationshipChoices.js';
 import { applyChoice, DecisionCatalogue, POLICY_SCHEMA7 } from './decisionCatalogue.js';
-import { CommunityCatalogue, Meetups, PLAYER_ACTIONS, POLICY_SCHEMA8 } from './community.js';
+import { CommunityCatalogue, Meetups, PLAYER_ACTIONS, PLAYER_WALK_MINUTES, POLICY_SCHEMA8 } from './community.js';
 import { formatHours } from '../world/openingHours.js';
 import { NightlyReflection, knownOpinions, opinionText } from './reflection.js';
 import { SocialEvents } from './socialEvents.js';
@@ -45,6 +45,7 @@ export class ResidentDirector {
     this.modelStatus = 'Loading PPO actor';
     this.policy = null;
     this.meetups = null;
+    this.playerAnswers = new Map(); // resident id -> waiting for their answer to the player
     this.random = seededRandom(2026);
     this.lastInferenceMs = 0;
     // Residents near the camera can get proposed plans from the local LLM, one at a time.
@@ -142,7 +143,9 @@ export class ResidentDirector {
   sync() {
     this.people.forEach((person, i) => {
       const r = this.world.residents[i];
-      r.unavailable = person.state !== 'wander' || person.pinned;
+      // Walking along with the player still counts as being out in town (the resident model was
+      // trained with those walks), unlike fighting, fleeing or being knocked down.
+      r.unavailable = !(person.state === 'wander' || person.state === 'companion') || person.pinned;
       r.x = person.position.x;
       r.z = person.position.z;
       r.heading = person.heading;
@@ -191,7 +194,10 @@ export class ResidentDirector {
       for (const person of this.people) {
         const r = person.resident;
         r.lastNeedsReward = needsRewards?.[r.id] ?? null;
-        if (!r.unavailable) {
+        if (!r.unavailable && person.state === 'companion') {
+          person.health = Math.max(1, r.health * NPC_MAX_HEALTH);
+          person.doing = 'walking with you';
+        } else if (!r.unavailable) {
           person.health = Math.max(1, r.health * NPC_MAX_HEALTH);
           const checking = this.world.minds[r.id].checking;
           person.doing = checking != null ? `checking on ${this.people[checking]?.name.split(' ')[0] ?? 'a friend'}`
@@ -249,6 +255,26 @@ export class ResidentDirector {
     });
   }
 
+  // The player asked this resident to walk along. A schema 9 actor answers it itself, as in
+  // training; the next round of decisions is brought forward so the answer comes at once.
+  // Resolves to true or false, or null if they made no answer (the invitation is then withdrawn).
+  answerPlayer(r, timeoutMs = 6000) {
+    if (!this.meetups?.commit || !this.meetups.player.invite(r)) return Promise.resolve(null);
+    this.decisionLeft = 0;
+    return new Promise((resolve) => {
+      const done = (answer) => {
+        clearTimeout(timer);
+        this.playerAnswers.delete(r.id);
+        resolve(answer);
+      };
+      const timer = setTimeout(() => {
+        this.meetups.player.offers.delete(r.id);
+        done(null);
+      }, timeoutMs);
+      this.playerAnswers.set(r.id, done);
+    });
+  }
+
   decide() {
     const refresh = this.settings.decisionSeconds || DECISION_SECONDS;
     this.decisionLeft = refresh;
@@ -297,8 +323,10 @@ export class ResidentDirector {
       const previousAction = r.action;
       const choice = catalogue?.resolve(action);
       if (PLAYER_ACTIONS.includes(choice?.intent)) {
-        const accepted = this.meetups.player.choose(r, choice.intent === PLAYER_ACTIONS[0]);
+        // A walk with the real player lasts the longest the model was trained with (in game minutes).
+        const accepted = this.meetups.player.choose(r, choice.intent === PLAYER_ACTIONS[0], PLAYER_WALK_MINUTES[1]);
         if (accepted) this.meetups.leave(r.id);
+        this.playerAnswers.get(r.id)?.(accepted);
         this.onPlayerAnswer?.(r, accepted);
       } else if (typeof choice?.intent === 'string') {
         this.meetups.choose(r, choice.intent, choice.option);

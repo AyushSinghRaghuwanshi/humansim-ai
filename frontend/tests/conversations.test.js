@@ -76,3 +76,20 @@ test('voices: British, matching the speaker where the system has one', () => {
   assert.equal(pickVoice([{ name: 'Microsoft Zira', lang: 'en-US' }], 'f').name, 'Microsoft Zira');
   assert.equal(pickVoice([], 'f'), null);
 });
+
+test('residents who came to the same meetup strike up a conversation; strangers who merely stand close do not', () => {
+  const { world, family } = setup();
+  world.explicitChoices = true; // models that choose whom to socialise with
+  const [a, b] = world.residents;
+  for (const r of world.residents) r.indoors = true;
+  for (const r of [a, b]) Object.assign(r, { indoors: false, unavailable: false, action: 5, reached: true, x: 10, z: 10 });
+  b.x = 11;
+  const focus = { x: 10, z: 10 };
+  const apart = new Conversations({ world, family, rand: () => 0.3 });
+  apart.update(1, focus);
+  assert.equal(apart.recent.length, 0, 'no mutual choice and no meetup: no conversation');
+  const together = new Conversations({ world, family, rand: () => 0.3, together: (x, y) => [x.id, y.id].includes(a.id) && [x.id, y.id].includes(b.id) });
+  together.update(1, focus);
+  assert.equal(together.recent.length, 1);
+  assert.deepEqual([together.recent[0].a, together.recent[0].b].sort(), [a.id, b.id].sort());
+});

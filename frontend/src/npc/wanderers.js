@@ -316,7 +316,7 @@ export class Wanderer {
         // Walking with the player because they agreed to: keep a spot beside them, catch up if
         // they get ahead, wait when they stop. They go their own way after a while, if the player
         // goes too far ahead, or if the player is knocked down.
-        if (this.stateTime <= 0 || toPlayer > 30 || player.down || player.arrested) {
+        if (this.stateTime <= 0 || this.keepWalking?.() === false || toPlayer > 30 || player.down || player.arrested) {
           this.stopWalkingWith('went on their way');
           break;
         }
@@ -326,9 +326,11 @@ export class Wanderer {
         const tz = player.position.z - Math.sin(h) * side * 1.1 - Math.cos(h) * 0.2;
         const gap = Math.hypot(tx - pos.x, tz - pos.z);
         const playerSpeed = Math.hypot(player.velocity?.x ?? 0, player.velocity?.z ?? 0);
+        // Someone walking with you keeps up even when you run: they can go a little faster than you.
+        const top = Math.max(this.runSpeed, Math.min(playerSpeed + 1, 7));
         if (gap > 0.45) {
           this.targetHeading = Math.atan2(tx - pos.x, tz - pos.z);
-          wantedSpeed = gap > 6 ? this.runSpeed : Math.min(this.runSpeed, Math.max(this.walkSpeed * 0.6, playerSpeed + gap * 0.8));
+          wantedSpeed = gap > 6 ? top : Math.min(top, Math.max(this.walkSpeed * 0.6, playerSpeed + gap * 0.8));
         } else if (playerSpeed > 0.3) {
           this.targetHeading = h;
           wantedSpeed = playerSpeed;
@@ -585,11 +587,17 @@ export class Wanderer {
 
   stopWalkingWith(doing = 'went on their way') {
     if (this.state !== 'companion') return;
+    this.onStopWalking?.(doing);
+    this.onStopWalking = null;
+    this.keepWalking = null;
     this.chatTime = 0;
     this.body.setTalking(false);
     this.setState('wander');
     this.pause = 1;
     this.doing = doing;
+    // Head on to wherever they are going from here, not from where the walk began.
+    this.route = [];
+    this.residentGoal = null;
   }
 
   // Ends the conversation and gets on with their day.

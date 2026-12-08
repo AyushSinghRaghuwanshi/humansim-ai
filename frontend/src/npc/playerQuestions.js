@@ -19,7 +19,11 @@ export function questionFacts(resident, world, family, { doing, raining }) {
     const job = resident.occupation.toLowerCase();
     add('work', `I work as ${article(job)} ${job}.`, { keys: [job] });
   }
+  if (!resident.occupation && resident.age >= 65) add('work', "I'm retired.", { keys: ['retired'] });
   if (doing) add('doing', `Right now I'm ${doing}.`);
+  // A real place in town they can recommend, so "know anywhere to eat?" points somewhere you can go.
+  const food = world.places?.get(resident.preferredFood)?.name;
+  if (food) add('food', `My favourite place to eat is ${food}.`, { keys: [food] });
   if (household.partner == null) add('partner', "I'm single.", { negative: true });
   else add('partner', `I'm ${household.status} with ${family.first(household.partner)}.`, { keys: [family.first(household.partner)] });
   const children = family.kidsOf(resident.id);

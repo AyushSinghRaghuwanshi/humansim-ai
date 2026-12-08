@@ -17,6 +17,7 @@ const NON_RESIDENT_TARGETS = new Set([FAMILY_ACT.CARE, FAMILY_ACT.DISCLOSE, FAMI
 export const POLICY_SCHEMA8 = spec.version;
 export const REWARD_REVISION8 = spec.reward_revision;
 export const PLAYER_ACTIONS = spec.player_actions;
+export const PLAYER_WALK_MINUTES = spec.player_walk_minutes; // [shortest, longest] a walk with the player lasts
 export const ACTIONS8 = [...ACTIONS7, ...MEETUP_LABELS, ...PLAYER_ACTIONS];
 export const OBSERVATIONS8 = [...OBSERVATIONS7, ...spec.features,
   ...MEETUP_LABELS.flatMap((action) => ['available', 'distance', 'context'].map((feature) => `${action}: ${feature}`)),

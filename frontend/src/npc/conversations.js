@@ -199,8 +199,9 @@ export class ConversationModel {
 const manner = (t) => `${t[2] > 0.6 ? 'chatty' : t[2] < 0.35 ? 'quiet' : 'friendly enough'}${t[3] > 0.65 ? ' and kind' : t[3] < 0.3 ? ' and blunt' : ''}`;
 
 export class Conversations {
-  constructor({ world, family, rand = Math.random, model = new ConversationModel(), requireModel = false }) {
-    Object.assign(this, { world, family, rand, model, requireModel });
+  // together(a, b): whether two residents chose to be at the same meetup (community models).
+  constructor({ world, family, rand = Math.random, model = new ConversationModel(), requireModel = false, together = null }) {
+    Object.assign(this, { world, family, rand, model, requireModel, together });
     this.last = new Map();
     this.recent = [];
     this.playing = null;
@@ -271,7 +272,8 @@ export class Conversations {
   recentFor(id) { return this.recent.filter((c) => c.a === id || c.b === id); }
 
   // Pairs who have stopped to chat (both socialising, within talking distance, outdoors), near
-  // the focus point. One new conversation at a time.
+  // the focus point: with models that choose whom to socialise with, they chose each other or
+  // came to the same meetup. One new conversation at a time.
   update(seconds, focus, { raining = false, useModel = false, listener = null, onLine = null } = {}) {
     this.checkLeft -= seconds;
     if (this.playing) this.play(seconds, listener, onLine);
@@ -281,7 +283,7 @@ export class Conversations {
     const talkers = w.residents.filter((r) => !r.unavailable && !r.indoors && r.action === 5 && r.reached && focus && range(r, focus) < 35);
     for (const a of talkers) {
       const b = talkers.find((o) => o.id > a.id && range(a, o) < 3.2 && (!w.explicitChoices
-        || (w.selected.get(a.id) === o.id && w.selected.get(o.id) === a.id)));
+        || (w.selected.get(a.id) === o.id && w.selected.get(o.id) === a.id) || this.together?.(a, o)));
       if (!b || w.minute - (this.last.get(pairKey(a.id, b.id)) ?? -1e9) < REPEAT_MINUTES) continue;
       if (this.requireModel) {
         const ctx = this.context(a, b, raining);

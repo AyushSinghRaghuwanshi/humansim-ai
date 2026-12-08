@@ -13,7 +13,8 @@ const TRAITS = ['openness', 'conscientiousness', 'extraversion', 'agreeableness'
 const HISTORY = 10;
 // What a resident can do after speaking. The resident chooses; the game carries it out.
 // What the resident takes the player to mean, before deciding what to do about it.
-export const HEARD = ['greeting', 'question', 'asking for something or saying what they want', 'invitation to walk together', 'goodbye', 'asking you to wait', 'friendly chat', 'rude or unkind'];
+export const HEARD = ['invitation to walk together', 'asking you to wait', 'greeting', 'question', 'asking for something or saying what they want', 'goodbye', 'friendly chat', 'rude or unkind'];
+const INVITATION = 'invitation to walk together';
 export const ACTIONS = {
   stay: 'keep talking here',
   walk_with_them: 'go along with them (only if you are willing)',
@@ -26,8 +27,12 @@ export const WALKING_ACTIONS = {
   stop_walking_with_them: 'part ways here and go your own way (you have said goodbye)',
   wait_here: 'stop and wait here for them because they asked you to',
 };
-export const actionsFor = (walking, venue) => {
-  if (!venue) return walking ? WALKING_ACTIONS : ACTIONS;
+export const actionsFor = (walking, venue, heard = null) => {
+  if (!venue) {
+    const all = walking ? WALKING_ACTIONS : ACTIONS;
+    if (!heard) return all;
+    return Object.fromEntries(Object.entries(all).filter(([id]) => id !== 'walk_with_them' || heard === INVITATION));
+  }
   const actions = { stay: 'finish speaking here', resume: 'return to what you were doing' };
   if (venue.mayServe) actions.serve = `accept their order for ${venue.offer.item} at $${venue.offer.price}`;
   return actions;
@@ -77,50 +82,72 @@ function howTheyKnowPlayer(edge, turns) {
 
 const timeOfDay = (hour) => (hour < 5 ? 'the middle of the night' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : hour < 21 ? 'evening' : 'late evening');
 
-export function buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking = false, rejected, venue }) {
+// The reply's fields, in the order the model writes them. "about" comes first: saying in its own
+// words what the player asked keeps a small model on that question instead of whatever it read last.
+export const chatFields = (facts, actions = ACTIONS) => ({
+  about: { type: 'string' },
+  heard: { enum: HEARD },
+  fact: { enum: [null, ...facts.map((f) => f.id)] },
+  line: { type: 'string' },
+  next: { enum: Object.keys(actions) },
+  feeling: { enum: ['warmer', 'same', 'cooler'] },
+});
+
+const article = (word) => (/^[aeiou]/i.test(word) ? 'an' : 'a');
+
+export function buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking = false, rejected, venue, decided = null }) {
   const name = venue?.staff ?? family.name(resident.id);
+  const job = resident.occupation?.toLowerCase();
+  // Who they are and the rules come first; the conversation, and last of all the player's words,
+  // come at the end, where a small model pays most attention.
   const lines = [
-    `You are ${name}, ${resident.age}, ${resident.occupation ? `a ${resident.occupation.toLowerCase()}` : 'a local'} in a small English town.`,
+    `You are ${name}, ${resident.age}, ${job ? `${article(job)} ${job}` : 'a local'} in a small English town.`,
     `Personality: ${personality(resident.traits)}.`,
-    `How you feel right now: ${moodWords(resident)}. Right now you are ${doing || 'out and about'}. It is ${timeOfDay(hour)}${raining ? ' and raining' : ''}.`,
+    `How you feel right now: ${moodWords(resident)}. It is ${timeOfDay(hour)}${raining ? ' and raining' : ''}.`,
     'Facts about your life (only these are true; never contradict them or make up other people, places or events):',
     ...facts.map((f) => `- [${f.id}] ${f.answer}`),
     `The person talking to you is ${howTheyKnowPlayer(edge, history.length)}.`,
     venue ? `You and the player are inside ${venue.place}.`
-      : walking ? 'You are walking along with them at the moment.' : 'You are standing with them in the street.',
+      : walking ? 'You are walking along with them at the moment.' : `You are standing with them in the street; you were ${doing || 'out and about'}.`,
+    'How to answer:',
+    '- Speak as yourself in natural spoken British English: one or two short sentences, at most 25 words.',
+    '- Answer exactly what they just said. A question gets an answer to that question; a suggestion gets a yes or a no.',
+    '- Only mention what you are doing, where you are going or the weather if they ask about it.',
+    '- About your likes, habits, plans or opinions, answer in a way that fits your personality, without naming new people or places.',
+    '- For facts about your life, use the matching fact, including a "no". If no fact matches, say you are not sure.',
+    '- You may ask something back, joke, disagree, be wary of a stranger or say you are busy, as fits your personality and mood.',
+    '- If they ask something of you (to come along, to wait), say plainly whether you will. Nobody has to.',
+    '- Never talk like an assistant or customer service. No emojis, no actions in asterisks. Do not greet them again or repeat yourself.',
   ];
-  if (history.length) {
-    lines.push('What you two have said so far:');
-    for (const turn of history) lines.push(`${turn.from === 'player' ? 'Them' : 'You'}: ${turn.text}`);
-  }
-  lines.push(said ? `They just said: ${JSON.stringify(said)}` : 'They have just walked up to you and said hello.');
-  lines.push(
-    'Answer as yourself in natural spoken British English.',
-    'Use one complete sentence in spoken English, around 8–20 words. Answer the current message first.',
-    'Your first sentence answers exactly what they just said (a question gets an answer, a suggestion gets a yes or a no); anything else comes after.',
-    'You may ask something back, joke, disagree, be wary of a stranger, or say you are busy, whatever fits your personality and mood.',
-    'Do not greet them again if you already have, and do not repeat what you said before.',
-    'Never talk like an assistant or customer service, no emojis, no actions in asterisks.',
-    'If they ask a factual question, use the matching fact, including its negation and source. If you have no matching fact, say you are unsure.',
-    'Think before you speak, in this order:',
-    `1. "heard": what they mean by what they just said: ${HEARD.map((h) => `"${h}"`).join(', ')}.`,
-    '2. "fact": the id of the fact your answer uses (keep its names exactly), or null.',
-    '3. "line": what you say out loud. If they asked something of you (to come along, to wait), say plainly whether you will; nobody has to.',
-    '4. "feeling": how this leaves you feeling about them, "warmer", "same" or "cooler" (never said out loud).',
-  );
   if (venue?.staff) {
     if (venue.offer) lines.push(`The available item is ${venue.offer.item} for $${venue.offer.price}. You have ${venue.offer.stock} left.`);
     lines.push(venue.mayServe ? 'They have placed an order for that item. You may accept or decline it.'
       : 'Only answer questions or chat. The player places orders through the counter prompt.');
   }
+  lines.push(
+    'Reply as JSON with these fields, in this order:',
+    '1. "about": in a few words of your own, what they just asked or want from you.',
+    `2. "heard": what they mean: ${HEARD.map((h) => `"${h}"`).join(", ")}. Any suggestion to go somewhere or do something together (a walk, a coffee, coming along) is "${INVITATION}"; asking you to stay put or wait for them is "asking you to wait".`,
+    '3. "fact": the id of the fact your answer uses (keep its names exactly), or null.',
+    '4. "line": what you say out loud, answering what is in "about".',
+    `5. "next": what you do now, as you just said you would: ${Object.entries(actionsFor(walking, venue)).map(([id, what]) => `"${id}" (${what})`).join(', ')}.`,
+    '6. "feeling": how this leaves you feeling about them, "warmer", "same" or "cooler" (never said out loud).',
+  );
   if (rejected) lines.push(`Your last answer was not usable because ${rejected}. Answer again.`);
-  lines.push('Reply only as JSON {"heard":"what they mean","fact":"id or null","line":"what you say","feeling":"warmer|same|cooler"}.');
+  // The resident's own (learned) answer to an invitation, already made: the words follow it.
+  if (decided === true) lines.push('They are asking you to come along with them, and you have decided to go: say yes.');
+  if (decided === false) lines.push('They are asking you to come along with them, and you have decided not to go right now: say no, in your own way.');
+  if (history.length) {
+    lines.push('What you two have said so far:');
+    for (const turn of history) lines.push(`${turn.from === 'player' ? 'Them' : 'You'}: ${turn.text}`);
+  }
+  lines.push(said ? `They just said: ${JSON.stringify(said)}` : 'They have just walked up to you and said hello.');
   return lines.join('\n');
 }
 
 // The second step, while the line is being spoken: having said it, what do they now do?
 export function buildActionPrompt({ name, said, line, heard, walking, venue }) {
-  const actions = actionsFor(walking, venue);
+  const actions = actionsFor(walking, venue, heard);
   return [
     `You are ${name}. ${venue ? `You are inside ${venue.place}.`
       : walking ? 'You have been walking along with someone.' : 'Someone has stopped you in the street.'}`,
@@ -203,7 +230,7 @@ export class PlayerChat {
 
   // Reads the model's streamed JSON. onLine(line) is called as soon as the spoken line is
   // complete (fact and line come first), so the voice can start while the rest is still written.
-  async read(response, onLine, trace) {
+  async read(response, onLine, trace, onText = null) {
     if (!response.body?.getReader) {
       const { response: text } = await response.json();
       trace?.('raw_model_output', text);
@@ -227,6 +254,7 @@ export class PlayerChat {
         const lines = pending.split('\n');
         pending = lines.pop();
         for (const raw of lines) if (raw.trim()) append(raw);
+        onText?.(text);
         if (!sent) {
           const match = text.match(/"line"\s*:\s*"((?:[^"\\]|\\.)*)"/);
           if (match) { sent = true; try { onLine(JSON.parse(`"${match[1]}"`), text); } catch { /* checked again below */ } }
@@ -241,7 +269,10 @@ export class PlayerChat {
 
   // Resolves to { line, feeling, action } or null with this.status saying why. onLine(line) is
   // called early, as soon as the line itself is written and has passed the checks.
-  async reply(resident, said, { doing, hour, raining, walking = false, onLine = null, trace, signal, venue }) {
+  // decideInvitation, when given, is asked as soon as the model hears an invitation to walk
+  // together; it resolves to the resident's own decision (true, false, or null for none), and the
+  // reply is then written to match it instead of the model deciding.
+  async reply(resident, said, { doing, hour, raining, walking = false, onLine = null, trace, signal, venue, decideInvitation = null }) {
     const { world, family } = this;
     const first = venue?.staff?.split(' ')[0] ?? family.first(resident.id);
     const facts = venue?.staff ? [
@@ -261,21 +292,21 @@ export class PlayerChat {
     // A line that failed only a small check (cut off mid-sentence, a fact's wording changed) is
     // kept as a last resort, so a resident who had an answer is never left saying nothing.
     let nearMiss = null;
+    let decided = null;
     for (let attempt = 0; attempt < 2 && !signal?.aborted; attempt++) {
       trace?.('model_attempt', attempt + 1);
       let reply;
       let spoken = null;
+      const heardInvitation = new AbortController();
       try {
         const response = await this.fetcher('http://localhost:11434/api/generate', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.any([AbortSignal.timeout(attempt ? 9000 : 20_000), ...(signal ? [signal] : [])]),
+          signal: AbortSignal.any([AbortSignal.timeout(attempt ? 9000 : 20_000), heardInvitation.signal, ...(signal ? [signal] : [])]),
           body: JSON.stringify({
             model: this.model, stream: true, think: false, keep_alive: '30m',
-            prompt: buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking, rejected, venue }),
-            format: { type: 'object', properties: { heard: { enum: HEARD }, fact: { enum: [null, ...facts.map((f) => f.id)] },
-              line: { type: 'string' }, feeling: { enum: ['warmer', 'same', 'cooler'] } },
-            required: ['heard', 'fact', 'line', 'feeling'] },
-            options: { temperature: attempt ? 0.4 : 0.75, num_predict: 112 },
+            prompt: buildChatPrompt({ resident, family, facts, history, said, doing, hour, raining, edge, walking, rejected, venue, decided }),
+            format: { type: 'object', properties: chatFields(facts, actionsFor(walking, venue)), required: Object.keys(chatFields(facts)) },
+            options: { temperature: attempt ? 0.4 : 0.75, num_predict: 140 },
           }),
         });
         if (!response.ok) throw new Error(`model replied ${response.status}`);
@@ -289,13 +320,24 @@ export class PlayerChat {
           if (checkChatLine(line, { names, allowed, fact, said, last })) return;
           spoken = clean(line);
           onLine?.(spoken);
-        }, trace);
+        }, trace, (sofar) => {
+          if (!decideInvitation || decided !== null || spoken || heardInvitation.signal.aborted) return;
+          if (sofar.match(/"heard"\s*:\s*"([^"]*)"/)?.[1] === INVITATION) heardInvitation.abort();
+        });
         try { reply = JSON.parse(text); } catch (error) {
           trace?.('parse_error', error.message);
           reply = null;
         }
       } catch (error) {
         if (signal?.aborted) return null;
+        if (heardInvitation.signal.aborted) {
+          // Stop writing: the resident decides first, then says it. This does not count as an attempt.
+          trace?.('invitation_heard');
+          decided = (await decideInvitation()) === true;
+          trace?.('invitation_decided', decided);
+          attempt--;
+          continue;
+        }
         trace?.('model_error', error.message);
         reply = null;
         if (!spoken) {
@@ -325,8 +367,13 @@ export class PlayerChat {
         onLine?.(spoken);
       }
       const feeling = ['warmer', 'same', 'cooler'].includes(reply?.feeling) ? reply.feeling : 'same';
-      const heard = HEARD.includes(reply?.heard) ? reply.heard : null;
-      const action = await this.decide({ name: venue?.staff ?? family.name(resident.id), said, line: spoken, heard, walking, signal, venue });
+      const heard = decided !== null ? INVITATION : HEARD.includes(reply?.heard) ? reply.heard : null;
+      // The follow-up they chose with their words, if it fits what was said (walking along needs an
+      // invitation; a schema 9 resident has already answered that one itself). Otherwise ask.
+      const fits = actionsFor(walking, venue, heard);
+      const action = decided !== null ? (decided ? 'walk_with_them' : 'stay')
+        : Object.hasOwn(fits, reply?.next) ? reply.next
+          : await this.decide({ name: venue?.staff ?? family.name(resident.id), said, line: spoken, heard, walking, signal, venue });
       if (signal?.aborted) return null;
       if (said) this.remember(resident.id, 'player', said);
       this.remember(resident.id, 'resident', spoken);
@@ -343,7 +390,7 @@ export class PlayerChat {
   // Having said their line, the resident decides what to do (asked while the line is spoken, so
   // it adds no wait before the voice). If that can't be asked, they simply carry on as they were.
   async decide({ name, said, line, heard, walking, signal, venue }) {
-    const actions = actionsFor(walking, venue);
+    const actions = actionsFor(walking, venue, heard);
     try {
       const response = await this.fetcher('http://localhost:11434/api/generate', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },

@@ -175,3 +175,48 @@ test('speech preparation crops quiet margins and rejects steady room noise and n
   assert.equal(recognisedSpeech('[MUSIC]'), '');
   assert.equal(recognisedSpeech('  Good   morning! '), 'Good morning!');
 });
+
+// Like a real fetch, the stream stops with an error when the request is aborted.
+const abortable = (json) => async (url, init) => {
+  const pieces = [];
+  for (let i = 0; i < json.length; i += 6) pieces.push(`${JSON.stringify({ response: json.slice(i, i + 6), done: false })}\n`);
+  pieces.push(`${JSON.stringify({ response: '', done: true })}\n`);
+  const chunks = pieces.map((p) => new TextEncoder().encode(p));
+  const body = new ReadableStream({
+    async pull(controller) {
+      await new Promise((r) => setTimeout(r, 1));
+      if (init.signal?.aborted) { controller.error(init.signal.reason ?? new Error('aborted')); return; }
+      const next = chunks.shift();
+      if (next) controller.enqueue(next); else controller.close();
+    },
+  });
+  return { ok: true, body, prompt: JSON.parse(init.body).prompt };
+};
+
+test("an invitation is answered by the resident's own decision first, and their words follow it", async () => {
+  const prompts = [];
+  const first = JSON.stringify({ about: 'a walk', heard: 'invitation to walk together', fact: null, line: 'Yes, lovely, let us go.', next: 'walk_with_them', feeling: 'warmer' });
+  const second = JSON.stringify({ about: 'a walk', heard: 'invitation to walk together', fact: null, line: 'Not now, thanks, I am off home.', next: 'stay', feeling: 'same' });
+  const calls = [abortable(first), abortable(second)];
+  const fetcher = async (url, init) => { prompts.push(JSON.parse(init.body).prompt); return calls.shift()(url, init); };
+  const { resident, chat } = setup(fetcher);
+  let asked = 0;
+  const reply = await chat.reply(resident, 'Fancy a walk?', { ...where, decideInvitation: async () => { asked++; return false; } });
+  assert.equal(asked, 1, 'the decision is asked for once');
+  assert.match(prompts[1], /decided not to go/);
+  assert.equal(reply.line, 'Not now, thanks, I am off home.');
+  assert.equal(reply.action, 'stay', 'a no never turns into walking along');
+  assert.equal(reply.heard, 'invitation to walk together');
+});
+
+test('what they do next comes with their words, and walking along needs an invitation', async () => {
+  const wait = JSON.stringify({ about: 'wait', heard: 'asking you to wait', fact: null, line: 'Sure, I will wait here.', next: 'wait_here', feeling: 'same' });
+  const a = setup(replies(wait));
+  const waiting = await a.chat.reply(a.resident, 'Wait here a minute?', where);
+  assert.equal(waiting.action, 'wait_here');
+  assert.equal(a.chat.fetcher.calls?.() ?? 1, 1, 'no second request was needed');
+  const odd = JSON.stringify({ about: 'kids', heard: 'question', fact: null, line: 'No kids, no.', next: 'walk_with_them', feeling: 'same' });
+  const b = setup(replies(odd, { action: 'stay' }));
+  const answer = await b.chat.reply(b.resident, 'Got kids?', where);
+  assert.equal(answer.action, 'stay', 'not invited, so they are asked again and do not tag along');
+});
