@@ -131,7 +131,7 @@ const FLOORS = {
 export function roomStyle(kind, building = {}) {
   const theme = roomTheme(kind, building.name ?? '');
   let code = Array.from(`${building.id}:${building.name}`).reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 11);
-  // Mix the bits, so neighbours such as "Café" and "Café 2" land far apart.
+  // Mix the bits, so neighbours such as "CafÃ©" and "CafÃ© 2" land far apart.
   code = Math.imul(code ^ (code >>> 16), 0x45d9f3b) >>> 0;
   code = Math.imul(code ^ (code >>> 16), 0x45d9f3b) >>> 0;
   const rand = seededRandom((code ^ (code >>> 16)) >>> 0);

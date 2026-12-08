@@ -163,7 +163,7 @@ export function visualPreview({ layout, camera, dayNight, city, player, interior
   const roomEye = new THREE.Vector3(0.3, 1.65, 3.8), roomTarget = new THREE.Vector3(-1, 1.25, -3.1);
   shots.push(['cafe', roomEye, roomTarget, 15]);
   if (label === 'after') {
-    // More rooms, to show each kind of place has its own interior, and that two cafés differ.
+    // More rooms, to show each kind of place has its own interior, and that two cafÃ©s differ.
     const open = layout.buildings.filter((b) => b.accessible);
     const of = (kind) => open.filter((b) => b.kind === kind);
     const themed = (themes) => themes.map((t) => of('shop').find((b) => roomTheme('shop', b.name) === t)).find(Boolean);
