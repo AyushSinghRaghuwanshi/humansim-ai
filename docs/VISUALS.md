@@ -59,6 +59,9 @@ Aimed at a sunny, urban, colourful downtown. The layout files are unchanged: eve
 - **Blue sky (December 2026, second pass).** The physical sky shader read as almost white at midday. Its own output is now graded: deeper and more saturated blue overhead, paler towards the horizon, with a bluer daytime haze that starts a little further out. No extra rendering pass.
 - **Leafier trees.** Street-tree crowns no longer show dark smooth balls inside the leaf cards; the inner mass is covered in a seamless leaf canopy texture. The hillside trees beyond the ring are lumpy three-lobe crowns covered in leaves instead of single smooth green balls.
 - **Clean lawns from a distance.** The paving slab under each lawn used to flicker through in jagged pale steps when seen from far away or above (z-fighting). Lawns and park paths now carry a small fixed depth nudge, so the grass stays green and the paths, benches and flower ring still show.
+- **Shop windows (third pass).** Shop and café fronts used to be pale frosted panels. They are now dark-framed plate glass with a lit room behind it in perspective: back wall, shelves, counters, stools and ceiling lights that suit the shop type. The windows also have a transom bar, a stone sill, panelled risers and a soft sky reflection with glints. At night the room lights glow through the glass.
+- **Neutral shade.** The bluer sky had also tinted the light it casts, so shaded walls looked blue. The scene lighting now comes from the ungraded sky, and the ambient fill is close to neutral, so shade reads grey.
+- **Room surfaces.** Walls, floors and counters inside rooms carry a faint photographic grain in world space, so large flat boxes no longer look like plain plastic.
 - **Rooms.** Rooms gain framed pictures, windows onto the street, potted plants and, in cafés, restaurants and pubs, a chalk menu board. All of it is decoration, so routes and seats are unchanged.
 
 | View | British | Coventry | Coastal |

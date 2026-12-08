@@ -38,12 +38,16 @@ export class DayNight {
     // more saturation and a little less brightness towards the zenith. No extra pass.
     u.skySaturation = { value: 2.1 };
     u.skyGain = { value: 0.42 };
+    // 0 while the sky is captured for scene lighting (refreshEnvironment), so the grade only
+    // changes the sky you see, not the colour of the light in the shade.
+    u.skyGrade = { value: 1 };
     this.sky.material.fragmentShader = this.sky.material.fragmentShader
-      .replace('void main() {', 'uniform float skySaturation;\nuniform float skyGain;\nvoid main() {')
+      .replace('void main() {', 'uniform float skySaturation;\nuniform float skyGain;\nuniform float skyGrade;\nvoid main() {')
       .replace('gl_FragColor = vec4( texColor, 1.0 );', `{
         float up = smoothstep( 0.0, 0.3, direction.y );
         float luma = dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) );
-        texColor = max( mix( vec3( luma ), texColor, mix( 1.7, skySaturation, up ) ), 0.0 ) * mix( 0.6, skyGain, up );
+        vec3 graded = max( mix( vec3( luma ), texColor, mix( 1.7, skySaturation, up ) ), 0.0 ) * mix( 0.6, skyGain, up );
+        texColor = mix( texColor, graded, skyGrade );
       }
       gl_FragColor = vec4( texColor, 1.0 );`);
 
@@ -110,7 +114,9 @@ export class DayNight {
   refreshEnvironment() {
     this.envScene.background = this.sky.visible ? null : this.nightSky;
     this.envSky.visible = this.sky.visible;
+    this.sky.material.uniforms.skyGrade.value = 0;
     const target = this.pmrem.fromScene(this.envScene, 0.02, 1, 2000);
+    this.sky.material.uniforms.skyGrade.value = 1;
     this.envTarget?.dispose();
     this.envTarget = target;
     this.scene.environment = target.texture;
@@ -168,7 +174,7 @@ export class DayNight {
     this.scene.environmentIntensity = 0.06 + 0.06 * daylight + 0.15 * this.overcast;
 
     this.hemi.intensity = 0.24 + 0.3 * this.overcast;
-    this.hemi.color.setHSL(0.6, 0.45, 0.42 + 0.38 * daylight);
+    this.hemi.color.setHSL(0.58, 0.2, 0.42 + 0.38 * daylight); // near-neutral: shade reads grey, not blue
     this.hemi.groundColor.setHSL(0.09, 0.3, 0.12 + 0.3 * daylight);
 
     this.scene.fog.color.copy(this.fogDay).lerp(this.fogRain, this.overcast).lerp(this.fogDusk, golden).lerp(this.fogNight, this.nightFactor);

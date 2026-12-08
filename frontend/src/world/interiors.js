@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { seededRandom } from './random.js';
 import { CollisionWorld } from './collision.js';
 import { formatHours } from './openingHours.js';
-import { blobShadowTexture } from './textures.js';
+import { blobShadowTexture, weatheringTexture } from './textures.js';
 import { RoomPeople } from './roomPeople.js';
 import { VenueService } from './venueService.js';
 import { roomDressing } from './roomDressing.js';
@@ -131,6 +131,38 @@ function floorSurface(kind) {
   map.repeat.set(3, 3);
   const geometry = new THREE.PlaneGeometry(WIDTH, DEPTH).rotateX(-Math.PI / 2);
   return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map, roughness: wood ? 0.76 : 0.91 }));
+}
+
+// Walls, counters and furniture are coloured boxes. A faint photographic surface (the CC0
+// concrete used to weather facades), projected in room metres so it never stretches, gives
+// them the slight unevenness of real plaster, paint and timber instead of flat plastic.
+function roomSurfaceMaterial() {
+  const surfaceMaterial = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+  surfaceMaterial.onBeforeCompile = (shader) => {
+    shader.uniforms.surfaceMap = { value: weatheringTexture() };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRoomPos;\nvarying vec3 vRoomNormal;')
+      .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+  vec4 roomPos = vec4( transformed, 1.0 );
+  vec3 roomNormal = objectNormal;
+  #ifdef USE_INSTANCING
+    roomPos = instanceMatrix * roomPos;
+    roomNormal = mat3( instanceMatrix ) * roomNormal;
+  #endif
+  vRoomPos = ( modelMatrix * roomPos ).xyz;
+  vRoomNormal = normalize( mat3( modelMatrix ) * roomNormal );`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D surfaceMap;\nvarying vec3 vRoomPos;\nvarying vec3 vRoomNormal;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    vec3 n = abs( normalize( vRoomNormal ) );
+    vec2 uv = n.y > 0.6 ? vRoomPos.xz : ( n.x > n.z ? vRoomPos.zy : vRoomPos.xy );
+    float shade = dot( texture2D( surfaceMap, uv * 0.45 ).rgb, vec3( 0.333 ) );
+    diffuseColor.rgb *= clamp( 0.55 + shade * 0.75, 0.82, 1.12 );
+  }`);
+  };
+  surfaceMaterial.customProgramCacheKey = () => 'room-surface';
+  return surfaceMaterial;
 }
 
 function contactShadows(furniture) {
@@ -344,7 +376,7 @@ export class Interiors {
     }
     const pieces = [...walls, ...furniture, ...decor];
     const geometry = new THREE.BoxGeometry(1, 1, 1);
-    const material = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+    const material = roomSurfaceMaterial();
     const room = new THREE.InstancedMesh(geometry, material, pieces.length);
     const transform = new THREE.Object3D();
     for (const [i, p] of pieces.entries()) {

@@ -17,7 +17,7 @@ const browser = process.env.CHROME ?? [
 if (!browser) throw new Error('Set CHROME to the Chromium executable.');
 const profile = await mkdtemp(join(tmpdir(), 'humansim-visuals-'));
 const url = new URL(process.env.HUMANSIM_URL ?? 'http://127.0.0.1:5173/');
-url.search = new URLSearchParams(smoke ? { smoke: label } : { visuals: label, quality: 'medium', npcs: 8 });
+url.search = new URLSearchParams(smoke ? { smoke: label } : { visuals: label, quality: process.env.HUMANSIM_QUALITY ?? 'medium', npcs: 8 });
 if (town !== 'british') url.searchParams.set('town', town);
 const views = ['street', 'aerial', 'edge', 'night', 'cafe'];
 // Extra cameras for the current renderer; 'car' is only taken where a close-detail car is parked.
@@ -41,7 +41,7 @@ chrome.stderr.on('data', (data) => {
   }
 });
 try {
-  const deadline = started + 55_000;
+  const deadline = started + Number(process.env.HUMANSIM_CAPTURE_SECONDS ?? 55) * 1000;
   while (Date.now() < deadline) {
     if (openingError) throw openingError;
     if (chrome.exitCode !== null) throw new Error(`Chromium exited with ${chrome.exitCode}`);

@@ -219,82 +219,189 @@ export function facadeAtlas(group, variant, seed, relief = false) {
 // Ground-floor shop windows: one 4 m bay per 256 px, one row per kind (cafe, restaurant,
 // market, shop). wrapS repeats along the street; each row is selected through v.
 export function shopfrontAtlas(seed = 500) {
+  // Four shop windows, one per row: café, restaurant, market, shop. Each shows a lit room with
+  // depth behind the glass (back wall, ceiling lights, counters and goods), a dark bronze frame,
+  // and the street reflected across the pane, darker low down and brighter towards the sky.
   const rand = seededRandom(seed);
-  const W = 256, H = 256;
+  const W = 512, H = 512;
   const [c, ctx] = canvas(W, H * 4);
   const [e, glow] = canvas(W, H * 4);
   glow.fillStyle = '#000';
   glow.fillRect(0, 0, W, H * 4);
+  const rooms = [
+    { wall: '#c98d5a', floor: '#6b4630', light: '#ffd9a0' }, // café: warm timber
+    { wall: '#7a3a2c', floor: '#4a2c22', light: '#ffc27a' }, // restaurant: deep red
+    { wall: '#e9e4d6', floor: '#8b8478', light: '#f4f6ff' }, // market: bright white
+    { wall: '#d6c9b8', floor: '#9a8f80', light: '#fff0d0' }, // shop: pale stone
+  ];
   for (let row = 0; row < 4; row++) {
     const y = row * H;
-    ctx.fillStyle = '#e8e2d6';
+    const room = rooms[row];
+    // Frame and stall riser: dark painted timber or bronze, as on real high streets.
+    ctx.fillStyle = ['#2b2420', '#3a1f1b', '#1f2b24', '#23272d'][row];
     ctx.fillRect(0, y, W, H);
-    // Stall riser and transom.
-    ctx.fillStyle = ['#3b2a22', '#5a2320', '#2f4a2e', '#2c3440'][row];
-    ctx.fillRect(0, y + H - 34, W, 34);
-    const gx = 12, gy = y + 30, gw = W - 24, gh = H - 70;
-    const glass = ctx.createLinearGradient(0, gy, 0, gy + gh);
-    glass.addColorStop(0, '#213845');
-    glass.addColorStop(1, '#567586');
-    ctx.fillStyle = glass;
+    const gx = 22, gy = y + 60, gw = W - 44, gh = H - 136;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(gx, gy, gw, gh);
+    ctx.clip();
+    // The room in one-point perspective: back wall, floor, ceiling, side walls.
+    const vx = gx + gw * (0.45 + rand() * 0.1), vy = gy + gh * 0.42;
+    const bw = gw * 0.5, bh = gh * 0.5;
+    const back = [vx - bw / 2, vy - bh * 0.55, bw, bh];
+    ctx.fillStyle = room.wall;
     ctx.fillRect(gx, gy, gw, gh);
-    // What you can see inside.
-    if (row === 0) { // café: counter, stools, pendant lamps
-      ctx.fillStyle = '#6b4a35';
-      ctx.fillRect(gx + 20, gy + gh - 60, gw - 40, 26);
-      ctx.fillStyle = '#c8b59a';
-      for (let k = 0; k < 4; k++) ctx.fillRect(gx + 30 + k * 52, gy + gh - 34, 8, 34);
-      ctx.fillStyle = '#ffd98a';
-      for (let k = 0; k < 3; k++) ctx.fillRect(gx + 40 + k * 70, gy + 20, 18, 12);
-    } else if (row === 1) { // restaurant: tables with white cloths, warm light
-      ctx.fillStyle = 'rgba(255,200,140,0.25)';
-      ctx.fillRect(gx, gy, gw, gh);
-      ctx.fillStyle = '#f4f1ea';
-      for (let k = 0; k < 3; k++) ctx.fillRect(gx + 14 + k * 76, gy + gh - 55, 54, 14);
-      ctx.fillStyle = '#5a3a2a';
-      for (let k = 0; k < 3; k++) ctx.fillRect(gx + 36 + k * 76, gy + gh - 41, 8, 41);
-    } else if (row === 2) { // market: crates of produce
-      const fruit = ['#d94a2b', '#f2a93b', '#7cb342', '#f4d03f', '#8e44ad', '#e67e22'];
-      for (let k = 0; k < 4; k++) {
-        ctx.fillStyle = '#8a6a43';
-        ctx.fillRect(gx + 8 + k * 56, gy + gh - 48, 48, 48);
-        ctx.fillStyle = fruit[Math.floor(rand() * fruit.length)];
-        for (let n = 0; n < 9; n++) ctx.fillRect(gx + 11 + k * 56 + (n % 3) * 15, gy + gh - 60 + Math.floor(n / 3) * 7, 12, 10);
+    const floor = ctx.createLinearGradient(0, back[1] + back[3], 0, gy + gh);
+    floor.addColorStop(0, room.floor);
+    floor.addColorStop(1, '#2a221c');
+    ctx.fillStyle = floor;
+    ctx.beginPath();
+    ctx.moveTo(back[0], back[1] + back[3]);
+    ctx.lineTo(back[0] + back[2], back[1] + back[3]);
+    ctx.lineTo(gx + gw, gy + gh);
+    ctx.lineTo(gx, gy + gh);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath();
+    ctx.moveTo(back[0], back[1]);
+    ctx.lineTo(back[0] + back[2], back[1]);
+    ctx.lineTo(gx + gw, gy);
+    ctx.lineTo(gx, gy);
+    ctx.fill();
+    for (const side of [0, 1]) { // side walls a shade darker
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.beginPath();
+      const ex = side ? gx + gw : gx, bx = side ? back[0] + back[2] : back[0];
+      ctx.moveTo(ex, gy);
+      ctx.lineTo(bx, back[1]);
+      ctx.lineTo(bx, back[1] + back[3]);
+      ctx.lineTo(ex, gy + gh);
+      ctx.fill();
+    }
+    // Ceiling lights.
+    ctx.fillStyle = '#fff6dc';
+    for (let k = 0; k < 4; k++) {
+      const t = k / 3;
+      const lx = back[0] + back[2] * (0.15 + t * 0.7), ly = back[1] - 8 - (1 - Math.abs(t - 0.5)) * 6;
+      ctx.fillRect(lx - 14, ly, 28, 5);
+      ctx.fillRect(gx + 30 + k * (gw - 60) / 3 - 22, gy + 12, 44, 7);
+    }
+    if (row === 0) { // café: counter with a coffee machine, cups on shelves, stools
+      ctx.fillStyle = '#4a3326';
+      ctx.fillRect(back[0] - 30, back[1] + back[3] - 50, back[2] + 60, 50);
+      ctx.fillStyle = '#b8b8b2';
+      ctx.fillRect(back[0] + 20, back[1] + back[3] - 78, 46, 28);
+      for (let k = 0; k < 2; k++) {
+        ctx.fillStyle = '#5a3a26';
+        ctx.fillRect(back[0] + 8, back[1] + 30 + k * 34, back[2] - 16, 5);
+        for (let n = 0; n < 9; n++) {
+          ctx.fillStyle = ['#f4efe4', '#3f6b5a', '#c4583a'][n % 3];
+          ctx.fillRect(back[0] + 16 + n * (back[2] - 32) / 9, back[1] + 16 + k * 34, 10, 13);
+        }
       }
-      ctx.fillStyle = '#d9d2c3';
-      ctx.fillRect(gx + 10, gy + 30, gw - 20, 6);
-    } else { // shop: shelves and a display stand
-      ctx.fillStyle = '#d8d4cc';
-      for (let k = 0; k < 3; k++) ctx.fillRect(gx + 8, gy + 30 + k * 45, gw - 16, 5);
-      for (let k = 0; k < 14; k++) {
-        ctx.fillStyle = `hsl(${Math.floor(rand() * 360)},45%,${45 + Math.floor(rand() * 25)}%)`;
-        ctx.fillRect(gx + 14 + Math.floor(rand() * (gw - 40)), gy + 12 + Math.floor(rand() * 3) * 45, 12, 18);
+      for (let k = 0; k < 4; k++) {
+        const sx = gx + 50 + k * (gw - 100) / 3;
+        ctx.fillStyle = '#2b2b2b';
+        ctx.fillRect(sx - 3, gy + gh - 90, 6, 90);
+        ctx.fillStyle = '#7d4a2c';
+        ctx.beginPath(); ctx.ellipse(sx, gy + gh - 92, 22, 7, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (row === 1) { // restaurant: tables with white cloths and candles, framed pictures
+      for (let k = 0; k < 3; k++) {
+        ctx.fillStyle = '#e8b04a';
+        ctx.fillRect(back[0] + 14 + k * back[2] / 3, back[1] + 22, back[2] / 3 - 28, 34);
+      }
+      for (let k = 0; k < 3; k++) {
+        const tx = gx + 40 + k * (gw - 80) / 3;
+        ctx.fillStyle = '#f4f1ea';
+        ctx.fillRect(tx, gy + gh - 95, (gw - 80) / 3 - 30, 38);
+        ctx.fillStyle = '#d9d4c8';
+        ctx.fillRect(tx, gy + gh - 60, (gw - 80) / 3 - 30, 8);
+        ctx.fillStyle = '#ffd27a';
+        ctx.fillRect(tx + 40, gy + gh - 108, 5, 12);
+      }
+      ctx.fillStyle = 'rgba(255,190,120,0.18)';
+      ctx.fillRect(gx, gy, gw, gh);
+    } else if (row === 2) { // market: shelves of colourful produce and packets
+      for (let k = 0; k < 3; k++) {
+        ctx.fillStyle = '#cfc7b6';
+        ctx.fillRect(back[0], back[1] + 12 + k * 36, back[2], 4);
+        for (let n = 0; n < 16; n++) {
+          ctx.fillStyle = `hsl(${Math.floor(rand() * 360)},65%,${45 + Math.floor(rand() * 20)}%)`;
+          ctx.fillRect(back[0] + 4 + n * back[2] / 16, back[1] + 16 + k * 36 - 18, back[2] / 16 - 3, 18);
+        }
+      }
+      const fruit = ['#d94a2b', '#f2a93b', '#7cb342', '#f4d03f', '#8e44ad', '#e67e22'];
+      for (let k = 0; k < 5; k++) {
+        const cx = gx + 20 + k * (gw - 40) / 5;
+        ctx.fillStyle = '#7a5a36';
+        ctx.fillRect(cx, gy + gh - 70, (gw - 40) / 5 - 10, 70);
+        ctx.fillStyle = fruit[Math.floor(rand() * fruit.length)];
+        for (let n = 0; n < 14; n++) {
+          ctx.beginPath();
+          ctx.arc(cx + 10 + (n % 5) * 14, gy + gh - 72 + Math.floor(n / 5) * 9, 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else { // shop: rails of clothes and a lit display table
+      for (let k = 0; k < 2; k++) {
+        const rx = k ? back[0] + back[2] * 0.55 : back[0] + 10, rw = back[2] * 0.4;
+        ctx.fillStyle = '#9a9a96';
+        ctx.fillRect(rx, back[1] + 30, rw, 3);
+        for (let n = 0; n < 10; n++) {
+          ctx.fillStyle = `hsl(${Math.floor(rand() * 360)},50%,${40 + Math.floor(rand() * 25)}%)`;
+          ctx.fillRect(rx + n * rw / 10, back[1] + 33, rw / 10 - 2, 44);
+        }
+      }
+      ctx.fillStyle = '#efe9dc';
+      ctx.fillRect(gx + gw * 0.25, gy + gh - 80, gw * 0.5, 22);
+      for (let n = 0; n < 6; n++) {
+        ctx.fillStyle = `hsl(${Math.floor(rand() * 360)},55%,50%)`;
+        ctx.fillRect(gx + gw * 0.28 + n * gw * 0.075, gy + gh - 104, gw * 0.05, 24);
       }
     }
-    // Darken the display through the glass and let a reflection cross it at an angle.
-    ctx.fillStyle = 'rgba(22,30,34,0.26)';
+    // Seen through glass by day: a little darker and cooler than the street outside.
+    ctx.fillStyle = 'rgba(16,24,30,0.4)';
     ctx.fillRect(gx, gy, gw, gh);
-    ctx.fillStyle = 'rgba(229,243,243,0.13)';
-    ctx.beginPath();
-    ctx.moveTo(gx + 30, gy);
-    ctx.lineTo(gx + 90, gy);
-    ctx.lineTo(gx + 20, gy + gh);
-    ctx.lineTo(gx - 40, gy + gh);
-    ctx.fill();
-    ctx.strokeStyle = '#d4d3cb';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(gx, gy, gw, gh);
-    ctx.beginPath();
-    ctx.moveTo(gx, gy + 34);
-    ctx.lineTo(gx + gw, gy + 34);
-    ctx.moveTo(W / 2, gy);
-    ctx.lineTo(W / 2, gy + gh);
-    ctx.stroke();
-    glow.fillStyle = ['#ffd9a0', '#ffc27a', '#f4f6ff', '#fff0d0'][row];
+    // The street reflected in the pane: darker buildings low down, bright sky high up, and a
+    // couple of soft diagonal glints.
+    const reflect = ctx.createLinearGradient(0, gy, 0, gy + gh);
+    reflect.addColorStop(0, 'rgba(200,225,245,0.34)');
+    reflect.addColorStop(0.35, 'rgba(160,190,215,0.12)');
+    reflect.addColorStop(0.6, 'rgba(30,36,40,0.06)');
+    reflect.addColorStop(1, 'rgba(10,12,14,0.18)');
+    ctx.fillStyle = reflect;
+    ctx.fillRect(gx, gy, gw, gh);
+    for (const [x0, w] of [[0.15, 70], [0.62, 36]]) {
+      ctx.fillStyle = 'rgba(235,245,250,0.12)';
+      ctx.beginPath();
+      ctx.moveTo(gx + gw * x0, gy);
+      ctx.lineTo(gx + gw * x0 + w, gy);
+      ctx.lineTo(gx + gw * x0 + w - 160, gy + gh);
+      ctx.lineTo(gx + gw * x0 - 160, gy + gh);
+      ctx.fill();
+    }
+    ctx.restore();
+    // Glazing bars: a transom across the top and a mullion in the middle, with a thin
+    // highlight on their top edges.
+    ctx.fillStyle = ['#2b2420', '#3a1f1b', '#1f2b24', '#23272d'][row];
+    ctx.fillRect(gx, gy + 64, gw, 10);
+    ctx.fillRect(W / 2 - 5, gy, 10, gh);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(gx, gy + 64, gw, 2);
+    ctx.fillRect(gx - 4, gy - 4, gw + 8, 3);
+    // Stall riser panel lines and a stone sill.
+    ctx.fillStyle = '#b9b2a4';
+    ctx.fillRect(0, gy + gh, W, 10);
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 3;
+    for (let k = 0; k < 4; k++) ctx.strokeRect(gx + 8 + k * (gw - 16) / 4, gy + gh + 22, (gw - 16) / 4 - 16, 34);
+    glow.fillStyle = room.light;
     glow.fillRect(gx, gy, gw, gh);
   }
   const map = texture(c);
   map.wrapT = THREE.ClampToEdgeWrapping;
+  map.generateMipmaps = true;
   const emissiveMap = texture(e);
   emissiveMap.wrapT = THREE.ClampToEdgeWrapping;
   return { map, emissiveMap };

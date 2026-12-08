@@ -362,9 +362,12 @@ export function buildBuildings(layout, root, quality = {}) {
   };
   const front = BT.shopfrontAtlas(500);
   const shopfrontMaterial = new THREE.MeshStandardMaterial({
-    map: front.map, emissiveMap: front.emissiveMap, emissive: '#ffffff', emissiveIntensity: 0.05, roughness: 0.35, metalness: 0.1,
+    // Glossy glass over a lit room: shops keep their lights on by day, so the interior glows a
+    // little through the pane while the sky reflects softly on top.
+    map: front.map, emissiveMap: front.emissiveMap, emissive: '#ffffff', emissiveIntensity: 0.08, roughness: 0.16, metalness: 0,
+    envMapIntensity: 0.45,
   });
-  nightMaterials.push({ material: shopfrontMaterial, max: 0.9, min: 0.05 });
+  nightMaterials.push({ material: shopfrontMaterial, max: 0.9, min: 0.08 });
   const signMaterial = new THREE.MeshStandardMaterial({
     map: atlas.texture, emissiveMap: atlas.texture, emissive: '#ffffff', emissiveIntensity: 0.1, roughness: 0.4,
   });
