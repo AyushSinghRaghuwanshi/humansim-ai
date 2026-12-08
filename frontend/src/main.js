@@ -44,6 +44,7 @@ import { PostFx } from './world/postfx.js';
 import { StreetLights } from './world/streetLights.js';
 import { Wallet } from './economy/wallet.js';
 import { PlayerHands, Pocket } from './economy/inventory.js';
+import { Gesture } from './characters/gestures.js';
 import { Pickups } from './economy/pickups.js';
 import { Police } from './police/police.js';
 import { Missions } from './missions/missions.js';
@@ -418,29 +419,30 @@ async function start() {
     } else if (reply.action) actions[reply.action]?.();
     hud.showPlayerDialogue('', { heard: said, reply: `${npc.name}: ${reply.line}`, seconds: 5 });
   };
-  // A gesture the resident agreed to in conversation: they step in close if it needs it, both
-  // face each other and both make it.
-  const GESTURE_GAP = { handshake: 0.85, hug: 0.62 };
-  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  // A gesture the resident agreed to in conversation: the resident steps in to the right distance,
+  // both face each other and make it together (see characters/gestures.js), then step apart.
+  let together = null;
   const gesture = async (npc, kind, turn) => {
-    const gap = GESTURE_GAP[kind];
-    if (gap) {
-      const from = npc.position.clone();
-      const away = new THREE.Vector3(from.x - player.position.x, 0, from.z - player.position.z);
-      if (away.length() > 3) return;
-      const to = player.position.clone().add(away.setLength(gap));
-      to.y = from.y;
-      for (let step = 1; step <= 8 && active(turn); step++) {
-        npc.position.lerpVectors(from, to, step / 8);
-        await pause(40);
-      }
-    }
-    if (!active(turn)) return;
-    player.heading = Math.atan2(npc.position.x - player.position.x, npc.position.z - player.position.z);
-    npc.body.play(kind);
-    player.body.play(kind);
-    await pause(npc.body.moveLength(kind) * 1000);
+    if (Math.hypot(npc.position.x - player.position.x, npc.position.z - player.position.z) > 3) return;
+    const resident = {
+      body: npc.body, position: npc.position,
+      face: (yaw) => { npc.targetHeading = npc.heading = yaw; npc.body.object3d.rotation.y = yaw; },
+    };
+    together = new Gesture(kind, { body: player.body, position: player.position, face: (yaw) => { player.heading = yaw; } }, resident);
+    const current = together;
+    const stop = () => current.end();
+    turn.signal.addEventListener('abort', stop, { once: true });
+    await current.finished;
+    turn.signal.removeEventListener('abort', stop);
+    if (together === current) together = null;
   };
+  // Each frame, before the two bodies are moved and posed.
+  const stepGesture = (dt) => {
+    if (together && !together.update(dt)) together = null;
+  };
+  // While a gesture is under way the player stands still, and the two may touch.
+  const apart = (colliders) => (together ? colliders.filter((c) => !together.isPartner(c)) : colliders);
+
   const talkTo = (npc) => converse(npc, null, chatTrace?.(npc.name, 'greeting'), beginTalk(npc));
   // Typing to a resident (Enter): the resident stops and waits while you type.
   const sayBox = document.getElementById('say-box');
@@ -720,9 +722,10 @@ async function start() {
         director.update(dt, dayNight.hours);
         npcs.update(dt, room.streetObserver, false, quality.fogFar, room.outside);
         childWalkers.update(dt, room.outside);
+        stepGesture(dt);
         interiors.update(dt);
         hands.update(dt);
-        player.update(dt, view.facingYaw, room.collision, () => 0, room.people.colliders(), !interiors.transition);
+        player.update(dt, view.facingYaw, room.collision, () => 0, apart(room.people.colliders()), !interiors.transition && !together);
         hud.setClock(dayNight.clockString, dayNight.hours < 6 || dayNight.hours >= 20);
         hud.setHealth(player.health);
       }
@@ -736,9 +739,10 @@ async function start() {
     let jobPrompt = null;
     view.lookBack = input.keys.has('KeyC');
     if (playing && !driving.driving) {
+      stepGesture(dt);
       hands.update(dt);
-      player.update(dt, view.facingYaw, playerCollision, city.heightAt, [...npcs.colliders(), ...traffic.colliders()],
-        !inspector.following && !interiors.transition);
+      player.update(dt, view.facingYaw, playerCollision, city.heightAt, apart([...npcs.colliders(), ...traffic.colliders()]),
+        !inspector.following && !interiors.transition && !together);
     }
     const carPrompt = playing ? driving.update(dt) : null;
     // The loop: half way through an outbound tunnel you are carried to the matching tunnel on

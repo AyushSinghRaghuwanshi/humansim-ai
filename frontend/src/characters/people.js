@@ -175,10 +175,11 @@ function lean(bone, axis, angle) {
 
 import { bodyLanguage, chooseFall, fallCurve, movementProfile } from './motion.js';
 import { seededRandom } from '../world/random.js';
+import { envelope, handTargets } from './gestures.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const MOVE_LENGTH = { punch: 0.62, pull: 0.9, flinch: 0.5, fall: 0.7, stand: 0.6, cuffed: 1, cuffing: 1.2,
-  handshake: 2.2, wave: 1.8, hug: 2.6, give: 1.3, drink: 4, eat: 4 };
+  give: 1.3, drink: 4, eat: 4 };
 // Up to full strength over the first `edge` of a move, held, and back down over the last.
 const held = (t, edge = 0.15) => ease(Math.min(t / edge, (1 - t) / edge, 1));
 const FADE = 0.15;
@@ -237,6 +238,8 @@ export class Person {
     this.seated = false;
     this.cheering = 0;
     this.shot = null; // the coded move playing now: {move, t, length, hold}
+    this.gesture = null; // a gesture with someone else: {kind, t, partner} (see gestures.js)
+    this.forcedSpeed = null; // when set, the legs walk at this speed whatever the caller says
     this.topple = 0; // 0 standing, 1 flat on their back
     this.toppleTarget = 0;
     this.frame = 0;
@@ -344,11 +347,17 @@ export class Person {
   }
 
   gripWithRightHand(target, weight) {
-    if (weight <= 0) return;
     const { rUpper, rFore, rHand } = this.bones;
-    const shoulder = rUpper.getWorldPosition(new THREE.Vector3());
-    const elbow = rFore.getWorldPosition(new THREE.Vector3());
-    const wrist = rHand.getWorldPosition(new THREE.Vector3());
+    this.reach(rUpper, rFore, rHand, target, weight);
+  }
+
+  // Bend an arm so its hand reaches `target` (world space). The elbow points along `pole` if
+  // given, otherwise stays on the side it is on in the underlying pose.
+  reach(upper, fore, hand, target, weight, pole = null) {
+    if (weight <= 0) return;
+    const shoulder = upper.getWorldPosition(new THREE.Vector3());
+    const elbow = fore.getWorldPosition(new THREE.Vector3());
+    const wrist = hand.getWorldPosition(new THREE.Vector3());
     const upperLength = elbow.distanceTo(shoulder);
     const foreLength = wrist.distanceTo(elbow);
     const reach = target.clone().sub(shoulder);
@@ -356,8 +365,7 @@ export class Person {
     if (distance < 1e-5) return;
     reach.divideScalar(distance);
 
-    // Keep the elbow on the same side of the reach line as in the underlying pose.
-    const bend = elbow.sub(shoulder);
+    const bend = pole ? pole.clone() : elbow.sub(shoulder);
     bend.addScaledVector(reach, -bend.dot(reach));
     if (bend.lengthSq() < 1e-8) {
       bend.crossVectors(reach, this.object3d.getWorldDirection(new THREE.Vector3()));
@@ -367,9 +375,35 @@ export class Person {
     const along = (upperLength ** 2 + extension ** 2 - foreLength ** 2) / (2 * extension);
     const offset = Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2));
     const upperDirection = bend.normalize().multiplyScalar(offset).addScaledVector(reach, along).normalize();
-    aim(rUpper, rFore, upperDirection, weight);
-    const foreDirection = wrist.copy(shoulder).addScaledVector(reach, extension).sub(rFore.getWorldPosition(elbow)).normalize();
-    aim(rFore, rHand, foreDirection, weight);
+    aim(upper, fore, upperDirection, weight);
+    const foreDirection = wrist.copy(shoulder).addScaledVector(reach, extension).sub(fore.getWorldPosition(new THREE.Vector3())).normalize();
+    aim(fore, hand, foreDirection, weight);
+  }
+
+  // A gesture with someone else (gestures.js decides where the hands go; this bends the body).
+  poseGesture({ kind, t, partner }) {
+    const b = this.bones;
+    const turn = this.object3d.getWorldQuaternion(new THREE.Quaternion());
+    const dir = (x, y, z) => new THREE.Vector3(x, y, z).normalize().applyQuaternion(turn);
+    const side = new THREE.Vector3(1, 0, 0).applyQuaternion(turn);
+    if (kind === 'wave') {
+      // The right arm raised out to the side, the forearm upright, the hand swinging side to side.
+      const k = envelope(t, 0.15, 0.15);
+      const swing = Math.sin(t * Math.PI * 2 * 3.5) * envelope(t, 0.25, 0.25);
+      aim(b.rUpper, b.rFore, dir(-0.85, 0.5, 0.15), k);
+      aim(b.rFore, b.rHand, dir(-0.15 + 0.5 * swing, 1, 0.2), k);
+      lean(b.head, UP, -0.15 * k);
+      return;
+    }
+    const lean_ = kind === 'hug' ? 0.12 : 0.05;
+    const k = envelope(t, 0.2, 0.2);
+    lean(b.spine, side, lean_ * k);
+    // In a hug each turns their head away to their own right, cheek past cheek.
+    if (kind === 'hug') lean(b.head, UP, -0.45 * k);
+    for (const { hand, target, pole, weight } of handTargets(kind, t, this, partner)) {
+      if (hand === 'right') this.reach(b.rUpper, b.rFore, b.rHand, target, weight, pole);
+      else this.reach(b.lUpper, b.lFore, b.lHand, target, weight, pole);
+    }
   }
 
   get busy() {
@@ -379,8 +413,9 @@ export class Person {
   // `every`: animate on one frame in this many. People far away or off screen don't need
   // their bones posed sixty times a second; the time they skip is caught up in one step.
   update(dt, speed, every = 1) {
+    if (this.forcedSpeed != null) speed = this.forcedSpeed;
     this.saved += dt;
-    if (++this.frame < every && !this.shot && this.topple === this.toppleTarget && !this.rise) return;
+    if (++this.frame < every && !this.shot && !this.gesture && this.forcedSpeed == null && this.topple === this.toppleTarget && !this.rise) return;
     this.frame = 0;
     dt = this.saved;
     this.saved = 0;
@@ -412,7 +447,7 @@ export class Person {
     a.walk.setEffectiveTimeScale((this.speed < 0 ? -1 : 1) * THREE.MathUtils.clamp(s / (this.walkSpeed * this.height), 0.5, 2));
     a.run.setEffectiveTimeScale(THREE.MathUtils.clamp(s / (this.runSpeed * this.height), 0.7, 1.8));
     this.mixer.update(dt);
-    if (!this.shot && !this.fall && !this.seated) this.expressBody(dt);
+    if (!this.shot && !this.gesture && !this.fall && !this.seated) this.expressBody(dt);
 
     if (this.shot) {
       const shot = this.shot;
@@ -421,6 +456,7 @@ export class Person {
       this.pose(shot.move, t);
       if (t >= 1 && !shot.hold) this.shot = null;
     }
+    if (this.gesture) this.poseGesture(this.gesture);
     this.placeProp();
 
     if (this.fall) this.animateFall(dt);
@@ -584,26 +620,6 @@ export class Person {
       aim(b.lFore, b.lHand, dir(-0.75, -0.2, -0.6), k);
       aim(b.rFore, b.rHand, dir(0.75, -0.2, -0.6), k);
       lean(b.head, side, 0.2 * k);
-    } else if (move === 'wave') {
-      // Right hand raised beside the head, waving side to side.
-      const k = held(t);
-      aim(b.rUpper, b.rFore, dir(-0.75, 0.3, 0.25), k);
-      aim(b.rFore, b.rHand, dir(-0.2 + 0.4 * Math.sin(t * Math.PI * 8), 1, 0.15), k);
-    } else if (move === 'handshake') {
-      // Right hand forward at waist height, pumped up and down a few times.
-      const k = held(t, 0.2);
-      const pump = Math.sin(Math.max(0, t - 0.25) * Math.PI * 10) * bump(t, 0.25, 0.4, 0.8) * 0.25;
-      aim(b.rUpper, b.rFore, dir(-0.12, -0.8, 0.6), k);
-      aim(b.rFore, b.rHand, dir(0.18, pump, 1), k);
-      lean(b.spine, side, 0.08 * k);
-    } else if (move === 'hug') {
-      // Both arms round the other person, leaning in.
-      const k = held(t, 0.2);
-      aim(b.lUpper, b.lFore, dir(0.4, -0.15, 0.9), k);
-      aim(b.rUpper, b.rFore, dir(-0.4, -0.1, 0.9), k);
-      aim(b.lFore, b.lHand, dir(-0.95, 0, 0.3), k);
-      aim(b.rFore, b.rHand, dir(0.95, 0.05, 0.3), k);
-      lean(b.spine, side, 0.14 * k);
     } else if (move === 'give') {
       // Holding something out in front with the right hand.
       const k = held(t, 0.3);
