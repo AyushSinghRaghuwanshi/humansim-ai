@@ -33,6 +33,19 @@ export class DayNight {
     u.cloudCoverage.value = this.clouds ? 0.42 : 0;
     u.cloudDensity.value = 0.33;
     u.cloudElevation.value = 0.43;
+    // The physical sky turns almost white at midday on screen. Sunny open-world games show a
+    // deep, saturated blue overhead fading to a pale horizon, so grade the sky's own output:
+    // more saturation and a little less brightness towards the zenith. No extra pass.
+    u.skySaturation = { value: 2.1 };
+    u.skyGain = { value: 0.42 };
+    this.sky.material.fragmentShader = this.sky.material.fragmentShader
+      .replace('void main() {', 'uniform float skySaturation;\nuniform float skyGain;\nvoid main() {')
+      .replace('gl_FragColor = vec4( texColor, 1.0 );', `{
+        float up = smoothstep( 0.0, 0.3, direction.y );
+        float luma = dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) );
+        texColor = max( mix( vec3( luma ), texColor, mix( 1.7, skySaturation, up ) ), 0.0 ) * mix( 0.6, skyGain, up );
+      }
+      gl_FragColor = vec4( texColor, 1.0 );`);
 
     // The Sky shader turns pitch black once the sun sets, so at night we swap in a flat
     // navy background and some stars.
@@ -71,9 +84,9 @@ export class DayNight {
     scene.add(this.moon.target);
 
     // Clear air: the haze starts well out and only closes in at the skyline.
-    scene.fog = new THREE.Fog('#b4cde2', quality.fogFar * 0.42, quality.fogFar * 1.6);
+    scene.fog = new THREE.Fog('#a3c4e6', quality.fogFar * 0.5, quality.fogFar * 1.6);
     this.sunDir = new THREE.Vector3();
-    this.fogDay = new THREE.Color('#b4cde2');
+    this.fogDay = new THREE.Color('#a3c4e6');
     this.fogRain = new THREE.Color('#a8b2b7');
     this.fogDusk = new THREE.Color('#f0b58a');
     this.fogNight = new THREE.Color('#0b1430');

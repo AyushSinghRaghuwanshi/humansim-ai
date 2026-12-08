@@ -92,9 +92,14 @@ export function buildProps(layout, root, { shadows }) {
       new THREE.CylinderGeometry(0.058, 0.1, 1.4, 6).rotateZ(0.62).translate(-0.38, 2.76, -0.21),
     ]);
     scatter(branches, bark, trees);
-    // A dark inner mass behind the leaf cards, so the crown reads as dense from a distance.
-    const inner = mergeGeometries(lobes.map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r * 0.42, 1).translate(x, y, z)));
-    scatter(inner, new THREE.MeshStandardMaterial({ color: '#2e4a24', roughness: 1 }), trees);
+    // An inner mass behind the leaf cards, so the crown reads as dense from a distance. It is
+    // covered in leaves (darker, as in the shade inside a real canopy), so it never shows as a
+    // smooth ball.
+    const inner = mergeGeometries(lobes.map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r * 0.5, 1).translate(x, y, z)));
+    const innerLeaves = TX.canopyTexture().clone();
+    innerLeaves.repeat.set(3, 2);
+    innerLeaves.needsUpdate = true;
+    scatter(inner, new THREE.MeshStandardMaterial({ map: innerLeaves, color: '#dfe8cf', roughness: 1 }), trees);
     const leaves = scatter(crown, new THREE.MeshStandardMaterial({ map: TX.foliageTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9 }), trees);
     const palette = ['#e6efd6', '#f2f0cf', '#dfeedd', '#eef2c9', '#d9e6cc', '#f4ead0'].map((hex) => new THREE.Color(hex));
     trees.forEach((_, i) => leaves.setColorAt(i, palette[i % palette.length]));

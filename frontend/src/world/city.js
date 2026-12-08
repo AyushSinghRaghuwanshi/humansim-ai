@@ -46,7 +46,12 @@ function lawnGeometry(w, d, cx, y, cz, tile) {
 }
 
 function grassMaterial() {
-  return new THREE.MeshStandardMaterial({ map: TX.grassTexture(), color: '#a3ad8c', roughness: 1, vertexColors: true });
+  // Lawns lie a few millimetres above the paving slab under them; the polygon offset keeps the
+  // slab from flickering through in jagged steps when seen from far away.
+  return new THREE.MeshStandardMaterial({
+    map: TX.grassTexture(), color: '#a3ad8c', roughness: 1, vertexColors: true,
+    polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -6,
+  });
 }
 
 // Short tufts of blades standing up from park lawns (crossed cards, lit like the ground), kept
@@ -277,6 +282,7 @@ function addBlocks(layout, root) {
   // A bigger town has dozens of blocks, so all slabs go in one mesh and all lawns in another.
   const slabs = [];
   const lawns = [];
+  let parkPaving = null;
   const kerbs = [];
   for (const blk of layout.blocks) {
     const w = blk.x1 - blk.x0, d = blk.z1 - blk.z0;
@@ -299,7 +305,10 @@ function addBlocks(layout, root) {
         const uv = g.attributes.uv, pos = g.attributes.position;
         for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i), pos.getZ(i)); // metres
       }
-      const walkways = new THREE.Mesh(mergeGeometries(paths), paving);
+      // Drawn in front of the lawn (which is itself pulled in front of the slab, see grassMaterial).
+      parkPaving ??= paving.clone();
+      Object.assign(parkPaving, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -12 });
+      const walkways = new THREE.Mesh(mergeGeometries(paths), parkPaving);
       walkways.position.set(cx, kerbHeight + 0.012, cz);
       walkways.receiveShadow = true;
       root.add(walkways);

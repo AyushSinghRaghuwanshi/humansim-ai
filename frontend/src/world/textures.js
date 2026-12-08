@@ -403,6 +403,41 @@ export function foliageTexture() {
   return t;
 }
 
+// A solid, seamless canopy of leaves for crowns seen from further away and the dense middle
+// of nearby ones: dark gaps between overlapping leaves, lighter leaves on top, no holes.
+let canopy = null;
+export function canopyTexture() {
+  if (canopy) return canopy;
+  const size = 256;
+  const [c, ctx] = canvas(size, size);
+  const rand = seededRandom(7741);
+  ctx.fillStyle = '#24381c';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 5200; i++) {
+    const x = rand() * size, y = rand() * size;
+    const light = 0.45 + 0.75 * rand() * rand() + 0.25 * (i / 5200);
+    const hue = rand();
+    const [r, g, b] = hue < 0.15 ? [104, 134, 50] : hue < 0.35 ? [58, 104, 52] : [72, 118, 44];
+    ctx.fillStyle = `rgb(${Math.round(r * light)},${Math.round(g * light)},${Math.round(b * light)})`;
+    const len = 3 + rand() * 4, wid = 1.6 + rand() * 1.6, a = rand() * Math.PI;
+    // Draw wrapped copies so the texture tiles without seams.
+    for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) {
+      if (x + dx < -8 || x + dx > size + 8 || y + dy < -8 || y + dy > size + 8) continue;
+      ctx.save();
+      ctx.translate(x + dx, y + dy);
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(-len, 0);
+      ctx.quadraticCurveTo(0, -wid, len, 0);
+      ctx.quadraticCurveTo(0, wid, -len, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  canopy = texture(c);
+  return canopy;
+}
+
 export function barkTexture() {
   const [c, ctx] = canvas(64, 128);
   const rand = seededRandom(9683);

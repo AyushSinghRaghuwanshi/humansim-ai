@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seededRandom } from './random.js';
-import { photoMaterial } from './textures.js';
+import { photoMaterial, canopyTexture } from './textures.js';
 import { townRingRoad } from './ringRoad.js';
 import { addHospital, hospitalSite } from './hospital.js';
 
@@ -200,11 +200,20 @@ export function addScenery(layout, root, quality) {
     }
   }
   const trunks = batch(new THREE.CylinderGeometry(0.6, 1, 1, 5), trees.length);
-  const crowns = batch(new THREE.IcosahedronGeometry(1, 1), trees.length);
+  // Crowns: a lumpy cluster of leaf-covered lobes, so the hillside trees read as foliage
+  // rather than smooth green balls. Three low-poly lobes (240 triangles) keep hundreds of
+  // distant trees cheap to draw.
+  const lobes = [[0, 0.12, 0, 0.8], [0.5, -0.15, 0.22, 0.62], [-0.45, -0.12, -0.3, 0.64]];
+  const crownShape = mergeGeometries(lobes.map(([lx, ly, lz, r]) => new THREE.IcosahedronGeometry(r, 1).translate(lx, ly, lz)));
+  const crowns = batch(crownShape, trees.length);
+  const leafMap = canopyTexture().clone();
+  leafMap.repeat.set(4, 2);
+  leafMap.needsUpdate = true;
+  crowns.material = new THREE.MeshStandardMaterial({ map: leafMap, roughness: 1 });
   trees.forEach(({ x, y, z, height, yaw }, i) => {
     place(trunks, i, x, y + height * 0.24, z, 0.19, height * 0.56, 0.19, yaw, '#61533f');
-    place(crowns, i, x, y + height * 0.72, z, height * 0.35, height * 0.46, height * 0.34, yaw,
-      ['#466143', '#536d49', '#5e754d', '#687b4f'][i % 4]);
+    place(crowns, i, x, y + height * 0.72, z, height * 0.4, height * 0.46, height * 0.4, yaw,
+      ['#c9d9b4', '#d8e2bc', '#e4e6c2', '#bccfa8'][i % 4]);
   });
   addRingSigns(roads.links, root, surface);
   const loop = addTunnels(tunnels, root, boxes, blockers);
