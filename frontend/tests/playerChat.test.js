@@ -231,9 +231,9 @@ test('a shopkeeper settles a sale at the till before saying they will fetch it',
   const fetcher = async (url, init) => { prompts.push(JSON.parse(init.body)); return calls.shift()(url, init); };
   const { chat } = setup(fetcher);
   const reply = await chat.reply(staff, 'A tea, please.', { ...where, venue: cafe, decideOrder: till(10) });
-  assert.match(prompts[0].prompt, /\[tea\] a cup of tea, \$3, 4 left/);
+  assert.match(prompts[0].prompt, /\[tea\] a cup of tea, £3, 4 left/);
   assert.ok(prompts[0].format.properties.order, 'the first reply says what is being bought');
-  assert.match(prompts[1].prompt, /buying a cup of tea for \$3\. You will go and get it/);
+  assert.match(prompts[1].prompt, /buying a cup of tea for £3\. You will go and get it/);
   assert.equal(prompts[1].format.properties.order, undefined, 'the sale is not asked about again');
   assert.equal(reply.order.id, 'tea');
   assert.equal(reply.line, 'Coming right up, I will get your tea.');
@@ -247,7 +247,7 @@ test('a sale the player cannot afford is refused in words, and nothing is fetche
   const fetcher = async (url, init) => { prompts.push(JSON.parse(init.body).prompt); return calls.shift()(url, init); };
   const { chat } = setup(fetcher);
   const reply = await chat.reply(staff, 'A tea, please.', { ...where, venue: cafe, decideOrder: till(2) });
-  assert.match(prompts[1], /they only have \$2, which is not enough/);
+  assert.match(prompts[1], /they only have £2, which is not enough/);
   assert.equal(reply.order, null);
 });
 

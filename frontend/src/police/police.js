@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Wanderer } from '../npc/wanderers.js';
 import { POLICE_OUTFITS } from '../characters/people.js';
-import { arrestFine } from '../economy/rules.js';
+import { arrestFine, formatPrice } from '../economy/rules.js';
 import { NPC_PUNCH_DAMAGE } from '../combat/rules.js';
 import { canArrest } from './arrestRules.js';
 import { WalkingDistances, beat, dispatch, patrolZones } from './dispatch.js';
@@ -383,7 +383,7 @@ export class Police {
       officer.body.reset();
       officer.setState('patrol');
       this.hud.fade(false);
-      this.hud.showNotice(`Busted. Fined $${a.fine} at ${this.station.name}`);
+      this.hud.showNotice(`Busted. Fined ${formatPrice(a.fine)} at ${this.station.name}`);
       this.arrest = null;
     }
   }

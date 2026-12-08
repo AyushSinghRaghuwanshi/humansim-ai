@@ -1,4 +1,4 @@
-import { STARTING_CASH } from './rules.js';
+import { pence, STARTING_CASH } from './rules.js';
 
 // The player's cash. Saved in the browser, so it survives a reload.
 const KEY = 'humansim.wallet.v1';
@@ -12,13 +12,13 @@ export class Wallet {
   }
 
   earn(amount) {
-    this.cash += amount;
+    this.cash = pence(this.cash + amount);
     this.changed(amount);
   }
 
   spend(amount) {
-    const paid = Math.min(this.cash, amount);
-    this.cash -= paid;
+    const paid = pence(Math.min(this.cash, amount));
+    this.cash = pence(this.cash - paid);
     this.changed(-paid);
     return paid;
   }

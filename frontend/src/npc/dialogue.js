@@ -1,5 +1,6 @@
 import { backgroundFetch, LOCAL_MODEL } from './modelGate.js';
 import { naturalVoice } from './naturalVoice.js';
+import { DOLLARS, spokenMoney } from '../economy/rules.js';
 // What residents say. Every line is built from the speaker's own state: personality shapes how
 // they talk, and their memories, needs, mood and history with the player decide what they talk
 // about. A resident can only mention a closure or a hazard they saw themselves or were told about,
@@ -151,7 +152,7 @@ export function validateModelReply(raw, facts) {
     return null;
   }
   const line = typeof reply?.line === 'string' ? reply.line.trim() : '';
-  if (!line || line.length > 240 || /[\n<>{}]|https?:|```/.test(line)) return null;
+  if (!line || line.length > 240 || /[\n<>{}]|https?:|```/.test(line) || DOLLARS.test(line)) return null;
   if (!INTENTS.includes(reply.intent)) return null;
   // It may not invent closures: any "closed/shut" claim needs a closure fact behind it.
   if (/\b(closed|shut)\b/i.test(line) && !facts.some((f) => f.kind === 'closure')) return null;
@@ -303,6 +304,7 @@ let naturalSlowUntil = 0;
 // queue: wait for the current line instead of cutting it off (conversations between residents).
 export function speak(text, resident, { gender = null, queue = false, localOnly = false, onStart, onEnd, signal } = {}) {
   if (signal?.aborted) return false;
+  text = spokenMoney(text); // "£3.20" is said "3 pounds 20".
   let stops = [];
   let ended = false;
   const finish = (error) => {

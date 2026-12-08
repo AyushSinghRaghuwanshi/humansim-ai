@@ -4,6 +4,8 @@
 // collides or changes where residents walk or sit.
 import * as THREE from 'three';
 import { seededRandom } from './random.js';
+import { catalogue } from '../economy/shopCatalogue.js';
+import { formatPrice } from '../economy/rules.js';
 
 function canvasTexture(w, h, paint) {
   const c = document.createElement('canvas');
@@ -50,12 +52,12 @@ function artwork(rand) {
   });
 }
 
-function menuBoard(kind) {
-  const items = kind === 'pub'
-    ? [['Ale (pint)', '4.20'], ['Cider', '4.40'], ['Pie & mash', '9.50'], ['Crisps', '1.20']]
-    : kind === 'restaurant'
-      ? [['Soup of the day', '5.50'], ['Pasta', '11.00'], ['Fish & chips', '12.50'], ['Pudding', '5.00']]
-      : [['Flat white', '2.80'], ['Tea', '1.90'], ['Toastie', '4.50'], ['Cake', '3.20']];
+// The board lists what the place actually sells, at its prices.
+function menuBoard(kind, name) {
+  const items = catalogue(kind, name).slice(0, 4).map((item) => {
+    const label = item.name.replace(/^(a|an|a cup of|a glass of|a bottle of|a can of|a slice of|a packet of) /, '');
+    return [label[0].toUpperCase() + label.slice(1), formatPrice(item.price)];
+  });
   return canvasTexture(512, 320, (ctx, w, h) => {
     ctx.fillStyle = '#23292a';
     ctx.fillRect(0, 0, w, h);
@@ -71,7 +73,7 @@ function menuBoard(kind) {
       ctx.textAlign = 'left';
       ctx.fillText(name, 40, 120 + i * 48);
       ctx.textAlign = 'right';
-      ctx.fillText(`$${price}`, w - 40, 120 + i * 48);
+      ctx.fillText(price, w - 40, 120 + i * 48);
     });
   });
 }
@@ -140,7 +142,7 @@ export function roomDressing(kind, building, width, depth) {
   }
 
   if (['cafe', 'restaurant', 'pub'].includes(kind)) {
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.2), new THREE.MeshStandardMaterial({ map: menuBoard(kind), roughness: 0.85 }));
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.2), new THREE.MeshStandardMaterial({ map: menuBoard(kind, building.name), roughness: 0.85 }));
     board.position.set(1.7, 1.95, -(halfD - 0.13));
     group.add(board);
   }

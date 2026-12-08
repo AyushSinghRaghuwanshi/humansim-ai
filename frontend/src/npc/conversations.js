@@ -1,3 +1,4 @@
+import { DOLLARS } from '../economy/rules.js';
 import { backgroundFetch, LOCAL_MODEL } from './modelGate.js';
 // Residents talking to each other. When two residents stop to chat near the camera, they have a
 // short conversation about something one of them actually knows: family news, a shut café, a
@@ -149,7 +150,7 @@ export function validateConversation(raw, ctx, knownNames = []) {
   for (const [i, line] of reply.lines.entries()) {
     if (!line || !['A', 'B'].includes(line.speaker) || typeof line.text !== 'string') return null;
     const text = line.text.trim();
-    if (!text || text.length > 160) return null;
+    if (!text || text.length > 160 || DOLLARS.test(text)) return null;
     if (i > 0 && line.speaker === reply.lines[i - 1].speaker) return null;
     lines.push({ speaker: line.speaker, text });
   }

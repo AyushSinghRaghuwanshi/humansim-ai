@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PICKUP_RANGE, PICKUP_LIFETIME } from './rules.js';
+import { formatPrice, PICKUP_RANGE, PICKUP_LIFETIME } from './rules.js';
 
 // Cash lying on the ground: a little green bundle that bobs and spins until you walk over
 // it. Knocked-out people drop whatever they were carrying.
@@ -41,7 +41,7 @@ export class Pickups {
         if (near && canCollect) {
           this.wallet.earn(item.amount);
           this.sounds.cash?.();
-          this.hud.showNotice(`Picked up $${item.amount}`);
+          this.hud.showNotice(`Picked up ${formatPrice(item.amount)}`);
         }
         this.scene.remove(item.object);
         this.items.splice(i, 1);

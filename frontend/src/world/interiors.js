@@ -7,6 +7,7 @@ import { RoomPeople } from './roomPeople.js';
 import { VenueService } from './venueService.js';
 import { roomDressing } from './roomDressing.js';
 import { handProp } from '../characters/handProps.js';
+import { formatPrice } from '../economy/rules.js';
 
 const WIDTH = 9;
 const DEPTH = 10;
@@ -256,7 +257,7 @@ export class Interiors {
     mode.order = null;
     const prop = actor.body.dropProp();
     if (this.hands) this.hands.receive(sale, prop);
-    this.hud.showNotice(`${actor.name} hands you ${sale.name}. You paid $${sale.price}.`);
+    this.hud.showNotice(`${actor.name} hands you ${sale.name}. You paid ${formatPrice(sale.price)}.`);
   }
 
   prompt() {
@@ -264,7 +265,7 @@ export class Interiors {
       if (this.atExit) return 'E  leave building';
       const actor = this.nearbyTalker();
       const offer = this.offer(this.nearbyTalker(true));
-      return [actor && `E  talk to ${actor.name} · Enter to type · Hold R to speak`, offer && `F  order ${offer.name} · $${offer.price}`].filter(Boolean).join('  ·  ') || null;
+      return [actor && `E  talk to ${actor.name} · Enter to type · Hold R to speak`, offer && `F  order ${offer.name} · ${formatPrice(offer.price)}`].filter(Boolean).join('  ·  ') || null;
     }
     const building = this.nearby();
     if (!building) return null;

@@ -29,12 +29,12 @@ test('the till says whether a sale can go ahead without making it, and each item
   const service = new VenueService({ id: 'books', name: 'Old Mill Books' }, 4, 'shop');
   const world = { minute: 12 * 60, scheduledOpen: () => true, closed: new Map() };
   const wallet = { cash: 5, spend(price) { this.cash -= price; } };
-  assert.deepEqual(service.menu(world).map((i) => [i.id, i.price]), [['book', 8], ['newspaper', 2]]);
+  assert.deepEqual(service.menu(world).map((i) => [i.id, i.price]), [['book', 9], ['newspaper', 1.8]]);
   assert.deepEqual(service.quote(world, 'book', wallet.cash), { ok: false, reason: 'cannot afford', item: service.menu(world)[0], cash: 5 });
   assert.equal(service.quote(world, 'coffee', 50).reason, 'not sold here');
   assert.equal(wallet.cash, 5, 'asking costs nothing');
   assert.equal(service.deliver(world, wallet, 'newspaper').id, 'newspaper');
-  assert.equal(wallet.cash, 3);
+  assert.equal(Math.round(wallet.cash * 100), 320);
   const left = Object.fromEntries(service.menu(world).map((i) => [i.id, i.stock]));
   assert.equal(left.newspaper, 19);
   assert.equal(left.book, 12, 'only what was sold goes down');

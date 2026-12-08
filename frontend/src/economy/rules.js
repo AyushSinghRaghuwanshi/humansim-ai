@@ -23,7 +23,29 @@ export function racePay(secondsLeft) {
 
 export const BOUNTY_PAY = 250;
 
-// The HUD shows money like an old arcade counter: $00000150.
+// Money is pounds and pence (the town is in England), kept to the penny.
+export const pence = (amount) => Math.round(amount * 100) / 100;
+
+// The HUD shows money like an old arcade counter: £000150.00.
 export function formatCash(amount) {
-  return `$${String(Math.max(0, Math.round(amount))).padStart(8, '0')}`;
+  const [pounds, p] = Math.max(0, pence(amount)).toFixed(2).split('.');
+  return `£${pounds.padStart(6, '0')}.${p}`;
+}
+
+// Talk of dollars (or cents) in something a resident says: the town uses pounds and pence.
+export const DOLLARS = /\$|\bdollars?\b|\bbucks\b|\bUSD\b|\bcents?\b/i;
+
+// A price as it is written: £3, £3.20, or 60p under a pound.
+export function formatPrice(amount) {
+  const value = Math.max(0, pence(amount));
+  if (value > 0 && value < 1) return `${Math.round(value * 100)}p`;
+  return Number.isInteger(value) ? `£${value}` : `£${value.toFixed(2)}`;
+}
+
+// A price as it is said aloud: "3 pounds 20", "3 pounds", "60p".
+export function spokenMoney(text) {
+  return text.replace(/£(\d+)(?:\.(\d{2}))?/g, (_, pounds, p) => {
+    const whole = `${pounds} ${pounds === '1' ? 'pound' : 'pounds'}`;
+    return p && p !== '00' ? `${whole} ${Number(p)}` : whole;
+  });
 }

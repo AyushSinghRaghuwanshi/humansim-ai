@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Wanderer } from '../npc/wanderers.js';
 import { OUTFITS } from '../characters/people.js';
-import { deliveryPay, racePay, BOUNTY_PAY } from '../economy/rules.js';
+import { deliveryPay, formatPrice, racePay, BOUNTY_PAY } from '../economy/rules.js';
 
 // Small jobs that pay. Each one starts at a glowing pink marker:
 //   Deliveries  outside a café: take a parcel across town before the clock runs out.
@@ -188,7 +188,7 @@ export class Missions {
     if (passed) {
       this.wallet.earn(pay);
       this.sounds.chime?.();
-      this.hud.showBig('Mission passed', `+$${pay}`);
+      this.hud.showBig('Mission passed', `+${formatPrice(pay)}`);
     } else {
       this.hud.showBig('Mission failed', a.failReason ?? '');
     }

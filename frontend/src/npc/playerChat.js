@@ -8,6 +8,7 @@
 // world rule (applyFeeling).
 import { questionFacts } from './playerQuestions.js';
 import { LOCAL_MODEL } from './modelGate.js';
+import { DOLLARS, formatPrice } from '../economy/rules.js';
 
 const TRAITS = ['openness', 'conscientiousness', 'extraversion', 'agreeableness', 'neuroticism', 'courage', 'empathy', 'risk tolerance'];
 const HISTORY = 10;
@@ -104,8 +105,8 @@ export const chatFields = (facts, actions = ACTIONS, menu = null) => ({
 export function saleNote(sale) {
   if (!sale) return null;
   const { item, ok, reason, cash } = sale;
-  if (ok) return `They are buying ${item.name} for $${item.price}. You will go and get it and hand it to them now: say so.`;
-  if (reason === 'cannot afford') return `They want ${item.name}, which costs $${item.price}, but they only have $${cash ?? 0}, which is not enough. Tell them kindly that it is $${item.price} and they do not have enough money for it.`;
+  if (ok) return `They are buying ${item.name} for ${formatPrice(item.price)}. You will go and get it and hand it to them now: say so.`;
+  if (reason === 'cannot afford') return `They want ${item.name}, which costs ${formatPrice(item.price)}, but they only have ${formatPrice(cash ?? 0)}, which is not enough. Tell them kindly that it is ${formatPrice(item.price)} and they do not have enough money for it.`;
   if (reason === 'sold out') return `They want ${item.name} but you have sold out. Tell them so.`;
   if (reason === 'closed') return 'You are closed and cannot sell anything right now. Tell them so.';
   return 'They asked for something you do not sell here. Tell them so.';
@@ -136,16 +137,17 @@ export function buildChatPrompt({ resident, family, facts, history, said, doing,
     '- You may ask something back, joke, disagree, be wary of a stranger or say you are busy, as fits your personality and mood.',
     '- If they ask something of you (to come along, to wait), say plainly whether you will. Nobody has to.',
     '- Never talk like an assistant or customer service. No emojis, no actions in asterisks. Do not greet them again or repeat yourself.',
+    '- Money here is pounds and pence (£). Never say dollars.',
   ];
   const selling = venue?.staff && venue.menu?.length && !sale;
   if (venue?.staff) {
-    lines.push(venue.menu?.length ? `You work here. What you sell (id, what, price, how many left): ${venue.menu.map((item) => `[${item.id}] ${item.name}, $${item.price}, ${item.stock} left`).join('; ')}.`
+    lines.push(venue.menu?.length ? `You work here. What you sell (id, what, price, how many left): ${venue.menu.map((item) => `[${item.id}] ${item.name}, ${formatPrice(item.price)}, ${item.stock} left`).join('; ')}. Prices are in pounds and pence.`
       : 'You are not selling anything right now.');
     lines.push('- Never say you will fetch, get or bring them something unless you are told below that the sale is going ahead.');
   }
   const fields = [
     '"about": in a few words of your own, what they just asked or want from you.',
-    `"heard": what they mean: ${HEARD.map((h) => `"${h}"`).join(", ")}. Any suggestion to go somewhere together (a walk, a coffee, coming along) is "${INVITATION}"; asking you to stay put or wait for them is "asking you to wait"; asking to shake hands, hug or wave is "friendly chat".`,
+    `"heard": what they mean: ${HEARD.map((h) => `"${h}"`).join(", ")}. Any suggestion to go somewhere together (a walk, a coffee, coming along) is "${INVITATION}"; asking you to stay put or wait for them is "asking you to wait"; asking to shake hands, hug or wave is "friendly chat". Asking what something costs or what you sell is "question".`,
     '"fact": the id of the fact your answer uses (keep its names exactly), or null.',
     ...(selling ? ['"order": if they are asking to buy one of the things you sell now, its id; otherwise null (asking what something costs is not buying it).'] : []),
     '"line": what you say out loud, answering what is in "about".',
@@ -200,6 +202,7 @@ export function checkChatLine(line, { names, allowed, fact = null, said = null, 
   if (EMOJI.test(text)) return 'it had emojis';
   if (/\*[^*]+\*/.test(text)) return 'it had actions in asterisks';
   if (ASSISTANT.test(text)) return 'it sounded like an assistant, not a person';
+  if (DOLLARS.test(text)) return 'it used dollars; money here is pounds and pence (£)';
   if (noSale && PROMISE.test(text)) return 'you said you would get or hand them something, but nothing has been sold';
   if (!/[.!?]["'”’)]*$/.test(text)) return 'the sentence stopped before it was complete';
   for (const word of text.match(/\b[A-Z][a-z]+\b/g) ?? []) {

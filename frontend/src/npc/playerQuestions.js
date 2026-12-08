@@ -1,3 +1,4 @@
+import { DOLLARS } from '../economy/rules.js';
 import { conversationFacts } from './conversations.js';
 import { LOCAL_MODEL } from './modelGate.js';
 import { groundedFacts } from './dialogue.js';
@@ -58,6 +59,7 @@ export function checkReply(line, fact, { names, self }) {
   if (typeof line !== 'string' || !line.trim()) return 'empty reply';
   const text = line.trim();
   if (text.length > MAX_LINE) return 'reply too long';
+  if (DOLLARS.test(text)) return 'reply used dollars';
   const lower = text.toLowerCase();
   if (fact) {
     const missing = fact.keys.find((key) => !lower.includes(key.toLowerCase()));

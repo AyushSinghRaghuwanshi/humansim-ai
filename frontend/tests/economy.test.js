@@ -19,7 +19,8 @@ test('a faster race pays more', () => {
   assert.equal(racePay(-3), racePay(0));
 });
 
-test('cash is shown as eight arcade digits', () => {
-  assert.equal(formatCash(150), '$00000150');
-  assert.equal(formatCash(-5), '$00000000');
+test('cash is shown as an arcade counter in pounds and pence', () => {
+  assert.equal(formatCash(150), '£000150.00');
+  assert.equal(formatCash(46.8), '£000046.80');
+  assert.equal(formatCash(-5), '£000000.00');
 });
