@@ -10,7 +10,16 @@ No install is needed; the policies are small networks run in plain JavaScript.
 For local research, `?town=coventry` loads an OpenStreetMap-derived pedestrian
 layout for a held-out real town. [Coventry layout and licence](docs/COVENTRY.md)
 
-![Evening in the town: a resident walks past a café on a palm-lined street](docs/media/town-evening.jpg)
+![The British town from above, on High graphics](docs/media/town-aerial.jpg)
+
+| | | |
+|---|---|---|
+| ![A parent walks their dog to a crossing](docs/media/town-street-dog.jpg) | ![A bookshop interior](docs/media/town-bookshop.jpg) | ![A school classroom](docs/media/town-school.jpg) |
+| ![The town hospital](docs/media/town-hospital.jpg) | ![A pub interior](docs/media/town-pub.jpg) | ![The resident inspector showing the trained policy's live choice](docs/media/resident-decision.jpg) |
+
+Every shop, café and pub has its own interior. Prices are in pounds, and shopkeepers
+fetch and hand over what you buy. Residents answer what you say, can join you for a
+walk, shake hands or hug, and decide all of this through their trained policy.
 
 ## What the AI does
 
@@ -26,6 +35,8 @@ layout for a held-out real town. [Coventry layout and licence](docs/COVENTRY.md)
 | Town events | Community gatherings, illness, shift changes, café closures and rain, acting only through what residents can perceive | `simulation/events.py`, `frontend/src/npc/townEvents.js` |
 | Police dispatch | Coordinated planner: k-medoids patrol zones and exact officer–incident assignment over walking distance | `frontend/src/police/dispatch.js` |
 | Family life | Households, British names, couples, children, crushes, weddings, babies, splits and affairs that witnesses can reveal, as seeded rules acting through plans | `frontend/src/npc/family.js` |
+| Family decisions | From-scratch MAPPO (29 actions: childcare, school runs, partner time, meals, invitations) trained for 18M decisions per seed on British layouts; chosen trips carry on until arrival | `training/train_family.py`, `frontend/src/npc/familyDecisions.js` |
+| Communities | Learned invitations and meetups at real venues, with hunger in the reward and repeat places | `frontend/src/npc/community.js`, [docs/COMMUNITY_EXPERIMENT.md](docs/COMMUNITY_EXPERIMENT.md) |
 | Conversations | Residents talk to each other about what they actually know; optional local LLM with a grounding validator; British voices | `frontend/src/npc/conversations.js` |
 | Explainability | Inspector with decision reasons, feature-group ablations, input sweeps, relationship graph and town timeline | `frontend/src/ui/residentInspector.js` |
 
@@ -50,9 +61,14 @@ Every number below is in `experiments/`. Hypotheses were written in
 | Does coordinated police dispatch beat nearest-officer? (round 7b) | Yes, under heavy load: responses 76 s faster [55, 99] and 33 points more incidents reached within 4 minutes (20 paired seeds, p = 0.0001) |
 | Is LLM dialogue grounded? | Raw 1.5B replies kept the key fact only 16.7% of the time. With the grounding validator, 95% of what players see is grounded (median latency 766 ms) |
 | Can a 1.5B LLM write grounded resident conversations? | 65% of its conversations pass the grounding validator (40 cases); the rest fall back to templates. Median 1.35 s locally |
+| Do learned parents look after their children? (H35–H37, 3 seeds × 18M decisions) | Yes, against hand-written rules: 7.2 school pickups vs 5.1, children wait 2.6 h vs 5.2 h at school, child wellbeing 0.88 vs 0.36, and 13 fewer hours home alone (all p < 0.01). Meals stay normal (4.75 a day). Partner time fell against the masked control (H30 reversed) |
+| Do residents form communities? (H33–H41) | Invitations alone added lasting friendships (+4.5, p = 0.008) but no regular meetups and hungrier residents. Committed meetups with hunger in the reward fixed both: about 206 meetup attendances a week, and time starving fell from 34% to 6%. Residents still accept the player's invitation 99.9% of the time whatever their hunger (H41 not supported) |
 | Browser performance | 120 residents at 45 FPS on an integrated GPU; the policy batch costs 0.81 ms per frame. Rendering, not AI, sets the frame time (101 FPS at low quality) |
 
-Full write-ups, including the failures and their diagnoses, are in [AI_RESEARCH.md](AI_RESEARCH.md).
+![Learned parents against hand-written rules](docs/media/results-families.png)
+
+Full write-ups, including the failures and their diagnoses, are in [AI_RESEARCH.md](AI_RESEARCH.md),
+[docs/RESULTS_TRIPS.md](docs/RESULTS_TRIPS.md) and [docs/COMMUNITY_EXPERIMENT.md](docs/COMMUNITY_EXPERIMENT.md).
 
 ```mermaid
 flowchart LR
